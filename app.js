@@ -386,7 +386,7 @@ function boardHtml(pid, mine) {
     const tag = st === "pending" || st === "rejected" ? `<span class="tag">${STATUS_WORD[st]}</span>` : "";
     const label = `${title}${sub ? ", " + sub : ""}${s ? ", " + STATUS_WORD[st] : ""}`;
     return `<button type="button" class="cell is-${st}" data-cell="${i}" aria-label="${esc(label)}"${bg}>
-      ${tag}${st === "approved" ? "" : icon(i)}<span class="cell-title">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
+      <span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : icon(i)}<span class="cell-title">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
     </button>`;
   }).join("");
   const strokes = lines.map(i => {
@@ -394,10 +394,10 @@ function boardHtml(pid, mine) {
     const a = `x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" pathLength="1"`;
     return `<g class="${fresh ? "fresh" : ""}"><line class="lane-edge" ${a}/><line class="lane" ${a}/></g>`;
   }).join("");
-  return `<div class="board${mine ? " mine" : ""}" data-player="${esc(pid)}">
+  return calSheet(`<div class="board${mine ? " mine" : ""}" data-player="${esc(pid)}">
     <div class="grid">${cells}</div>
     <svg class="lines" viewBox="0 0 5 5" preserveAspectRatio="none" aria-hidden="true">${strokes}</svg>
-  </div>`;
+  </div>`);
 }
 
 function tallyHtml(pid) {
@@ -503,12 +503,12 @@ function doorsHtml() {
   const open = state.items.filter(i => i.status !== "done").length;
   const mine = state.me ? score(state.me.id) : null;
   return `<nav class="doors" aria-label="어디로 갈까요">
-    <a class="door" href="#/bingo">
+    <a class="door" href="#/bingo"><span class="rings" aria-hidden="true"></span>
       <span class="door-art"><span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span></span>
       <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄을 그어요.</span>
       <em>${mine ? `${mine.lines.length}빙고, 채운 칸 ${mine.done.size}/25` : `참가자 ${state.players.length}명`}</em></span>
     </a>
-    <a class="door" href="#/dugeun">
+    <a class="door" href="#/dugeun"><span class="rings" aria-hidden="true"></span>
       <span class="door-art">${BEAT}</span>
       <span class="door-body"><b>두근</b><span>땀 흘리는 사람들의 중고 장터</span>
       <em>거래 중인 물건 ${open}개</em></span>
@@ -516,21 +516,49 @@ function doorsHtml() {
   </nav>`;
 }
 
+// ---------- 달력 ----------
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+const DAY = 86400000;
+function kstToday() {
+  const d = new Date(Date.now() + 9 * 3600000);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: d.getUTCDay(), t: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) };
+}
+function calNote(k) {
+  const start = Date.UTC(2026, 11, 1), end = Date.UTC(2026, 11, 30);
+  if (k.t < start) return `미션 빙고까지 D-${Math.round((start - k.t) / DAY)}`;
+  if (k.t > end) return "12월 미션 빙고가 끝났어요";
+  return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
+}
+// 한 장씩 뜯는 일력. 오늘 날짜를 크게 보여 준다.
+function calDay(title, lede) {
+  const k = kstToday();
+  return `<section class="hero cal-day">
+    <span class="rings" aria-hidden="true"></span>
+    <p class="cal-month"><span>${k.y}</span><b>${k.m}월</b></p>
+    <p class="cal-num w${k.w}" aria-label="${k.m}월 ${k.d}일 ${WEEK[k.w]}요일">${k.d}<small>${WEEK[k.w]}요일</small></p>
+    <p class="cal-note">${calNote(k)}</p>
+    <h1>${title}</h1>
+    ${lede ? `<p class="lede">${lede}</p>` : ""}
+  </section>`;
+}
+// 빙고판을 한 달 달력 한 장처럼 감싼다.
+const calSheet = board => `<div class="cal-sheet">
+  <div class="cal-bar"><span class="rings" aria-hidden="true"></span><b>12월</b><span>2026 · 서트방 미션 빙고</span></div>
+  <div class="cal-wk" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+  ${board}
+</div>`;
+const MARK = '<svg class="mark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 8C24 7 7 24 8 50s19 43 44 42 41-19 40-44C91 25 73 9 47 11"/></svg>';
+
 function viewHome() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      <section class="hero">
-        <h1>${esc(state.me.nickname)} 님, 어디로 갈까요</h1>
-      </section>
+      ${calDay(`${esc(state.me.nickname)} 님, 어디로 갈까요`)}
       ${doorsHtml()}`;
     return;
   }
   app.innerHTML = `
-    <section class="hero">
-      <h1>12월의 서트방</h1>
-      <p class="lede">미션 빙고와 장터 두근, 닉네임 하나로 같이 써요.</p>
-    </section>
+    ${calDay("12월의 서트방", "미션 빙고와 장터 두근, 닉네임 하나로 같이 써요.")}
     <section class="enter" id="enter-box"></section>
     <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}`;
@@ -611,7 +639,7 @@ function viewBingo() {
     <p class="cta"><a class="btn" href="#/">가입하고 시작하기</a></p>
     <section>
       <h2>빙고판 미리 보기</h2>
-      <div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty">${icon(i)}<span class="cell-title">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>
+      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}`;
 }
