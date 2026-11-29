@@ -503,12 +503,12 @@ function doorsHtml() {
   const open = state.items.filter(i => i.status !== "done").length;
   const mine = state.me ? score(state.me.id) : null;
   return `<nav class="doors" aria-label="어디로 갈까요">
-    <a class="door" href="#/bingo"><span class="rings" aria-hidden="true"></span>
+    <a class="door" href="#/bingo">
       <span class="door-art"><span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span></span>
       <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄을 그어요.</span>
       <em>${mine ? `${mine.lines.length}빙고, 채운 칸 ${mine.done.size}/25` : `참가자 ${state.players.length}명`}</em></span>
     </a>
-    <a class="door" href="#/dugeun"><span class="rings" aria-hidden="true"></span>
+    <a class="door" href="#/dugeun">
       <span class="door-art">${BEAT}</span>
       <span class="door-body"><b>두근</b><span>땀 흘리는 사람들의 중고 장터</span>
       <em>거래 중인 물건 ${open}개</em></span>
@@ -529,11 +529,11 @@ function calNote(k) {
   if (k.t > end) return "12월 미션 빙고가 끝났어요";
   return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
-// 한 장씩 뜯는 일력. 오늘 날짜를 크게 보여 준다.
+// 오늘 날짜를 크게 보여 주는 첫 화면.
 function calDay(title, lede) {
   const k = kstToday();
   return `<section class="hero cal-day">
-    <span class="rings" aria-hidden="true"></span>
+    
     <p class="cal-month"><span>${k.y}</span><b>${k.m}월</b></p>
     <p class="cal-num w${k.w}" aria-label="${k.m}월 ${k.d}일 ${WEEK[k.w]}요일">${k.d}<small>${WEEK[k.w]}요일</small></p>
     <p class="cal-note">${calNote(k)}</p>
@@ -541,9 +541,8 @@ function calDay(title, lede) {
     ${lede ? `<p class="lede">${lede}</p>` : ""}
   </section>`;
 }
-// 빙고판을 한 달 달력 한 장처럼 감싼다.
+// 빙고판 위에 요일 자리처럼 B I N G O를 단다.
 const calSheet = board => `<div class="cal-sheet">
-  <div class="cal-bar"><span class="rings" aria-hidden="true"></span><b>12월</b><span>2026 · 서트방 미션 빙고</span></div>
   <div class="cal-wk" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
   ${board}
 </div>`;
