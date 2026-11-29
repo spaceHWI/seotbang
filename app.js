@@ -507,11 +507,13 @@ function doorsHtml() {
       <span class="door-art"><span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span></span>
       <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄을 그어요.</span>
       <em>${mine ? `${mine.lines.length}빙고, 채운 칸 ${mine.done.size}/25` : `참가자 ${state.players.length}명`}</em></span>
+      <span class="stub" aria-hidden="true">${mine ? mine.done.size : 25}<small>${mine ? "칸" : "미션"}</small></span>
     </a>
     <a class="door" href="#/dugeun">
       <span class="door-art">${BEAT}</span>
       <span class="door-body"><b>두근</b><span>땀 흘리는 사람들의 중고 장터</span>
       <em>거래 중인 물건 ${open}개</em></span>
+      <span class="stub" aria-hidden="true">${open}<small>물건</small></span>
     </a>
   </nav>`;
 }
@@ -529,16 +531,16 @@ function calNote(k) {
   if (k.t > end) return "12월 미션 빙고가 끝났어요";
   return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
-// 오늘 날짜를 크게 보여 주는 첫 화면.
+// 첫 화면 = 대회 번호표. 12월 행사라 번호는 12.
 function calDay(title, lede) {
   const k = kstToday();
-  return `<section class="hero cal-day">
-    
-    <p class="cal-month"><span>${k.y}</span><b>${k.m}월</b></p>
-    <p class="cal-num w${k.w}" aria-label="${k.m}월 ${k.d}일 ${WEEK[k.w]}요일">${k.d}<small>${WEEK[k.w]}요일</small></p>
-    <p class="cal-note">${calNote(k)}</p>
+  return `<section class="hero bib">
+    <i class="pin" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i>
+    <p class="bib-top"><span>서트방</span><span>12월 1일 ~ 30일</span></p>
+    <p class="bib-num" aria-hidden="true">12</p>
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}
+    <p class="bib-note">${calNote(k)}</p>
   </section>`;
 }
 // 빙고판 위에 요일 자리처럼 B I N G O를 단다.
