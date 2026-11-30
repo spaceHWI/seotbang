@@ -535,7 +535,7 @@ function calNote(k) {
 function calDay(title, lede) {
   const k = kstToday();
   return `<section class="hero bib">
-    <i class="pin" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i><i class="pin" aria-hidden="true"></i>
+    <i class="bib-pin" aria-hidden="true"></i><i class="bib-pin" aria-hidden="true"></i><i class="bib-pin" aria-hidden="true"></i><i class="bib-pin" aria-hidden="true"></i>
     <p class="bib-top"><span>서트방</span><span>12월 1일 ~ 30일</span></p>
     <p class="bib-num" aria-hidden="true">12</p>
     <h1>${title}</h1>

@@ -468,9 +468,9 @@ textarea { resize: vertical; }
   box-shadow: 0 14px 0 -6px var(--forest-deep);
 }
 .bib::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: linear-gradient(var(--track) 0 33%, var(--sun) 0 66%, var(--lake) 0); }
-.pin { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--forest); box-shadow: inset 0 0 0 3px var(--forest-deep); }
-.pin:nth-of-type(1) { left: 14px; top: 24px; } .pin:nth-of-type(2) { right: 14px; top: 24px; }
-.pin:nth-of-type(3) { left: 14px; bottom: 14px; } .pin:nth-of-type(4) { right: 14px; bottom: 14px; }
+.bib-pin { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--forest); box-shadow: inset 0 0 0 3px var(--forest-deep); }
+.bib-pin:nth-of-type(1) { left: 14px; top: 24px; } .bib-pin:nth-of-type(2) { right: 14px; top: 24px; }
+.bib-pin:nth-of-type(3) { left: 14px; bottom: 14px; } .bib-pin:nth-of-type(4) { right: 14px; bottom: 14px; }
 .bib-top { display: flex; justify-content: space-between; margin: 0; padding: 0 1rem; font-weight: 700; font-size: .875rem; color: var(--forest); }
 .bib-num { margin: .25rem 0 0; font: 400 clamp(9rem, 48vw, 15rem)/.82 var(--display); color: var(--track); letter-spacing: -.04em; }
 .bib h1 { margin-top: .75rem; color: var(--ink); }
