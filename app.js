@@ -585,7 +585,6 @@ function calDay(title, lede) {
   const k = kstToday();
   return `<section class="hero bib">
     ${PINS}
-    <p class="bib-top"><span>서트방</span><span>12월 1일 ~ 30일</span></p>
     <p class="bib-num" aria-hidden="true">12</p>
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}
@@ -681,7 +680,6 @@ function viewBingo() {
   }
   app.innerHTML = `
     <section class="hero bib">${PINS}
-      <p class="bib-top"><span>서트방</span><span><time datetime="2026-12-01">12월 1일</time> ~ <time datetime="2026-12-30">30일</time></span></p>
       <p class="bib-num" aria-hidden="true">12</p>
       <h1>12월 서트방 미션 빙고</h1>
       <p class="lede">달리고, 찍고, 줄을 그어요.</p>
