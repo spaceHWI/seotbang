@@ -408,9 +408,12 @@ create policy "bingo item queue read" on public.bingo_item_queue for select usin
 
 -- 파는 방식: queue 줄 세우기(먼저 선 순서) / auction 경매(시작 가격 이상으로 부른 가격)
 alter table public.bingo_items add column if not exists mode text not null default 'queue' check (mode in ('queue', 'auction'));
+-- 경매 입찰 마감 시각. 지나면 손들기·손 내리기를 막는다.
+alter table public.bingo_items add column if not exists ends_at timestamptz;
 drop function if exists public.bingo_item_post(text, text, text, text, int, text, text);
+drop function if exists public.bingo_item_post(text, text, text, text, int, text, text, text);
 create or replace function public.bingo_item_post(
-  p_token text, p_title text, p_category text, p_description text, p_price int, p_pickup text, p_path text, p_mode text default 'queue')
+  p_token text, p_title text, p_category text, p_description text, p_price int, p_pickup text, p_path text, p_mode text default 'queue', p_ends_at timestamptz default null)
 returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_id uuid;
 begin
@@ -422,12 +425,19 @@ begin
   if p_price is null or p_price < 0 then raise exception '가격을 다시 확인해 주세요.'; end if;
   if p_price > 1000000000 then raise exception '가격은 10억 원까지 적을 수 있어요.'; end if;
   if char_length(btrim(coalesce(p_pickup, ''))) not between 1 and 60 then raise exception '수령처는 1~60자로 적어 주세요.'; end if;
+  if coalesce(p_mode, 'queue') = 'auction' then
+    if p_ends_at is null then raise exception '입찰 마감 시각을 정해 주세요.'; end if;
+    if p_ends_at <= now() + interval '10 minutes' then raise exception '입찰 마감은 지금부터 10분 뒤 이후로 정해 주세요.'; end if;
+    if p_ends_at > now() + interval '30 days' then raise exception '입찰 마감은 30일 안으로 정해 주세요.'; end if;
+  else
+    p_ends_at := null;
+  end if;
   if p_path !~ ('^' || v_player::text || '/90-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않아요.'; end if;
   if (select count(*) from bingo_items where player_id = v_player and status <> 'done') >= 20 then
     raise exception '거래 중인 물건은 20개까지 올릴 수 있어요.';
   end if;
-  insert into bingo_items (player_id, title, category, description, price, pickup, photo_path, mode)
-  values (v_player, btrim(p_title), p_category, btrim(coalesce(p_description, '')), p_price, btrim(p_pickup), p_path, coalesce(p_mode, 'queue'))
+  insert into bingo_items (player_id, title, category, description, price, pickup, photo_path, mode, ends_at)
+  values (v_player, btrim(p_title), p_category, btrim(coalesce(p_description, '')), p_price, btrim(p_pickup), p_path, coalesce(p_mode, 'queue'), p_ends_at)
   returning id into v_id;
   return v_id;
 end $$;
@@ -498,15 +508,16 @@ alter table public.bingo_item_queue add constraint bingo_item_queue_offer_check 
 drop function if exists public.bingo_item_queue_join(text, uuid);
 create or replace function public.bingo_item_queue_join(p_token text, p_item uuid, p_offer int default null)
 returns void language plpgsql security definer set search_path = public, extensions as $$
-declare v_player uuid := bingo__player(p_token); v_owner uuid; v_status text; v_mode text; v_price int;
+declare v_player uuid := bingo__player(p_token); v_owner uuid; v_status text; v_mode text; v_price int; v_ends timestamptz;
 begin
   if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  select player_id, status, mode, price into v_owner, v_status, v_mode, v_price from bingo_items where id = p_item;
+  select player_id, status, mode, price, ends_at into v_owner, v_status, v_mode, v_price, v_ends from bingo_items where id = p_item;
   if v_owner is null then raise exception '없는 물건이에요.'; end if;
   if v_owner = v_player then raise exception '내가 올린 물건에는 줄을 설 수 없어요.'; end if;
   if v_status = 'done' then raise exception '거래가 끝난 물건이에요.'; end if;
   if p_offer is not null and p_offer < 0 then raise exception '가격을 다시 확인해 주세요.'; end if;
   if p_offer is not null and p_offer > 1000000000 then raise exception '가격은 10억 원까지 부를 수 있어요.'; end if;
+  if v_mode = 'auction' and v_ends is not null and now() >= v_ends then raise exception '입찰이 마감됐어요.'; end if;
   if v_mode = 'auction' then
     if p_offer is null then raise exception '부를 가격을 적어 주세요.'; end if;
     if p_offer < v_price then raise exception '시작 가격 이상으로 불러 주세요.'; end if;
@@ -524,11 +535,14 @@ returns void language plpgsql security definer set search_path = public, extensi
 declare v_player uuid := bingo__player(p_token);
 begin
   if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if exists (select 1 from bingo_items where id = p_item and mode = 'auction' and ends_at is not null and now() >= ends_at) then
+    raise exception '마감된 경매는 손을 내릴 수 없어요.';
+  end if;
   delete from bingo_item_queue where item_id = p_item and player_id = v_player;
 end $$;
 
 grant execute on function
-  public.bingo_item_post(text, text, text, text, int, text, text, text),
+  public.bingo_item_post(text, text, text, text, int, text, text, text, timestamptz),
   public.bingo_item_status(text, uuid, text),
   public.bingo_item_sell(text, uuid, uuid),
   public.bingo_item_contact(text, uuid),

@@ -172,7 +172,7 @@ function liveApi() {
       const path = `${me.id}/90-${Date.now()}.jpg`;
       const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
       if (up.error) throw new Error("사진을 올리지 못했어요. " + up.error.message);
-      return rpc("bingo_item_post", { p_token: me.token, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_path: path, p_mode: d.mode });
+      return rpc("bingo_item_post", { p_token: me.token, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_path: path, p_mode: d.mode, p_ends_at: d.ends_at || null });
     },
     itemStatus: (me, id, status) => rpc("bingo_item_status", { p_token: me.token, p_item: id, p_status: status }),
     itemSell: (me, id, buyer) => rpc("bingo_item_sell", { p_token: me.token, p_item: id, p_buyer: buyer }),
@@ -265,6 +265,7 @@ function demoApi() {
       if (!i) throw new Error("없는 물건이에요.");
       if (i.player_id === me.id) throw new Error("내가 올린 물건에는 줄을 설 수 없어요.");
       if (i.status === "done") throw new Error("거래가 끝난 물건이에요.");
+      if (isClosed(i)) throw new Error("입찰이 마감됐어요.");
       if (offer != null && offer > 1000000000) throw new Error("가격은 10억 원까지 부를 수 있어요.");
       if (i.mode === "auction" && (offer == null || offer < i.price)) throw new Error("시작 가격 이상으로 불러 주세요.");
       if (i.mode !== "auction") offer = null;
@@ -272,7 +273,7 @@ function demoApi() {
       if (mine) mine.offer = offer; else db.queue.push({ item_id: id, player_id: me.id, offer, created_at: new Date().toISOString() });
       save();
     },
-    async queueLeave(me, id) { auth(me); db.queue = db.queue.filter(q => !(q.item_id === id && q.player_id === me.id)); save(); },
+    async queueLeave(me, id) { auth(me); const i = db.items.find(i => i.id === id); if (i && isClosed(i)) throw new Error("마감된 경매는 손을 내릴 수 없어요."); db.queue = db.queue.filter(q => !(q.item_id === id && q.player_id === me.id)); save(); },
     async adminIsSet() { return !!db.admin; },
     async adminInit(pass) {
       if (pass.length < 10) throw new Error("운영진 비밀번호는 10자 이상으로 정해 주세요.");
@@ -950,6 +951,7 @@ function viewDugeun() {
           <span class="item-title">${esc(i.title)}</span>
           <span class="item-price">${isAuction(i) ? `<small>시작</small> ` : ""}${won(i.price)}</span>
           <span class="item-meta">${PIN}${esc(i.pickup)}</span>
+          ${endsText(i, true) ? `<span class="item-ends${isClosed(i) ? " closed" : ""}">${endsText(i, true)}</span>` : ""}
           <span class="item-queue">${q.length ? `${tokensHtml(q, 4, isAuction(i))}<span>${isAuction(i) ? `손든 사람 ${q.length}명` : `줄 ${q.length}명`}</span>${isAuction(i) && topOffer(q) > 0 ? `<span class="offer-top">최고 ${won(topOffer(q))}</span>` : ""}` : `<span>${isAuction(i) ? "아직 손 든 사람이 없어요" : "아직 줄이 없어요"}</span>`}</span>
         </span>
       </button></li>`; }).join("")}</ul>`
@@ -994,6 +996,17 @@ function openContactForm() {
 // 올린 사람에게는 각 러너가 버튼이 되어, 눌러서 팔 사람을 고른다.
 // 물건마다 파는 방식이 둘: 줄 세우기(먼저 선 순서, 달리는 사람) / 경매(부른 가격 순서, 손 든 사람)
 const isAuction = item => item.mode === "auction";
+// 경매 입찰 마감
+const isClosed = item => item.mode === "auction" && !!item.ends_at && Date.now() >= new Date(item.ends_at).getTime();
+const pad2 = n => String(n).padStart(2, "0");
+function endsText(item, short) {
+  if (!isAuction(item) || !item.ends_at) return "";
+  if (isClosed(item)) return "입찰 마감";
+  const d = new Date(item.ends_at), t = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return short ? `${d.getMonth() + 1}/${d.getDate()} ${t} 마감` : `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEK[d.getDay()]}) ${t}에 입찰 마감`;
+}
+// datetime-local 입력값 형식(로컬 시각)
+const localInput = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const lineOf = item => { const q = queueOf(item.id); return isAuction(item) ? [...q].sort((a, b) => (b.offer || 0) - (a.offer || 0)) : q; };
 
 function laneHtml(item, q, picked) {
@@ -1023,11 +1036,13 @@ function openItem(id, picked) {
   const auction = isAuction(item);
   const q = lineOf(item), mine = !!state.me && item.player_id === state.me.id;
   const pos = state.me ? q.findIndex(x => x.player_id === state.me.id) : -1;
-  const top = topOffer(q);
+  const top = topOffer(q), closed = isClosed(item), open = item.status !== "done" && !closed;
   const doneLine = mine ? (item.buyer_id ? `${nickOf(item.buyer_id)} 님에게 판매 완료했어요.` : "거래 완료로 바꾼 물건이에요.")
     : state.me && item.buyer_id === state.me.id ? "내가 사기로 한 물건이에요. 톡방에서 수령을 정해 주세요."
     : item.buyer_id ? `${nickOf(item.buyer_id)} 님에게 팔렸어요.` : "거래가 끝난 물건이에요.";
   const line = item.status === "done" ? doneLine
+    : closed ? (mine ? (q.length ? `입찰이 마감됐어요. 가장 높은 가격은 ${won(top)}이에요. 팔 사람을 눌러서 골라 주세요.` : "입찰이 마감됐고 손 든 사람이 없어요.")
+        : pos >= 0 ? `입찰이 마감됐어요. 내 가격은 ${q.length}명 가운데 ${pos + 1}번째로 높아요.` : q.length ? `입찰이 마감됐어요. 가장 높은 가격은 ${won(top)}이에요.` : "입찰이 마감됐어요.")
     : auction ? (mine ? (q.length ? `${q.length}명이 손들었어요. 가장 높은 가격은 ${won(top)}이에요. 팔 사람을 눌러서 골라 주세요.` : "아직 손 든 사람이 없어요.")
         : pos >= 0 ? `${q.length}명 가운데 내 가격은 ${pos + 1}번째로 높아요.`
         : q.length ? `지금 ${q.length}명이 손들었고, 가장 높은 가격은 ${won(top)}이에요.` : "첫 번째로 가격을 부를 수 있어요.")
@@ -1041,17 +1056,18 @@ function openItem(id, picked) {
       <p class="it-tags"><span class="tagc">${esc(item.category)}</span><span class="tagc mode-${auction ? "auction" : "queue"}">${auction ? "경매" : "줄 세우기"}</span><span class="tagc st-${item.status}">${ITEM_STATUS[item.status]}</span></p>
       <h2>${esc(item.title)}</h2>
       <p class="it-price">${auction ? `<small>시작 가격</small> ` : ""}${won(item.price)}</p>
+      ${endsText(item) ? `<p class="it-ends${closed ? " closed" : ""}">${endsText(item)}</p>` : ""}
       ${item.description ? `<p class="it-desc">${esc(item.description)}</p>` : ""}
       <dl class="it-info"><dt>수령처</dt><dd>${esc(item.pickup)}</dd><dt>올린 사람</dt><dd>${esc(nickOf(item.player_id))}</dd></dl>
       <h3>${auction ? "경매" : "줄 서기"}</h3>
       ${laneHtml(item, q, picked)}
       <p class="note">${esc(line)}</p>
       ${state.me && item.status === "done" && item.buyer_id && (mine || item.buyer_id === state.me.id) ? `<p class="deal" id="deal-contact">연락처를 불러오는 중…</p>` : ""}
-      ${!mine && item.status !== "done" && auction ? `
+      ${!mine && open && auction ? `
         <label class="field">${pos >= 0 ? "내가 부른 가격" : "부를 가격"}<span class="price-in"><input id="q-offer" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="${item.price.toLocaleString("ko-KR")} 이상" value="${pos >= 0 && q[pos].offer != null ? q[pos].offer.toLocaleString("ko-KR") : ""}"><span>원</span></span></label>
         <button type="button" class="btn" id="q-join2">${pos >= 0 ? "가격 바꾸기" : "손들기"}</button>` : ""}
       ${!mine && item.status !== "done" && !auction && pos < 0 ? `<button type="button" class="btn" id="q-join2">줄 서기</button>` : ""}
-      ${pos >= 0 && item.status !== "done" ? `<button type="button" class="btn ghost" id="q-leave">${auction ? "손 내리기" : "줄에서 나오기"}</button>` : ""}
+      ${pos >= 0 && open ? `<button type="button" class="btn ghost" id="q-leave">${auction ? "손 내리기" : "줄에서 나오기"}</button>` : ""}
       ${mine && item.status !== "done" && q.length ? `<button type="button" class="btn" id="it-sell"${picked ? "" : " disabled"}>${picked ? `${esc(nickOf(picked))} 님에게 판매 완료` : "팔 사람을 골라 주세요"}</button>` : ""}
       ${mine ? `<div class="seg" role="group" aria-label="거래 상태">${Object.keys(ITEM_STATUS).map(s => `<button type="button" data-st="${s}" aria-pressed="${item.status === s}">${ITEM_STATUS[s]}</button>`).join("")}</div>` : ""}
       ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="it-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
@@ -1166,6 +1182,7 @@ function openItemForm() {
       </fieldset>
       <label class="field"><span id="price-label">가격</span><span class="price-in"><input name="price" inputmode="numeric" maxlength="13" placeholder="0" autocomplete="off"><span>원</span></span></label>
       <label class="check" id="free-wrap"><input type="checkbox" name="free"> 나눔으로 올리기</label>
+      <label class="field" id="ends-wrap" hidden>입찰 마감<input type="datetime-local" name="ends" step="600"><span class="small">이 시각이 지나면 더 손들 수 없어요. 팔 사람은 마감 뒤에 골라요.</span></label>
       <label class="field">수령처<input name="pickup" maxlength="60" placeholder="예: 주말 운동 모임, 월드컵경기장" autocomplete="off"></label>
       <label class="field">설명<textarea name="description" maxlength="500" rows="4" placeholder="상태, 사이즈, 산 시기 같은 걸 적어 주세요"></textarea></label>
       <button class="btn" id="it-go">올리기</button>
@@ -1182,7 +1199,9 @@ function openItemForm() {
   f.free.onchange = () => { f.price.disabled = f.free.checked; if (f.free.checked) f.price.value = ""; };
   f.querySelectorAll("input[name=mode]").forEach(r => (r.onchange = () => {
     const a = f.mode.value === "auction";
-    $("#price-label").textContent = a ? "시작 가격" : "가격"; $("#free-wrap").hidden = a;
+    $("#price-label").textContent = a ? "시작 가격" : "가격"; $("#free-wrap").hidden = a; $("#ends-wrap").hidden = !a;
+    if (a && !f.ends.value) { const d = new Date(Date.now() + 3 * 86400000); d.setHours(21, 0, 0, 0); f.ends.value = localInput(d); }
+    f.ends.min = localInput(new Date());
     if (a && f.free.checked) { f.free.checked = false; f.price.disabled = false; }
   }));
   f.onsubmit = e => {
@@ -1195,8 +1214,16 @@ function openItemForm() {
     if (!f.free.checked && !digits) return toast(f.mode.value === "auction" ? "시작 가격을 적어 주세요." : "가격을 적거나 나눔을 골라 주세요.", true);
     if (Number(digits) > MAX_PRICE) return toast("가격은 10억 원까지 적을 수 있어요.", true);
     if (!pickup) return toast("수령처를 적어 주세요.", true);
+    let ends_at = null;
+    if (f.mode.value === "auction") {
+      const t = f.ends.value ? new Date(f.ends.value).getTime() : NaN;
+      if (!t) { f.ends.focus(); return toast("입찰 마감 시각을 정해 주세요.", true); }
+      if (t <= Date.now() + 10 * 60000) { f.ends.focus(); return toast("입찰 마감은 지금부터 10분 뒤 이후로 정해 주세요.", true); }
+      if (t > Date.now() + 30 * 86400000) { f.ends.focus(); return toast("입찰 마감은 30일 안으로 정해 주세요.", true); }
+      ends_at = new Date(t).toISOString();
+    }
     busy($("#it-go"), async () => {
-      await api.itemPost(state.me, { title, category, pickup, mode: f.mode.value, price: f.free.checked ? 0 : Number(digits), description: f.description.value.trim() }, blob);
+      await api.itemPost(state.me, { title, category, pickup, mode: f.mode.value, ends_at, price: f.free.checked ? 0 : Number(digits), description: f.description.value.trim() }, blob);
       await refresh(); dlg.close(); state.cat = ""; viewDugeun(); toast("물건을 올렸어요.");
     });
   };

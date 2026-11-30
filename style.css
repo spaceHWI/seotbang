@@ -505,3 +505,9 @@ textarea { resize: vertical; }
 /* 달력에 동그라미 치듯 */
 .mark { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; }
 .mark path { fill: none; stroke: var(--track); stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: 3.5px; filter: drop-shadow(0 0 1.5px rgba(255,243,220,.9)); }
+
+/* 경매 입찰 마감 */
+.item-ends { justify-self: start; padding: .05rem .4rem; border-radius: 2px; background: var(--sun); color: var(--ink); font-size: .75rem; font-weight: 700; }
+.item-ends.closed, .it-ends.closed { background: var(--forest-deep); color: var(--cream); }
+.it-ends { justify-self: start; padding: .2rem .6rem; border-radius: 2px; background: var(--sun); font-weight: 700; font-size: .875rem; }
+#ends-wrap .small { font-weight: 400; }
