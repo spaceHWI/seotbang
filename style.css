@@ -49,10 +49,6 @@ h2 { font-size: 1.375rem; color: var(--peach); margin: 2.5rem 0 .75rem; }
 #nav .linkish { font-size: inherit; }
 
 /* 로고 속 노을 띠 */
-.sunset i { display: block; height: 5px; }
-.sunset i:nth-child(1) { background: var(--track); }
-.sunset i:nth-child(2) { background: var(--sun); }
-.sunset i:nth-child(3) { background: var(--lake); }
 
 main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 2.5rem; }
 .loading, .empty { padding: 3rem 0; text-align: center; }
