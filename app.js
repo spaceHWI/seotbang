@@ -734,9 +734,24 @@ function confetti(ox, oy, colors, giftEvery) {
     el.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => el.remove();
   }
 }
+// 세 번째: 속옷 차림 산타가 후다닥 도망간다. 화면 밖으로 나가면 옷을 다시 입고 처음부터 달린다.
+function santaFlee(santa) {
+  const lane = $(".santa-lane");
+  if (!lane || santa.classList.contains("dash")) return;
+  const x = new DOMMatrix(getComputedStyle(lane).transform).m41;
+  santa.classList.add("dash");
+  lane.style.animation = "none";
+  const run = lane.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${innerWidth + 40}px)` }],
+    { duration: Math.max(350, (innerWidth + 40 - x) * 1.6), easing: "cubic-bezier(.5,0,1,1)", fill: "forwards" });
+  run.onfinish = () => {
+    santa.classList.remove("dash", "popped", "stripped");
+    run.cancel(); lane.style.animation = "";
+  };
+}
 function santaBurst() {
   const santa = $(".santa");
-  if (!santa || santa.classList.contains("stripped")) return;
+  if (!santa) return;
+  if (santa.classList.contains("stripped")) return santaFlee(santa);
   const r = santa.getBoundingClientRect();
   if (!santa.classList.contains("popped")) {
     // 첫 번째: 보따리가 터진다
