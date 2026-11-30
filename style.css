@@ -243,7 +243,7 @@ body { padding-bottom: 5.5rem; }
 .santa .arm { transform-origin: 66px 55px; animation: arm .56s ease-in-out infinite; }
 .santa .leg-b, .santa .leg-b .shin, .santa .arm-a { animation-delay: -.28s; }
 .santa-bob { animation: bob .28s ease-in-out infinite alternate; }
-.santa-head { transform-box: view-box; transform-origin: 78px 46px; animation: nod .28s ease-in-out infinite alternate; }
+.santa-head { transform-box: view-box; transform-origin: 78px 48px; animation: nod .28s ease-in-out infinite alternate; }
 @keyframes santa-cross { from { transform: translateX(-140px); } to { transform: translateX(calc(100vw + 20px)); } }
 @keyframes thigh { 0%, 100% { transform: rotate(-42deg); } 25% { transform: rotate(-4deg); } 50% { transform: rotate(34deg); } 75% { transform: rotate(-14deg); } }
 @keyframes shin { 0%, 100% { transform: rotate(8deg); } 25% { transform: rotate(6deg); } 50% { transform: rotate(38deg); } 75% { transform: rotate(98deg); } }
@@ -517,3 +517,11 @@ textarea { resize: vertical; }
   .foot-line > span:first-child { flex-basis: 100%; justify-content: center; }
   .foot-line > span:nth-child(2) { border-left: 0; }
 }
+
+/* 이스터에그: 산타를 누르면 보따리가 터지며 선물이 쏟아진다 */
+.santa { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.santa .sack { transform-box: fill-box; transform-origin: 50% 60%; }
+.santa.popped .sack { animation: sack-pop 1.8s ease-out; }
+@keyframes sack-pop { 0% { transform: scale(1); } 12% { transform: scale(1.45); opacity: 1; } 18% { transform: scale(.2); opacity: 0; } 80% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.gift { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; will-change: transform; }
+.gift svg { display: block; }

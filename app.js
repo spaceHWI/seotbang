@@ -662,6 +662,37 @@ function cheer() {
   setTimeout(() => { board.appendChild(o); setTimeout(close, 6700); }, 900);
 }
 
+// 산타를 누르면 보따리가 터지면서 선물과 색종이가 쏟아진다.
+const GIFT_COLORS = ["#e64100", "#fdb12a", "#4fb3b0", "#ffc98a", "#fff3dc", "#14573f"];
+const giftSvg = (box, ribbon) => `<svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="8" width="18" height="12" rx="1.5" fill="${box}"/><rect x="1" y="5" width="20" height="5" rx="1.2" fill="${box}" stroke="rgba(0,0,0,.15)"/><rect x="9.5" y="5" width="3" height="15" fill="${ribbon}"/><path d="M11 5C8 1 4 2 6 5M11 5c3-4 7-3 5 0" fill="none" stroke="${ribbon}" stroke-width="2" stroke-linecap="round"/></svg>`;
+function santaBurst() {
+  const santa = $(".santa");
+  if (!santa || santa.classList.contains("popped")) return;
+  santa.classList.add("popped");
+  setTimeout(() => santa.classList.remove("popped"), 1800);
+  const r = santa.getBoundingClientRect();
+  const ox = r.left + r.width * 0.25, oy = r.top + r.height * 0.45;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const n = calm ? 10 : 46;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div");
+    el.className = "gift";
+    const c = GIFT_COLORS[i % GIFT_COLORS.length];
+    if (i % 3 === 0) el.innerHTML = giftSvg(c, GIFT_COLORS[(i + 2) % GIFT_COLORS.length]);
+    else { el.style.width = (5 + Math.random() * 5) + "px"; el.style.height = (8 + Math.random() * 6) + "px"; el.style.background = c; el.style.borderRadius = "1px"; }
+    document.body.appendChild(el);
+    const ang = (-150 + Math.random() * 120) * Math.PI / 180, sp = 320 + Math.random() * 520;
+    const vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp, g = 1500, spin = (Math.random() - .5) * 1440;
+    const dur = calm ? 900 : 1500 + Math.random() * 900, frames = [];
+    for (let k = 0; k <= 16; k++) {
+      const t = (k / 16) * dur / 1000;
+      frames.push({ transform: `translate(${ox + vx * t}px, ${oy + vy * t + g * t * t / 2}px) rotate(${spin * t}deg)`, opacity: k > 12 ? 1 - (k - 12) / 4 : 1 });
+    }
+    el.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => el.remove();
+  }
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".santa")) santaBurst(); });
+
 /* ---------- 화면: 참가자 ---------- */
 function ranked() {
   const rows = state.players.map(p => ({ p, ...score(p.id) }))
