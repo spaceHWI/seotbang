@@ -497,7 +497,6 @@ textarea { resize: vertical; }
 .cal-wk span:last-child { color: var(--lake); }
 .cal-sheet .cell { padding-top: 1.1em; }
 .cell-no { position: absolute; top: .3em; left: .4em; font: 400 1em/1 var(--display); color: var(--forest); opacity: .7; }
-.cell:nth-child(5n+1) .cell-no { color: var(--track); opacity: 1; }
 .cal-sheet .cell.is-pending, .cal-sheet .cell.is-rejected { padding-top: 1.6em; }
 .cal-sheet .tag { left: auto; right: 0; padding: .1em .45em; border-radius: 0 0 0 4px; }
 .cal-sheet .cell.is-approved { padding: 0; }
