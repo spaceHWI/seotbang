@@ -521,7 +521,7 @@ textarea { resize: vertical; }
 /* 이스터에그: 산타를 누르면 보따리가 터지며 선물이 쏟아진다 */
 .santa { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .santa .sack { transform-box: fill-box; transform-origin: 50% 60%; }
-.santa.popped .sack { animation: sack-pop 1.8s ease-out; }
-@keyframes sack-pop { 0% { transform: scale(1); } 12% { transform: scale(1.45); opacity: 1; } 18% { transform: scale(.2); opacity: 0; } 80% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.santa.popped .sack { animation: sack-pop .45s ease-out forwards; }
+@keyframes sack-pop { 0% { transform: scale(1); } 60% { transform: scale(1.45); opacity: 1; } 100% { transform: scale(.2); opacity: 0; } }
 .gift { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; will-change: transform; }
 .gift svg { display: block; }

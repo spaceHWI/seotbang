@@ -669,7 +669,9 @@ function santaBurst() {
   const santa = $(".santa");
   if (!santa || santa.classList.contains("popped")) return;
   santa.classList.add("popped");
-  setTimeout(() => santa.classList.remove("popped"), 1800);
+  // 보따리는 산타가 화면 밖으로 나갔다가 다시 들어올 때 새로 생긴다.
+  const calmLane = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calmLane) setTimeout(() => santa.classList.remove("popped"), 8000);
   const r = santa.getBoundingClientRect();
   const ox = r.left + r.width * 0.25, oy = r.top + r.height * 0.45;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -692,6 +694,7 @@ function santaBurst() {
   }
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".santa")) santaBurst(); });
+document.querySelector(".santa-lane")?.addEventListener("animationiteration", e => { if (e.target.classList.contains("santa-lane")) $(".santa")?.classList.remove("popped"); });
 
 /* ---------- 화면: 참가자 ---------- */
 function ranked() {
