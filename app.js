@@ -265,7 +265,7 @@ function demoApi() {
     async shotPost(me, title, blob) {
       auth(me);
       if (nowMs() > SHOT.submitEnd) throw new Error("출품 접수가 마감됐어요.");
-      if (db.shots.filter(x => x.player_id === me.id).length >= 5) throw new Error("한 사람당 5장까지 출품할 수 있어요.");
+      if (db.shots.filter(x => x.player_id === me.id).length >= 2) throw new Error("한 사람당 2장까지 출품할 수 있어요.");
       const id = uid(); db.shots.push({ id, player_id: me.id, title, photo_url: await toDataUrl(blob), created_at: new Date().toISOString() }); save(); return id;
     },
     async shotDelete(token, id) {
@@ -1037,7 +1037,7 @@ function viewShot() {
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
     </section>
     ${state.shots.length ? "" : SHOT_HOWTO}
-    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/5장. 접수 마감 전까지는 지우고 다시 낼 수 있어요.</p>` : ""}
+    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 낼 수 있어요.</p>` : ""}
     ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 눌러 투표하거나 취소해요.</p>` : ""}
     ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
       <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
@@ -1051,7 +1051,7 @@ function viewShot() {
       : `<p class="empty">${phase === "submit" ? "아직 출품작이 없어요. 첫 사진을 올려 주세요." : "출품작이 없어요."}</p>`}
     ${state.shots.length ? `<details class="fold"><summary>진행 방법 보기</summary>${SHOT_HOWTO}</details>` : ""}`;
   const nb = $("#shot-new");
-  if (nb) nb.onclick = () => (state.me ? openShotForm() : needLogin());
+  if (nb) nb.onclick = () => (!state.me ? needLogin() : mineCount >= 2 ? toast("한 사람당 2장까지 출품할 수 있어요. 바꾸려면 내 출품작을 먼저 지워 주세요.", true) : openShotForm());
   app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
 }
 
@@ -1099,7 +1099,7 @@ function openShotForm() {
     <form class="sheet dg-sheet" id="sh-form" novalidate>
       <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>서트샷 출품하기</h2>
-      <p class="guide">단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제예요. 한 사람당 5장까지 낼 수 있어요.</p>
+      <p class="guide">단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제예요. 한 사람당 2장까지 낼 수 있어요.</p>
       <label class="pick"><input type="file" accept="image/*" id="sh-file"><span>사진 고르기</span></label>
       <img class="proof" id="sh-prev" alt="고른 사진 미리보기" hidden>
       <label class="field">제목 (안 적어도 돼요)<input name="title" maxlength="40" placeholder="예: 한라산 칼바람 속 단체샷" autocomplete="off"></label>

@@ -585,7 +585,7 @@ begin
   if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '출품 접수가 마감됐어요.'; end if;
   if char_length(btrim(coalesce(p_title, ''))) > 40 then raise exception '제목은 40자까지 적을 수 있어요.'; end if;
   if p_path !~ ('^' || v_player::text || '/80-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않아요.'; end if;
-  if (select count(*) from bingo_shots where player_id = v_player) >= 5 then raise exception '한 사람당 5장까지 출품할 수 있어요.'; end if;
+  if (select count(*) from bingo_shots where player_id = v_player) >= 2 then raise exception '한 사람당 2장까지 출품할 수 있어요.'; end if;
   insert into bingo_shots (player_id, title, photo_path) values (v_player, btrim(coalesce(p_title, '')), p_path) returning id into v_id;
   return v_id;
 end $$;
