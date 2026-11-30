@@ -495,10 +495,6 @@ const HOWTO = `
 
 // 첫 화면: 가입(또는 이어서 하기) + 빙고/두근 두 갈래. 두 갈래는 가입 없이도 들어가 볼 수 있다.
 // 서트방 인스타그램·오픈카톡방 바로가기 (첫 화면과 푸터에 같이 씀)
-const SOCIAL = `<p class="social">
-  <a href="https://www.instagram.com/seotbang/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10.500H4z"/><circle cx="12" cy="13.500" r="3.200"/></svg>서트방 인스타그램</a>
-  <a href="https://open.kakao.com/o/gTYM7Tqh" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8.500L7 20v-4H4z"/><path d="M8.500 10.500h7"/></svg>서트방 오픈카톡방</a>
-</p>`.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
 
 function doorsHtml() {
   const open = state.items.filter(i => i.status !== "done").length;

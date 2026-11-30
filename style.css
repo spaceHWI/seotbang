@@ -436,7 +436,6 @@ textarea { resize: vertical; }
 .dz-phrase { display: inline; }
 
 .foot p { margin: 0; }
-.foot p + p { margin-top: .25rem; }
 .foot a { text-underline-offset: 3px; }
 .nav-key { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,243,220,.55); }
 .nav-key svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -449,11 +448,6 @@ textarea { resize: vertical; }
 .btn.kakao:hover { background: var(--peach); }
 
 /* 서트방 바로가기 */
-.social { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: 1.5rem 0 0; }
-.social a { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgba(255,243,220,.6); color: var(--cream); text-decoration: none; font-weight: 600; font-size: .875rem; }
-.social a:hover { background: rgba(255,243,220,.14); }
-.social svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.foot .social { margin: 0 0 1rem; }
 
 /* ---------- 달력 ----------
    달력을 그대로 그리지 않고 날짜 숫자, 요일 색, 동그라미 표시만 빌려 온다. */
@@ -510,3 +504,16 @@ textarea { resize: vertical; }
 .item-ends.closed, .it-ends.closed { background: var(--forest-deep); color: var(--cream); }
 .it-ends { justify-self: start; padding: .2rem .6rem; border-radius: 2px; background: var(--sun); font-weight: 700; font-size: .875rem; }
 #ends-wrap .small { font-weight: 400; }
+
+/* 푸터 한 줄: 카피라이트 / 만든이 / SNS */
+.foot-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem 0; padding-bottom: .25rem; font-size: .75rem; line-height: 1.6; }
+.foot-line > span { display: inline-flex; align-items: center; padding: 0 .7rem; }
+.foot-line > span + span { border-left: 1px solid rgba(255,243,220,.35); }
+.social { gap: .35rem; }
+.social a { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; color: var(--cream); }
+.social a:hover { background: rgba(255,243,220,.16); }
+.social svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 30rem) {
+  .foot-line > span:first-child { flex-basis: 100%; justify-content: center; }
+  .foot-line > span:nth-child(2) { border-left: 0; }
+}
