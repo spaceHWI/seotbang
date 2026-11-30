@@ -1172,6 +1172,7 @@ function viewDugeun() {
       <div>
         <h1>${BEAT}두근</h1>
         <p class="lede">땀 흘리는 사람들의 중고 장터</p>
+        <p class="dg-sub">두 번째 주인을 만나는 근사한 물건</p>
       </div>
       <button type="button" class="btn" id="dg-new">물건 올리기</button>
     </section>

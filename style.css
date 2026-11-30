@@ -558,3 +558,5 @@ textarea { resize: vertical; }
 .santa.dash .santa-bob, .santa.dash .santa-head { animation-duration: .1s; }
 .santa.dash .santa-bob { transform-origin: 70px 110px; }
 .santa.dash { transform: rotate(10deg); transform-origin: 50% 90%; }
+
+.dg-sub { margin: .125rem 0 0; color: var(--forest); font-size: .9375rem; }
