@@ -527,3 +527,14 @@ textarea { resize: vertical; }
 @keyframes sack-pop { 0% { transform: scale(1); } 60% { transform: scale(1.45); opacity: 1; } 100% { transform: scale(.2); opacity: 0; } }
 .gift { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; will-change: transform; }
 .gift svg { display: block; }
+
+/* 두 번째로 누르면 옷까지 터지고 속옷만 입고 달린다 */
+.santa .boxer { display: none; }
+.s-boxer { fill: var(--lake); } .s-band { fill: var(--cream); } .s-dot { fill: var(--sun); } .s-navel { fill: var(--track-deep); opacity: .5; }
+.santa.stripped .boxer { display: inline; }
+.santa.stripped .torso .s-suit, .santa.stripped .leg .s-suit, .santa.stripped .leg .s-suit-b { fill: var(--peach); }
+.santa.stripped .leg .s-suit-b { fill: #f0b371; }
+.santa.stripped .s-limb { stroke: #f7bf80; } .santa.stripped .s-limb-b { stroke: #eaa961; }
+.santa.stripped .s-mitt { fill: #f7bf80; }
+
+.santa.stripped .torso .s-fur, .santa.stripped .s-belt, .santa.stripped .s-buckle, .santa.stripped .leg .s-fur { display: none; }

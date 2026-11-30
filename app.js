@@ -665,22 +665,14 @@ function cheer() {
 // 산타를 누르면 보따리가 터지면서 선물과 색종이가 쏟아진다.
 const GIFT_COLORS = ["#e64100", "#fdb12a", "#4fb3b0", "#ffc98a", "#fff3dc", "#14573f"];
 const giftSvg = (box, ribbon) => `<svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="8" width="18" height="12" rx="1.5" fill="${box}"/><rect x="1" y="5" width="20" height="5" rx="1.2" fill="${box}" stroke="rgba(0,0,0,.15)"/><rect x="9.5" y="5" width="3" height="15" fill="${ribbon}"/><path d="M11 5C8 1 4 2 6 5M11 5c3-4 7-3 5 0" fill="none" stroke="${ribbon}" stroke-width="2" stroke-linecap="round"/></svg>`;
-function santaBurst() {
-  const santa = $(".santa");
-  if (!santa || santa.classList.contains("popped")) return;
-  santa.classList.add("popped");
-  // 보따리는 산타가 화면 밖으로 나갔다가 다시 들어올 때 새로 생긴다.
-  const calmLane = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (calmLane) setTimeout(() => santa.classList.remove("popped"), 8000);
-  const r = santa.getBoundingClientRect();
-  const ox = r.left + r.width * 0.25, oy = r.top + r.height * 0.45;
+function confetti(ox, oy, colors, giftEvery) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const n = calm ? 10 : 46;
   for (let i = 0; i < n; i++) {
     const el = document.createElement("div");
     el.className = "gift";
-    const c = GIFT_COLORS[i % GIFT_COLORS.length];
-    if (i % 3 === 0) el.innerHTML = giftSvg(c, GIFT_COLORS[(i + 2) % GIFT_COLORS.length]);
+    const c = colors[i % colors.length];
+    if (i % giftEvery === 0) el.innerHTML = giftSvg(c, GIFT_COLORS[(i + 2) % GIFT_COLORS.length]);
     else { el.style.width = (5 + Math.random() * 5) + "px"; el.style.height = (8 + Math.random() * 6) + "px"; el.style.background = c; el.style.borderRadius = "1px"; }
     document.body.appendChild(el);
     const ang = (-150 + Math.random() * 120) * Math.PI / 180, sp = 320 + Math.random() * 520;
@@ -693,8 +685,24 @@ function santaBurst() {
     el.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => el.remove();
   }
 }
+function santaBurst() {
+  const santa = $(".santa");
+  if (!santa || santa.classList.contains("stripped")) return;
+  const r = santa.getBoundingClientRect();
+  if (!santa.classList.contains("popped")) {
+    // 첫 번째: 보따리가 터진다
+    santa.classList.add("popped");
+    confetti(r.left + r.width * 0.25, r.top + r.height * 0.45, GIFT_COLORS, 3);
+  } else {
+    // 두 번째: 옷이 선물처럼 터지고 속옷만 남는다
+    santa.classList.add("stripped");
+    confetti(r.left + r.width * 0.48, r.top + r.height * 0.55, ["#e64100", "#c93800", "#fff3dc", "#e64100", "#0d3f2d"], 4);
+  }
+  // 보따리와 옷은 산타가 화면 밖으로 나갔다가 다시 들어올 때 돌아온다.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => santa.classList.remove("popped", "stripped"), 8000);
+}
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".santa")) santaBurst(); });
-document.querySelector(".santa-lane")?.addEventListener("animationiteration", e => { if (e.target.classList.contains("santa-lane")) $(".santa")?.classList.remove("popped"); });
+document.querySelector(".santa-lane")?.addEventListener("animationiteration", e => { if (e.target.classList.contains("santa-lane")) $(".santa")?.classList.remove("popped", "stripped"); });
 
 /* ---------- 화면: 참가자 ---------- */
 function ranked() {
