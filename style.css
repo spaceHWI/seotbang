@@ -473,6 +473,16 @@ textarea { resize: vertical; }
 .bib .lede { white-space: normal; color: var(--forest); font-weight: 600; }
 .bib-note { display: inline-block; margin: .875rem 0 0; padding: .2rem .625rem; background: var(--sun); color: var(--ink); font-weight: 700; font-size: .875rem; border-radius: 2px; }
 
+/* 빙고·두근 머리 = 작은 번호표 */
+.bib-mini { margin: .5rem 0 1rem; padding: 1.75rem 2.25rem 1.25rem; text-align: left; }
+.bib-mini h1 { color: var(--track-deep); -webkit-text-stroke-width: 0; }
+.bib-mini .lede { color: var(--forest); font-weight: 600; }
+.bib-mini .tally b { color: var(--track); }
+.bib-mini .tally span { color: var(--ink); }
+.bib-mini .beat-leg { stroke: var(--ink); }
+.bib-mini .bib-pin:nth-of-type(1), .bib-mini .bib-pin:nth-of-type(2) { top: 22px; }
+.bib-mini .bib-pin:nth-of-type(3), .bib-mini .bib-pin:nth-of-type(4) { bottom: 12px; }
+
 /* 두 갈래 = 절취선 있는 티켓 */
 .door { position: relative; grid-template-columns: auto 1fr auto; padding-right: 0; border-radius: 8px; }
 .stub { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; align-self: stretch; min-width: 4.75rem; margin: -1rem 0; padding: 0 .75rem; border-left: 2px dashed var(--peach); font: 400 2.25rem/1 var(--display); color: var(--track); text-align: center; }

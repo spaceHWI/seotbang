@@ -531,11 +531,12 @@ function calNote(k) {
   if (k.t > end) return "12월 미션 빙고가 끝났어요";
   return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
+const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
 // 첫 화면 = 대회 번호표. 12월 행사라 번호는 12.
 function calDay(title, lede) {
   const k = kstToday();
   return `<section class="hero bib">
-    <i class="bib-pin" aria-hidden="true"></i><i class="bib-pin" aria-hidden="true"></i><i class="bib-pin" aria-hidden="true"></i><i class="bib-pin" aria-hidden="true"></i>
+    ${PINS}
     <p class="bib-top"><span>서트방</span><span>12월 1일 ~ 30일</span></p>
     <p class="bib-num" aria-hidden="true">12</p>
     <h1>${title}</h1>
@@ -618,7 +619,7 @@ function viewBingo() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      <section class="mine-head">
+      <section class="mine-head bib bib-mini">${PINS}
         <h1>${esc(state.me.nickname)}의 빙고판</h1>
         ${tallyHtml(state.me.id)}
       </section>
@@ -631,10 +632,12 @@ function viewBingo() {
     return;
   }
   app.innerHTML = `
-    <section class="hero">
+    <section class="hero bib">${PINS}
+      <p class="bib-top"><span>서트방</span><span><time datetime="2026-12-01">12월 1일</time> ~ <time datetime="2026-12-30">30일</time></span></p>
+      <p class="bib-num" aria-hidden="true">12</p>
       <h1>12월 서트방 미션 빙고</h1>
-      <p class="period"><time datetime="2026-12-01">2026년 12월 1일</time> ~ <time datetime="2026-12-30">30일</time></p>
       <p class="lede">달리고, 찍고, 줄을 그어요.</p>
+      <p class="bib-note">${calNote(kstToday())}</p>
     </section>
     ${HOWTO}
     <p class="cta"><a class="btn" href="#/">가입하고 시작하기</a></p>
@@ -928,7 +931,7 @@ function viewDugeun() {
   const list = cat ? all.filter(i => i.category === cat) : all;
   const count = c => all.filter(i => i.category === c).length;
   app.innerHTML = `
-    <section class="dg-head">
+    <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>${BEAT}두근</h1>
         <p class="lede">땀 흘리는 사람들의 중고 장터</p>
