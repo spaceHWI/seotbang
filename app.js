@@ -163,6 +163,24 @@ function liveApi() {
       if (error) throw new Error(error.message);
       return data.map(i => ({ ...i, photo_url: sb.storage.from(BUCKET).getPublicUrl(i.photo_path).data.publicUrl }));
     },
+    async listShots() {
+      const { data, error } = await sb.from("bingo_shots").select("*").order("created_at");
+      if (error) throw new Error(error.message);
+      return data.map(x => ({ ...x, photo_url: sb.storage.from(BUCKET).getPublicUrl(x.photo_path).data.publicUrl }));
+    },
+    async listShotVotes() {
+      const { data, error } = await sb.from("bingo_shot_votes").select("shot_id,player_id,created_at").order("created_at");
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    async shotPost(me, title, blob) {
+      const path = `${me.id}/80-${Date.now()}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
+      if (up.error) throw new Error("사진을 올리지 못했어요. " + up.error.message);
+      return rpc("bingo_shot_post", { p_token: me.token, p_title: title, p_path: path });
+    },
+    shotDelete: (token, id) => rpc("bingo_shot_delete", { p_token: token, p_shot: id }),
+    shotVote: (me, id, on) => rpc("bingo_shot_vote", { p_token: me.token, p_shot: id, p_on: on }),
     async listQueue() {
       const { data, error } = await sb.from("bingo_item_queue").select("item_id,player_id,offer,created_at").order("created_at");
       if (error) throw new Error(error.message);
@@ -201,7 +219,7 @@ function liveApi() {
 function demoApi() {
   const KEY = "stb-bingo-demo";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ players: [], subs: [], admin: null, items: [], queue: [] }, load());
+  const db = Object.assign({ players: [], subs: [], admin: null, items: [], queue: [], shots: [], votes: [] }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 용량 초과 시 화면에만 유지 */ } };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
@@ -242,6 +260,32 @@ function demoApi() {
     },
     async cancel(me, cell) { auth(me); db.subs = db.subs.filter(s => !(s.player_id === me.id && s.cell === cell && s.status !== "approved")); save(); },
     async listItems() { return db.items.map(i => ({ ...i })); },
+    async listShots() { return db.shots.map(x => ({ ...x })); },
+    async listShotVotes() { return db.votes.map(v => ({ ...v })); },
+    async shotPost(me, title, blob) {
+      auth(me);
+      if (nowMs() > SHOT.submitEnd) throw new Error("출품 접수가 마감됐어요.");
+      if (db.shots.filter(x => x.player_id === me.id).length >= 5) throw new Error("한 사람당 5장까지 출품할 수 있어요.");
+      const id = uid(); db.shots.push({ id, player_id: me.id, title, photo_url: await toDataUrl(blob), created_at: new Date().toISOString() }); save(); return id;
+    },
+    async shotDelete(token, id) {
+      const x = db.shots.find(x => x.id === id); if (!x) return;
+      const owner = db.players.find(p => p.id === x.player_id);
+      const admin = db.admin && db.admin === token;
+      if (!admin && !(owner && owner.pass === token)) throw new Error("내가 낸 출품작만 지울 수 있어요.");
+      if (!admin && nowMs() > SHOT.submitEnd) throw new Error("접수가 마감된 뒤에는 출품작을 지울 수 없어요.");
+      db.shots = db.shots.filter(s => s.id !== id); db.votes = db.votes.filter(v => v.shot_id !== id); save();
+    },
+    async shotVote(me, id, on) {
+      auth(me);
+      if (nowMs() < SHOT.voteStart) throw new Error("투표는 12월 26일부터 할 수 있어요.");
+      if (nowMs() > SHOT.voteEnd) throw new Error("투표가 끝났어요.");
+      const x = db.shots.find(x => x.id === id); if (!x) throw new Error("없는 출품작이에요.");
+      if (x.player_id === me.id) throw new Error("내 출품작에는 투표할 수 없어요.");
+      db.votes = db.votes.filter(v => !(v.shot_id === id && v.player_id === me.id));
+      if (on) db.votes.push({ shot_id: id, player_id: me.id, created_at: new Date().toISOString() });
+      save();
+    },
     async listQueue() { return db.queue.map(q => ({ ...q })); },
     async itemPost(me, d, blob) {
       auth(me);
@@ -295,6 +339,7 @@ function demoApi() {
       if (db.admin !== pass) throw new Error("운영진 비밀번호가 맞지 않아요.");
       if (scope === "bingo" || scope === "all") db.subs = [];
       if (scope === "dugeun" || scope === "all") { db.items = []; db.queue = []; }
+      if (scope === "shot" || scope === "all") { db.shots = []; db.votes = []; }
       if (scope === "all") db.players = [];
       save();
     },
@@ -320,8 +365,8 @@ const state = {
 const setMe = me => { state.me = me; state.myContact = undefined; me ? localStorage.setItem(ME_KEY, JSON.stringify(me)) : localStorage.removeItem(ME_KEY); };
 
 async function refresh() {
-  const [players, subs, items, queue] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => [])]);
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue;
+  const [players, subs, items, queue, shots, votes] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => [])]);
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes;
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
 }
 
@@ -360,8 +405,8 @@ function renderNav() {
   const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="M11.200 11.200L20 20M16 16l2.500-2.500M18.500 18.500l2-2"/></svg>'.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
   const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
   $("#nav").innerHTML = state.me
-    ? `<a href="#/bingo">빙고</a><a href="#/dugeun">두근</a><button type="button" class="linkish" id="logout">나가기</button>${admin}`
-    : `<a href="#/bingo">빙고</a><a href="#/dugeun">두근</a>${admin}`;
+    ? `<a href="#/bingo">빙고</a><a href="#/shot">서트샷</a><a href="#/dugeun">두근</a><button type="button" class="linkish" id="logout">나가기</button>${admin}`
+    : `<a href="#/bingo">빙고</a><a href="#/shot">서트샷</a><a href="#/dugeun">두근</a>${admin}`;
   const lo = $("#logout");
   if (lo) lo.onclick = () => { if (confirm("이 기기에서 로그아웃할까요? 기록은 그대로 남아요.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } };
 }
@@ -505,6 +550,12 @@ function doorsHtml() {
       <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄을 그어요.</span>
       <em>${mine ? `${mine.lines.length}빙고, 채운 칸 ${mine.done.size}/25` : `참가자 ${state.players.length}명`}</em></span>
       <span class="stub" aria-hidden="true">${mine ? mine.done.size : 25}<small>${mine ? "칸" : "미션"}</small></span>
+    </a>
+    <a class="door" href="#/shot">
+      <span class="door-art">${CAM}</span>
+      <span class="door-body"><b>올해의 서트샷</b><span>사진을 출품하고, 다 같이 투표해요.</span>
+      <em>${SHOT_PHASE_LINE[shotPhase()]}</em></span>
+      <span class="stub" aria-hidden="true">${state.shots.length}<small>출품</small></span>
     </a>
     <a class="door" href="#/dugeun">
       <span class="door-art">${BEAT}</span>
@@ -863,6 +914,7 @@ function membersHtml() {
       <div class="danger-row">
         <button type="button" class="btn ghost" data-reset="bingo">인증샷 전체 지우기</button>
         <button type="button" class="btn ghost" data-reset="dugeun">두근 물건 전체 지우기</button>
+        <button type="button" class="btn ghost" data-reset="shot">서트샷 출품작 전체 지우기</button>
         <button type="button" class="btn ghost" data-reset="all">가입자까지 전부 지우기</button>
       </div>
     </details>`;
@@ -935,10 +987,143 @@ function bindMembers(app) {
     const cfg = {
       bingo: { title: "인증샷 전체 지우기", phrase: "인증샷 초기화", lines: [`인증샷 ${state.subs.length}건 (승인된 것 포함)`, "모든 빙고판이 빈 판으로 돌아가요", "가입자와 두근은 그대로예요"] },
       dugeun: { title: "두근 물건 전체 지우기", phrase: "두근 초기화", lines: [`두근 물건 ${state.items.length}개`, `줄 선 기록 ${state.queue.length}건`, "가입자와 빙고는 그대로예요"] },
+      shot: { title: "서트샷 출품작 전체 지우기", phrase: "서트샷 초기화", lines: [`출품작 ${state.shots.length}장`, `투표 ${state.votes.length}건`, "가입자, 빙고, 두근은 그대로예요"] },
       all: { title: "가입자까지 전부 지우기", phrase: "전부 초기화", lines: [`가입자 ${state.players.length}명`, `인증샷 ${state.subs.length}건`, `두근 물건 ${state.items.length}개`, "모두 다시 가입해야 해요", "운영진 비밀번호는 그대로예요"] },
     }[scope];
     openDanger({ ...cfg, doneMsg: "초기화했어요.", action: pass => api.adminReset(state.adminToken, pass, scope) });
   }));
+}
+
+/* ---------- 올해의 서트샷 (사진 출품 + 기명 투표) ---------- */
+const SHOT = {
+  submitEnd: Date.parse("2026-12-24T23:59:59+09:00"),
+  voteStart: Date.parse("2026-12-26T00:00:00+09:00"),
+  voteEnd: Date.parse("2026-12-30T23:59:59+09:00"),
+};
+// 미리보기 모드에서만 시각을 바꿔 볼 수 있다(localStorage stb-demo-now).
+function nowMs() {
+  if (!LIVE) { try { const v = Number(localStorage.getItem("stb-demo-now")); if (v) return v; } catch { /* 없음 */ } }
+  return Date.now();
+}
+const shotPhase = () => { const t = nowMs(); return t <= SHOT.submitEnd ? "submit" : t < SHOT.voteStart ? "wait" : t <= SHOT.voteEnd ? "vote" : "done"; };
+const SHOT_PHASE_LINE = { submit: "출품 접수 중, 12월 24일까지", wait: "접수 마감, 투표는 12월 26일부터", vote: "투표 중, 12월 30일까지", done: "투표가 끝났어요" };
+const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10.500H4z"/><circle cx="12" cy="13.500" r="3.200"/></svg>'.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
+const SHOT_HOWTO = `
+  <ol class="howto">
+    <li><b>출품하기</b><span>12월 24일 (목)까지. 단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제. 사진만, 또는 제목과 함께.</span></li>
+    <li><b>대국민 투표</b><span>12월 26일 (토) ~ 30일 (수). 마음에 드는 사진을 여러 장 고를 수 있고, 누가 뽑았는지 이름이 보여요.</span></li>
+    <li><b>올해의 서트샷</b><span>가장 많이 뽑힌 사진이 올해의 서트샷이 돼요.</span></li>
+  </ol>`;
+const votesOf = id => state.votes.filter(v => v.shot_id === id);
+const shotDday = () => {
+  const p = shotPhase(), k = new Date(nowMs() + 9 * 3600000), today = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
+  const dd = (m, d) => { const n = Math.round((Date.UTC(2026, m - 1, d) - today) / DAY); return n > 0 ? `D-${n}` : "D-day"; };
+  return p === "submit" ? `접수 마감까지 ${dd(12, 24)}` : p === "wait" ? "투표는 12월 26일 (토)부터" : p === "vote" ? `투표 마감까지 ${dd(12, 30)}` : "투표가 끝났어요";
+};
+
+function viewShot() {
+  const app = $("#app"), phase = shotPhase();
+  const showVotes = phase === "vote" || phase === "done";
+  let list = [...state.shots];
+  if (phase === "done") list.sort((a, b) => votesOf(b.id).length - votesOf(a.id).length || (a.created_at < b.created_at ? -1 : 1));
+  else if (phase === "submit") list.reverse();
+  const myVotes = state.me ? new Set(state.votes.filter(v => v.player_id === state.me.id).map(v => v.shot_id)) : new Set();
+  const mineCount = state.me ? state.shots.filter(x => x.player_id === state.me.id).length : 0;
+  app.innerHTML = `
+    <section class="dg-head bib bib-mini">${PINS}
+      <div>
+        <h1>${CAM}올해의 서트샷</h1>
+        <p class="lede">출품작 접수 &gt; 대국민 투표</p>
+        <p class="bib-note">${shotDday()}</p>
+      </div>
+      ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
+    </section>
+    ${state.shots.length ? "" : SHOT_HOWTO}
+    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/5장. 접수 마감 전까지는 지우고 다시 낼 수 있어요.</p>` : ""}
+    ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 눌러 투표하거나 취소해요.</p>` : ""}
+    ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
+      <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
+        <span class="item-photo" style="background-image:url('${esc(cssUrl(x.photo_url))}')">${phase === "done" && n ? `<span class="badge rank">${i + 1}위</span>` : ""}${myVotes.has(x.id) ? `<span class="badge mine-vote">투표함</span>` : ""}</span>
+        <span class="item-body">
+          ${x.title ? `<span class="item-title">${esc(x.title)}</span>` : ""}
+          <span class="item-meta">${esc(nickOf(x.player_id))}</span>
+          ${showVotes ? `<span class="shot-votes"><b>${n}</b>표</span>` : ""}
+        </span>
+      </button></li>`; }).join("")}</ul>`
+      : `<p class="empty">${phase === "submit" ? "아직 출품작이 없어요. 첫 사진을 올려 주세요." : "출품작이 없어요."}</p>`}
+    ${state.shots.length ? `<details class="fold"><summary>진행 방법 보기</summary>${SHOT_HOWTO}</details>` : ""}`;
+  const nb = $("#shot-new");
+  if (nb) nb.onclick = () => (state.me ? openShotForm() : needLogin());
+  app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
+}
+
+function openShot(id) {
+  const dlg = $("#dlg"), x = state.shots.find(s => s.id === id);
+  if (!x) return;
+  const phase = shotPhase(), votes = votesOf(id), mine = !!state.me && x.player_id === state.me.id;
+  const voted = !!state.me && votes.some(v => v.player_id === state.me.id);
+  const showVotes = phase === "vote" || phase === "done";
+  dlg.innerHTML = `
+    <div class="sheet dg-sheet">
+      <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <img class="proof" src="${esc(x.photo_url)}" alt="${esc(x.title || "출품 사진")}">
+      ${x.title ? `<h2>${esc(x.title)}</h2>` : ""}
+      <dl class="it-info"><dt>출품</dt><dd>${esc(nickOf(x.player_id))}</dd>${showVotes ? `<dt>투표</dt><dd>${votes.length}표</dd>` : ""}</dl>
+      ${showVotes && votes.length ? `<p class="voters"><b>투표한 사람</b> ${votes.map(v => esc(nickOf(v.player_id))).join(", ")}</p>` : ""}
+      ${phase === "vote" && !mine ? `<button type="button" class="btn${voted ? " ghost" : ""}" id="sh-vote">${voted ? "투표 취소" : "이 사진에 투표"}</button>` : ""}
+      ${phase === "vote" && mine ? `<p class="note">내 출품작에는 투표할 수 없어요.</p>` : ""}
+      ${phase === "submit" ? `<p class="note">투표는 12월 26일 (토)부터 30일 (수)까지예요.</p>` : phase === "wait" ? `<p class="note">접수가 마감됐어요. 투표는 12월 26일 (토)부터예요.</p>` : ""}
+      ${(mine && phase === "submit") || state.adminToken ? `<button type="button" class="linkish" id="sh-del">${mine && phase === "submit" ? "이 출품작 지우기" : "운영진 권한으로 지우기"}</button>` : ""}
+    </div>`;
+  const again = async () => { await refresh(); if (location.hash.replace(/^#\/?/, "").startsWith("shot")) viewShot(); state.shots.some(s => s.id === id) ? openShot(id) : dlg.close(); };
+  $("#sh-close").onclick = () => dlg.close();
+  if (location.hash !== `#/shot/${id}`) history.replaceState(null, "", `#/shot/${id}`);
+  const vb = $("#sh-vote");
+  if (vb) vb.onclick = () => {
+    if (!state.me) { dlg.close(); return needLogin(); }
+    busy(vb, async () => { await api.shotVote(state.me, id, !voted); await again(); toast(voted ? "투표를 취소했어요." : "투표했어요."); });
+  };
+  const del = $("#sh-del");
+  if (del) {
+    let armed = false;
+    del.onclick = () => {
+      if (!armed) { armed = true; del.textContent = "한 번 더 누르면 지워져요"; return; }
+      const asMine = mine && phase === "submit";
+      busy(del, async () => { await api.shotDelete(asMine ? state.me.token : state.adminToken, id); await refresh(); dlg.close(); viewShot(); toast("출품작을 지웠어요."); });
+    };
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+function openShotForm() {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `
+    <form class="sheet dg-sheet" id="sh-form" novalidate>
+      <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>서트샷 출품하기</h2>
+      <p class="guide">단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제예요. 한 사람당 5장까지 낼 수 있어요.</p>
+      <label class="pick"><input type="file" accept="image/*" id="sh-file"><span>사진 고르기</span></label>
+      <img class="proof" id="sh-prev" alt="고른 사진 미리보기" hidden>
+      <label class="field">제목 (안 적어도 돼요)<input name="title" maxlength="40" placeholder="예: 한라산 칼바람 속 단체샷" autocomplete="off"></label>
+      <button class="btn" id="sh-go">출품하기</button>
+    </form>`;
+  const f = $("#sh-form"), file = $("#sh-file"), prev = $("#sh-prev");
+  let blob = null;
+  $("#sh-close").onclick = () => dlg.close();
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    try { blob = await shrink(file.files[0]); } catch (e) { return toast(e.message, true); }
+    prev.src = URL.createObjectURL(blob); prev.hidden = false; file.nextElementSibling.textContent = "다른 사진 고르기";
+  };
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!blob) return toast("출품할 사진을 골라 주세요.", true);
+    busy($("#sh-go"), async () => {
+      await api.shotPost(state.me, f.title.value.trim(), blob);
+      await refresh(); dlg.close(); viewShot(); toast("출품했어요.");
+    });
+  };
+  dlg.showModal();
 }
 
 /* ---------- 두근 (장터) ---------- */
@@ -1276,6 +1461,13 @@ function route() {
   if (h === "all") viewAll();
   else if (h === "bingo") viewBingo();
   else if (h === "dugeun") viewDugeun();
+  else if (h === "shot") viewShot();
+  else if (h.startsWith("shot/")) {
+    viewShot();
+    const id = h.slice(5);
+    if (state.shots.some(x => x.id === id)) openShot(id);
+    else { history.replaceState(null, "", "#/shot"); toast("없는 출품작이에요. 지워졌을 수 있어요.", true); }
+  }
   else if (h.startsWith("dugeun/")) {
     viewDugeun();
     const id = h.slice(7);

@@ -538,3 +538,14 @@ textarea { resize: vertical; }
 .santa.stripped .s-mitt { fill: #f7bf80; }
 
 .santa.stripped .torso .s-fur, .santa.stripped .s-belt, .santa.stripped .s-buckle, .santa.stripped .leg .s-fur { display: none; }
+
+/* 올해의 서트샷 */
+.cam { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.dg-head h1 .cam { width: 2.25rem; height: 2.25rem; color: var(--track); stroke-width: 2; }
+.door-art .cam { width: 2.5rem; height: 2.5rem; color: var(--peach); }
+.shot-votes { font-size: .875rem; } .shot-votes b { font: 400 1.25rem/1 var(--display); color: var(--track-deep); margin-right: .1rem; }
+.item.shot.voted { box-shadow: 0 0 0 3px var(--sun); }
+.badge.rank { background: var(--track-deep); color: var(--cream); }
+.badge.mine-vote { left: auto; right: .375rem; background: var(--sun); color: var(--ink); }
+.voters { font-size: .9375rem; line-height: 1.55; } .voters b { margin-right: .375rem; }
+.empty { margin: 1.5rem 0; text-align: center; opacity: .85; }

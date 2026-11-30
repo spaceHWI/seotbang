@@ -295,13 +295,15 @@ create or replace function public.bingo_admin_reset(p_token text, p_pass text, p
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare v text;
 begin
-  if p_scope not in ('bingo', 'dugeun', 'all') then raise exception '없는 초기화 범위예요.'; end if;
+  if p_scope not in ('bingo', 'dugeun', 'shot', 'all') then raise exception '없는 초기화 범위예요.'; end if;
   v := bingo__admin_recheck(p_token, p_pass);
   if v <> 'ok' then return v; end if;
   if p_scope = 'bingo' then
     delete from bingo_submissions where true;
   elsif p_scope = 'dugeun' then
     delete from bingo_items where true;
+  elsif p_scope = 'shot' then
+    delete from bingo_shots where true;
   else
     delete from bingo_players where true;
     delete from bingo_attempts where kind <> 'admin';
@@ -550,3 +552,78 @@ grant execute on function
   public.bingo_item_queue_join(text, uuid, int),
   public.bingo_item_queue_leave(text, uuid)
 to anon, authenticated;
+
+-- 7) 올해의 서트샷 (사진 출품 + 기명 투표) ------------------------------
+-- 접수: 12월 24일 23:59까지 / 투표: 12월 26일 00:00 ~ 30일 23:59 (한국 시간)
+create table if not exists public.bingo_shots (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid not null references public.bingo_players(id) on delete cascade,
+  title text not null default '' check (char_length(title) <= 40),
+  photo_path text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.bingo_shot_votes (
+  shot_id uuid not null references public.bingo_shots(id) on delete cascade,
+  player_id uuid not null references public.bingo_players(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (shot_id, player_id)
+);
+alter table public.bingo_shots enable row level security;
+alter table public.bingo_shot_votes enable row level security;
+revoke all on public.bingo_shots, public.bingo_shot_votes from anon, authenticated;
+grant select on public.bingo_shots, public.bingo_shot_votes to anon, authenticated;
+drop policy if exists "bingo shots read" on public.bingo_shots;
+create policy "bingo shots read" on public.bingo_shots for select using (true);
+drop policy if exists "bingo shot votes read" on public.bingo_shot_votes;
+create policy "bingo shot votes read" on public.bingo_shot_votes for select using (true);
+
+create or replace function public.bingo_shot_post(p_token text, p_title text, p_path text)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token); v_id uuid;
+begin
+  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '출품 접수가 마감됐어요.'; end if;
+  if char_length(btrim(coalesce(p_title, ''))) > 40 then raise exception '제목은 40자까지 적을 수 있어요.'; end if;
+  if p_path !~ ('^' || v_player::text || '/80-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않아요.'; end if;
+  if (select count(*) from bingo_shots where player_id = v_player) >= 5 then raise exception '한 사람당 5장까지 출품할 수 있어요.'; end if;
+  insert into bingo_shots (player_id, title, photo_path) values (v_player, btrim(coalesce(p_title, '')), p_path) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.bingo_shot_delete(p_token text, p_shot uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token);
+begin
+  if bingo__is_admin(p_token) then
+    delete from bingo_shots where id = p_shot;
+    return;
+  end if;
+  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '접수가 마감된 뒤에는 출품작을 지울 수 없어요.'; end if;
+  delete from bingo_shots where id = p_shot and player_id = v_player;
+  if not found then raise exception '내가 낸 출품작만 지울 수 있어요.'; end if;
+end $$;
+
+create or replace function public.bingo_shot_vote(p_token text, p_shot uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token); v_owner uuid;
+begin
+  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if now() < timestamptz '2026-12-26 00:00:00+09' then raise exception '투표는 12월 26일부터 할 수 있어요.'; end if;
+  if now() > timestamptz '2026-12-30 23:59:59+09' then raise exception '투표가 끝났어요.'; end if;
+  select player_id into v_owner from bingo_shots where id = p_shot;
+  if v_owner is null then raise exception '없는 출품작이에요.'; end if;
+  if v_owner = v_player then raise exception '내 출품작에는 투표할 수 없어요.'; end if;
+  if p_on then
+    insert into bingo_shot_votes (shot_id, player_id) values (p_shot, v_player) on conflict do nothing;
+  else
+    delete from bingo_shot_votes where shot_id = p_shot and player_id = v_player;
+  end if;
+end $$;
+
+grant execute on function
+  public.bingo_shot_post(text, text, text),
+  public.bingo_shot_delete(text, uuid),
+  public.bingo_shot_vote(text, uuid, boolean)
+to anon, authenticated;
+
