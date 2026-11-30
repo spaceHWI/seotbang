@@ -549,3 +549,6 @@ textarea { resize: vertical; }
 .badge.mine-vote { left: auto; right: .375rem; background: var(--sun); color: var(--ink); }
 .voters { font-size: .9375rem; line-height: 1.55; } .voters b { margin-right: .375rem; }
 .empty { margin: 1.5rem 0; text-align: center; opacity: .85; }
+
+/* 내려도 상단 헤더 고정 */
+.top { position: sticky; top: 0; z-index: 20; background: var(--forest); box-shadow: 0 0 0 100vmax var(--forest), 0 1px 0 100vmax rgba(255,243,220,.12); clip-path: inset(0 -100vmax -1px); }

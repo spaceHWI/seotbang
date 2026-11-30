@@ -128,7 +128,7 @@ declare v text := btrim(coalesce(p_contact, ''));
 begin
   if v = '' then return null; end if;
   if v !~ '^[0-9+ -]{9,20}$' or char_length(regexp_replace(v, '[^0-9]', '', 'g')) < 9 then
-    raise exception '연락처를 다시 확인해 주세요. 예: 010-1234-5678';
+    raise exception '연락처를 다시 확인해줘. 예: 010-1234-5678';
   end if;
   return v;
 end $$;
@@ -140,16 +140,16 @@ returns json language plpgsql security definer set search_path = public, extensi
 declare v_id uuid; v_nick text := btrim(p_nickname); v_contact text := bingo__contact(p_contact);
 begin
   if char_length(v_nick) < 1 or char_length(v_nick) > 12 then
-    raise exception '닉네임은 1~12자로 정해 주세요.';
+    raise exception '닉네임은 1~12자로 정해줘';
   end if;
   if char_length(p_pass) < 4 or char_length(p_pass) > 72 then
-    raise exception '비밀번호는 4자 이상으로 정해 주세요.';
+    raise exception '비밀번호는 4자 이상으로 정해줘';
   end if;
   if bingo__too_many('join', bingo__ip(), 40, 60) then
-    raise exception '잠시 뒤에 다시 해 주세요.';
+    raise exception '잠시 뒤에 다시 해봐';
   end if;
   if exists (select 1 from bingo_players where nickname = v_nick) then
-    raise exception '이미 있는 닉네임이에요. 본인이면 "이어서 하기"로 들어오세요.';
+    raise exception '이미 있는 닉네임이야. 본인이면 그 닉네임으로 다시 들어와';
   end if;
   insert into bingo_players (nickname, pass_hash, contact)
   values (v_nick, crypt(p_pass, gen_salt('bf', 10)), v_contact)
@@ -164,7 +164,7 @@ returns json language plpgsql security definer set search_path = public, extensi
 declare v_id uuid; v_key text := btrim(p_nickname) || '|' || bingo__ip();
 begin
   if bingo__too_many('login', v_key, 8, 15) then
-    raise exception '여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.';
+    raise exception '여러 번 틀렸어. 15분 뒤에 다시 해봐';
   end if;
   select id into v_id from bingo_players
   where nickname = btrim(p_nickname) and pass_hash = crypt(p_pass, pass_hash);
@@ -184,8 +184,8 @@ create or replace function public.bingo_set_contact(p_token text, p_contact text
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_contact text := bingo__contact(p_contact);
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if v_contact is null then raise exception '연락처를 적어 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if v_contact is null then raise exception '연락처를 적어줘'; end if;
   update bingo_players set contact = v_contact where id = v_player;
 end $$;
 
@@ -198,14 +198,14 @@ create or replace function public.bingo_submit(p_token text, p_cell int, p_path 
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token);
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if p_cell < 0 or p_cell > 24 then raise exception '없는 칸이에요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if p_cell < 0 or p_cell > 24 then raise exception '없는 칸이야'; end if;
   if p_path !~ ('^' || v_player::text || '/[0-9]{1,2}-[0-9]{10,16}\.jpg$') then
-    raise exception '사진 경로가 맞지 않아요.';
+    raise exception '사진 경로가 안 맞아';
   end if;
   if exists (select 1 from bingo_submissions
              where player_id = v_player and cell = p_cell and status = 'approved') then
-    raise exception '이미 승인된 칸이에요.';
+    raise exception '이미 승인된 칸이야';
   end if;
   insert into bingo_submissions (player_id, cell, photo_path)
   values (v_player, p_cell, p_path)
@@ -218,7 +218,7 @@ create or replace function public.bingo_cancel(p_token text, p_cell int)
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token);
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
   delete from bingo_submissions
   where player_id = v_player and cell = p_cell and status <> 'approved';
 end $$;
@@ -234,10 +234,10 @@ create or replace function public.bingo_admin_init(p_pass text)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 begin
   if char_length(p_pass) < 10 or char_length(p_pass) > 72 then
-    raise exception '운영진 비밀번호는 10자 이상으로 정해 주세요.';
+    raise exception '운영진 비밀번호는 10자 이상으로 정해줘';
   end if;
   if exists (select 1 from bingo_settings where key = 'admin_hash') then
-    raise exception '운영진 비밀번호가 이미 정해져 있어요.';
+    raise exception '운영진 비밀번호는 이미 정해져 있어';
   end if;
   insert into bingo_settings (key, value) values ('admin_hash', crypt(p_pass, gen_salt('bf', 12)));
   return bingo__new_session(null, interval '12 hours');
@@ -248,7 +248,7 @@ create or replace function public.bingo_admin_login(p_pass text)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 begin
   if bingo__too_many('admin', bingo__ip(), 5, 15) then
-    raise exception '여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.';
+    raise exception '여러 번 틀렸어. 15분 뒤에 다시 해봐';
   end if;
   if not exists (select 1 from bingo_settings
                  where key = 'admin_hash' and value = crypt(p_pass, value)) then
@@ -268,9 +268,9 @@ $$;
 create or replace function public.bingo__admin_recheck(p_token text, p_pass text)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸어. 다시 들어와'; end if;
   if bingo__too_many('admin', bingo__ip(), 5, 15) then
-    raise exception '여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.';
+    raise exception '여러 번 틀렸어. 15분 뒤에 다시 해봐';
   end if;
   if not exists (select 1 from bingo_settings where key = 'admin_hash' and value = crypt(p_pass, value)) then
     perform bingo__note('admin', bingo__ip());
@@ -286,7 +286,7 @@ declare v text := bingo__admin_recheck(p_token, p_pass);
 begin
   if v <> 'ok' then return v; end if;
   delete from bingo_players where id = p_player;
-  if not found then raise exception '없는 가입자예요.'; end if;
+  if not found then raise exception '없는 가입자야'; end if;
   return 'ok';
 end $$;
 
@@ -295,7 +295,7 @@ create or replace function public.bingo_admin_reset(p_token text, p_pass text, p
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare v text;
 begin
-  if p_scope not in ('bingo', 'dugeun', 'shot', 'all') then raise exception '없는 초기화 범위예요.'; end if;
+  if p_scope not in ('bingo', 'dugeun', 'shot', 'all') then raise exception '없는 초기화 범위야'; end if;
   v := bingo__admin_recheck(p_token, p_pass);
   if v <> 'ok' then return v; end if;
   if p_scope = 'bingo' then
@@ -314,8 +314,8 @@ end $$;
 create or replace function public.bingo_review(p_token text, p_submission uuid, p_status text, p_reason text default null)
 returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if p_status not in ('pending','approved','rejected') then raise exception '없는 상태예요.'; end if;
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸어. 다시 들어와'; end if;
+  if p_status not in ('pending','approved','rejected') then raise exception '없는 상태야'; end if;
   update bingo_submissions
   set status = p_status,
       reject_reason = case when p_status = 'rejected'
@@ -419,24 +419,24 @@ create or replace function public.bingo_item_post(
 returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_id uuid;
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if char_length(btrim(coalesce(p_title, ''))) not between 1 and 40 then raise exception '물건 이름은 1~40자로 적어 주세요.'; end if;
-  if p_category not in ('운동화','운동복','가방·조끼','장비·용품','시계·전자기기','보급·영양','기타') then raise exception '카테고리를 골라 주세요.'; end if;
-  if coalesce(p_mode, 'queue') not in ('queue', 'auction') then raise exception '파는 방식을 골라 주세요.'; end if;
-  if char_length(coalesce(p_description, '')) > 500 then raise exception '설명은 500자까지 적을 수 있어요.'; end if;
-  if p_price is null or p_price < 0 then raise exception '가격을 다시 확인해 주세요.'; end if;
-  if p_price > 1000000000 then raise exception '가격은 10억 원까지 적을 수 있어요.'; end if;
-  if char_length(btrim(coalesce(p_pickup, ''))) not between 1 and 60 then raise exception '수령처는 1~60자로 적어 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if char_length(btrim(coalesce(p_title, ''))) not between 1 and 40 then raise exception '물건 이름은 1~40자로 적어줘'; end if;
+  if p_category not in ('운동화','운동복','가방·조끼','장비·용품','시계·전자기기','보급·영양','기타') then raise exception '카테고리를 골라줘'; end if;
+  if coalesce(p_mode, 'queue') not in ('queue', 'auction') then raise exception '파는 방식을 골라줘'; end if;
+  if char_length(coalesce(p_description, '')) > 500 then raise exception '설명은 500자까지야'; end if;
+  if p_price is null or p_price < 0 then raise exception '가격을 다시 확인해줘'; end if;
+  if p_price > 1000000000 then raise exception '가격은 10억 원까지만 적을 수 있어'; end if;
+  if char_length(btrim(coalesce(p_pickup, ''))) not between 1 and 60 then raise exception '수령처는 1~60자로 적어줘'; end if;
   if coalesce(p_mode, 'queue') = 'auction' then
-    if p_ends_at is null then raise exception '입찰 마감 시각을 정해 주세요.'; end if;
-    if p_ends_at <= now() + interval '10 minutes' then raise exception '입찰 마감은 지금부터 10분 뒤 이후로 정해 주세요.'; end if;
-    if p_ends_at > now() + interval '30 days' then raise exception '입찰 마감은 30일 안으로 정해 주세요.'; end if;
+    if p_ends_at is null then raise exception '입찰 마감 시각을 정해줘'; end if;
+    if p_ends_at <= now() + interval '10 minutes' then raise exception '입찰 마감은 지금부터 10분 뒤 이후로 정해줘'; end if;
+    if p_ends_at > now() + interval '30 days' then raise exception '입찰 마감은 30일 안으로 정해줘'; end if;
   else
     p_ends_at := null;
   end if;
-  if p_path !~ ('^' || v_player::text || '/90-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않아요.'; end if;
+  if p_path !~ ('^' || v_player::text || '/90-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 안 맞아'; end if;
   if (select count(*) from bingo_items where player_id = v_player and status <> 'done') >= 20 then
-    raise exception '거래 중인 물건은 20개까지 올릴 수 있어요.';
+    raise exception '거래 중인 물건은 20개까지만 올릴 수 있어';
   end if;
   insert into bingo_items (player_id, title, category, description, price, pickup, photo_path, mode, ends_at)
   values (v_player, btrim(p_title), p_category, btrim(coalesce(p_description, '')), p_price, btrim(p_pickup), p_path, coalesce(p_mode, 'queue'), p_ends_at)
@@ -448,12 +448,12 @@ create or replace function public.bingo_item_status(p_token text, p_item uuid, p
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token);
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if p_status not in ('open','reserved','done') then raise exception '없는 상태예요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if p_status not in ('open','reserved','done') then raise exception '없는 상태야'; end if;
   update bingo_items set status = p_status,
          buyer_id = case when p_status = 'done' then buyer_id else null end
   where id = p_item and player_id = v_player;
-  if not found then raise exception '내가 올린 물건만 바꿀 수 있어요.'; end if;
+  if not found then raise exception '내가 올린 물건만 바꿀 수 있어'; end if;
 end $$;
 
 -- 올린 사람이 줄 선 사람 가운데 한 명을 골라 판매 완료로 바꿈
@@ -462,12 +462,12 @@ create or replace function public.bingo_item_sell(p_token text, p_item uuid, p_b
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token);
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
   if not exists (select 1 from bingo_items where id = p_item and player_id = v_player) then
-    raise exception '내가 올린 물건만 바꿀 수 있어요.';
+    raise exception '내가 올린 물건만 바꿀 수 있어';
   end if;
   if not exists (select 1 from bingo_item_queue where item_id = p_item and player_id = p_buyer) then
-    raise exception '줄 선 사람 가운데에서 골라 주세요.';
+    raise exception '줄 선 사람 중에서 골라줘';
   end if;
   update bingo_items set status = 'done', buyer_id = p_buyer where id = p_item;
 end $$;
@@ -495,9 +495,9 @@ begin
     delete from bingo_items where id = p_item;
     return;
   end if;
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
   delete from bingo_items where id = p_item and player_id = v_player;
-  if not found then raise exception '내가 올린 물건만 지울 수 있어요.'; end if;
+  if not found then raise exception '내가 올린 물건만 지울 수 있어'; end if;
 end $$;
 
 -- 줄 서기. p_offer 는 말풍선에 적는 제시 가격(없어도 됨). 이미 줄에 있으면 가격만 바뀌고 순서는 그대로.
@@ -512,22 +512,22 @@ create or replace function public.bingo_item_queue_join(p_token text, p_item uui
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_owner uuid; v_status text; v_mode text; v_price int; v_ends timestamptz;
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
   select player_id, status, mode, price, ends_at into v_owner, v_status, v_mode, v_price, v_ends from bingo_items where id = p_item;
-  if v_owner is null then raise exception '없는 물건이에요.'; end if;
-  if v_owner = v_player then raise exception '내가 올린 물건에는 줄을 설 수 없어요.'; end if;
-  if v_status = 'done' then raise exception '거래가 끝난 물건이에요.'; end if;
-  if p_offer is not null and p_offer < 0 then raise exception '가격을 다시 확인해 주세요.'; end if;
-  if p_offer is not null and p_offer > 1000000000 then raise exception '가격은 10억 원까지 부를 수 있어요.'; end if;
-  if v_mode = 'auction' and v_ends is not null and now() >= v_ends then raise exception '입찰이 마감됐어요.'; end if;
+  if v_owner is null then raise exception '없는 물건이야'; end if;
+  if v_owner = v_player then raise exception '내가 올린 물건에는 줄 못 서'; end if;
+  if v_status = 'done' then raise exception '거래 끝난 물건이야'; end if;
+  if p_offer is not null and p_offer < 0 then raise exception '가격을 다시 확인해줘'; end if;
+  if p_offer is not null and p_offer > 1000000000 then raise exception '가격은 10억 원까지만 부를 수 있어'; end if;
+  if v_mode = 'auction' and v_ends is not null and now() >= v_ends then raise exception '입찰 마감됐어'; end if;
   if v_mode = 'auction' then
-    if p_offer is null then raise exception '부를 가격을 적어 주세요.'; end if;
-    if p_offer < v_price then raise exception '시작 가격 이상으로 불러 주세요.'; end if;
+    if p_offer is null then raise exception '부를 가격부터 적어줘'; end if;
+    if p_offer < v_price then raise exception '시작 가격 이상으로 불러줘'; end if;
   else
     p_offer := null;
   end if;
   if not exists (select 1 from bingo_item_queue where item_id = p_item and player_id = v_player)
-     and (select count(*) from bingo_item_queue where item_id = p_item) >= 30 then raise exception '줄이 꽉 찼어요.'; end if;
+     and (select count(*) from bingo_item_queue where item_id = p_item) >= 30 then raise exception '줄이 꽉 찼어'; end if;
   insert into bingo_item_queue (item_id, player_id, offer) values (p_item, v_player, p_offer)
   on conflict (item_id, player_id) do update set offer = excluded.offer;
 end $$;
@@ -536,9 +536,9 @@ create or replace function public.bingo_item_queue_leave(p_token text, p_item uu
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token);
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
   if exists (select 1 from bingo_items where id = p_item and mode = 'auction' and ends_at is not null and now() >= ends_at) then
-    raise exception '마감된 경매는 손을 내릴 수 없어요.';
+    raise exception '마감된 경매는 손 못 내려';
   end if;
   delete from bingo_item_queue where item_id = p_item and player_id = v_player;
 end $$;
@@ -581,11 +581,11 @@ create or replace function public.bingo_shot_post(p_token text, p_title text, p_
 returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_id uuid;
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '출품 접수가 마감됐어요.'; end if;
-  if char_length(btrim(coalesce(p_title, ''))) > 40 then raise exception '제목은 40자까지 적을 수 있어요.'; end if;
-  if p_path !~ ('^' || v_player::text || '/80-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않아요.'; end if;
-  if (select count(*) from bingo_shots where player_id = v_player) >= 2 then raise exception '한 사람당 2장까지 출품할 수 있어요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '출품 접수는 마감됐어'; end if;
+  if char_length(btrim(coalesce(p_title, ''))) > 40 then raise exception '제목은 40자까지야'; end if;
+  if p_path !~ ('^' || v_player::text || '/80-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 안 맞아'; end if;
+  if (select count(*) from bingo_shots where player_id = v_player) >= 2 then raise exception '출품은 한 사람당 2장까지야'; end if;
   insert into bingo_shots (player_id, title, photo_path) values (v_player, btrim(coalesce(p_title, '')), p_path) returning id into v_id;
   return v_id;
 end $$;
@@ -598,22 +598,22 @@ begin
     delete from bingo_shots where id = p_shot;
     return;
   end if;
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '접수가 마감된 뒤에는 출품작을 지울 수 없어요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '접수 마감 뒤에는 출품작을 못 지워'; end if;
   delete from bingo_shots where id = p_shot and player_id = v_player;
-  if not found then raise exception '내가 낸 출품작만 지울 수 있어요.'; end if;
+  if not found then raise exception '내가 낸 출품작만 지울 수 있어'; end if;
 end $$;
 
 create or replace function public.bingo_shot_vote(p_token text, p_shot uuid, p_on boolean)
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_owner uuid;
 begin
-  if v_player is null then raise exception '로그인이 풀렸어요. 다시 들어와 주세요.'; end if;
-  if now() < timestamptz '2026-12-26 00:00:00+09' then raise exception '투표는 12월 26일부터 할 수 있어요.'; end if;
-  if now() > timestamptz '2026-12-30 23:59:59+09' then raise exception '투표가 끝났어요.'; end if;
+  if v_player is null then raise exception '로그인이 풀렸어. 다시 들어와'; end if;
+  if now() < timestamptz '2026-12-26 00:00:00+09' then raise exception '투표는 12월 26일부터야'; end if;
+  if now() > timestamptz '2026-12-30 23:59:59+09' then raise exception '투표는 끝났어'; end if;
   select player_id into v_owner from bingo_shots where id = p_shot;
-  if v_owner is null then raise exception '없는 출품작이에요.'; end if;
-  if v_owner = v_player then raise exception '내 출품작에는 투표할 수 없어요.'; end if;
+  if v_owner is null then raise exception '없는 출품작이야'; end if;
+  if v_owner = v_player then raise exception '내 출품작에는 투표 못 해'; end if;
   if p_on then
     insert into bingo_shot_votes (shot_id, player_id) values (p_shot, v_player) on conflict do nothing;
   else

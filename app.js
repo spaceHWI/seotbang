@@ -38,31 +38,31 @@ const CELLS = [
 // 칸 아이콘 (32x32, 선 굵기 2). f-a 주황, f-b 노랑, f-c 청록 채움 / s-a, s-c 선 색
 // 칸을 누르면 보이는 가이드. 비어 있으면 안 보인다.
 const GUIDES = [
-  "서트방 모임 단체사진 중 내가 나온 사진을 올려요.",
-  "12월 한 달 누적 상승 10,000m. 기록 앱의 월간 통계 화면을 캡처해 올려요.",
-  "한 번의 운동에서 오름 2곳 이상. 경로가 보이는 기록 캡처나 두 오름 정상 사진을 올려요.",
-  "해안도로를 달리다 본 일출 사진을 올려요.",
-  "백록담 정상에서 찍은 사진을 올려요.",
-  "19시 이후 시작한 트레일 러닝. 시작 시간이 보이는 기록 캡처를 올려요.",
-  "달리는 중에 찍은 셀카를 올려요.",
-  "평균 페이스 7분대(7:00~7:59/km)로 30분 이상. 페이스와 시간이 보이는 기록 캡처를 올려요.",
-  "상승 100m당 거리 1km로 환산해요. (미션 성공 예: 40km/0m+ 또는 30km/1000m+ 등)",
-  "서트방 트랙벙에 참여한 사진을 올려요.",
-  "12월 누적 거리 350km 이상. 기록 앱의 월간 통계 화면을 캡처해 올려요.",
-  "모닝벙을 마치고 함께 마신 커피 사진을 올려요.",
-  "4일 연속 운동. 날짜가 이어지는 기록 캘린더를 캡처해 올려요.",
-  "달리다 만난 멋진 풍경 사진을 올려요.",
-  "다른 러너를 찍어 준 사진을 올려요.",
-  "이번 달 처음 같이 달린 러닝 친구와 찍은 사진을 올려요.",
-  "돈내코 탐방로로 평궤 대피소까지 갔다가 돈내코로 내려오는 코스. 경로가 보이는 기록 캡처나 평궤 대피소 사진을 올려요.",
-  "모닝런을 마치고 막숙, 자구리 같은 바다에서 아이싱하는 사진을 올려요.",
-  "5km 기록 측정. 거리와 시간이 보이는 기록 캡처를 올려요.",
-  "한 주(월~일)에 5일 운동. 그 주 기록 캘린더를 캡처해 올려요.",
-  "코스와 거리 상관없이 내 최고 기록. 이전 기록과 새 기록이 보이게 캡처해 올려요.",
-  "06:00 전에 시작한 러닝. 시작 시간이 보이는 기록 캡처를 올려요.",
-  "한라산에서 본 일출 사진을 올려요.",
-  "소정방 폭포 물줄기를 맞는 사진을 올려요.",
-  "12월 누적 거리 200km 이상. 기록 앱의 월간 통계 화면을 캡처해 올려요.",
+  "서트방 모임 단체사진 중에 내가 나온 사진.",
+  "12월 한 달 누적 상승 10,000m. 기록 앱 월간 통계 화면 캡처로 인증.",
+  "한 번 운동에 오름 2곳 이상. 경로가 보이는 기록 캡처나 두 오름 정상 사진.",
+  "해안도로 달리다 본 일출 사진.",
+  "백록담 정상에서 찍은 사진.",
+  "19시 이후에 시작한 트레일 러닝. 시작 시간이 보이는 기록 캡처.",
+  "달리는 중에 찍은 셀카.",
+  "평균 페이스 7분대(7:00~7:59/km)로 30분 이상. 페이스와 시간이 보이는 기록 캡처.",
+  "상승 100m당 거리 1km로 환산. (미션 성공 예: 40km/0m+ 또는 30km/1000m+ 등)",
+  "서트방 트랙벙에 참여한 사진.",
+  "12월 누적 거리 350km 이상. 기록 앱 월간 통계 화면 캡처로 인증.",
+  "모닝벙 끝나고 같이 마신 커피 사진.",
+  "4일 연속 운동. 날짜가 이어지는 기록 캘린더 캡처.",
+  "달리다 만난 멋진 풍경 사진.",
+  "다른 러너를 찍어 준 사진.",
+  "이번 달 처음 같이 달린 러닝 친구와 찍은 사진.",
+  "돈내코 탐방로로 평궤 대피소까지 갔다가 돈내코로 내려오는 코스. 경로가 보이는 기록 캡처나 평궤 대피소 사진.",
+  "모닝런 끝나고 막숙, 자구리 같은 바다에서 아이싱하는 사진.",
+  "5km 기록 측정. 거리와 시간이 보이는 기록 캡처.",
+  "한 주(월~일)에 5일 운동. 그 주 기록 캘린더 캡처.",
+  "코스와 거리 상관없이 내 최고 기록. 이전 기록과 새 기록이 같이 보이게 캡처.",
+  "06:00 전에 시작한 러닝. 시작 시간이 보이는 기록 캡처.",
+  "한라산에서 본 일출 사진.",
+  "소정방 폭포 물줄기 맞는 사진.",
+  "12월 누적 거리 200km 이상. 기록 앱 월간 통계 화면 캡처로 인증.",
 ];
 
 const ICONS = [
@@ -146,14 +146,14 @@ function liveApi() {
     itemContact: (me, id) => rpc("bingo_item_contact", { p_token: me.token, p_item: id }),
     async login(nick, pass) {
       const r = await rpc("bingo_login", { p_nickname: nick, p_pass: pass });
-      if (!r) throw new Error("닉네임이나 비밀번호가 맞지 않아요.");
+      if (!r) throw new Error("닉네임이나 비밀번호가 안 맞아");
       return r;
     },
     logout: token => rpc("bingo_logout", { p_token: token }),
     async submit(me, cell, blob) {
       const path = `${me.id}/${cell}-${Date.now()}.jpg`;
       const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
-      if (up.error) throw new Error("사진을 올리지 못했어요. " + up.error.message);
+      if (up.error) throw new Error("사진이 안 올라갔어. " + up.error.message);
       await rpc("bingo_submit", { p_token: me.token, p_cell: cell, p_path: path });
     },
     cancel: (me, cell) => rpc("bingo_cancel", { p_token: me.token, p_cell: cell }),
@@ -176,7 +176,7 @@ function liveApi() {
     async shotPost(me, title, blob) {
       const path = `${me.id}/80-${Date.now()}.jpg`;
       const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
-      if (up.error) throw new Error("사진을 올리지 못했어요. " + up.error.message);
+      if (up.error) throw new Error("사진이 안 올라갔어. " + up.error.message);
       return rpc("bingo_shot_post", { p_token: me.token, p_title: title, p_path: path });
     },
     shotDelete: (token, id) => rpc("bingo_shot_delete", { p_token: token, p_shot: id }),
@@ -189,7 +189,7 @@ function liveApi() {
     async itemPost(me, d, blob) {
       const path = `${me.id}/90-${Date.now()}.jpg`;
       const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
-      if (up.error) throw new Error("사진을 올리지 못했어요. " + up.error.message);
+      if (up.error) throw new Error("사진이 안 올라갔어. " + up.error.message);
       return rpc("bingo_item_post", { p_token: me.token, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_path: path, p_mode: d.mode, p_ends_at: d.ends_at || null });
     },
     itemStatus: (me, id, status) => rpc("bingo_item_status", { p_token: me.token, p_item: id, p_status: status }),
@@ -201,15 +201,15 @@ function liveApi() {
     adminInit: pass => rpc("bingo_admin_init", { p_pass: pass }),
     async adminLogin(pass) {
       const t = await rpc("bingo_admin_login", { p_pass: pass });
-      if (!t) throw new Error("운영진 비밀번호가 맞지 않아요.");
+      if (!t) throw new Error("운영진 비밀번호가 안 맞아");
       return t;
     },
     adminCheck: token => rpc("bingo_admin_check", { p_token: token }),
     async adminDeletePlayer(token, pass, id) {
-      if ((await rpc("bingo_admin_delete_player", { p_token: token, p_pass: pass, p_player: id })) !== "ok") throw new Error("운영진 비밀번호가 맞지 않아요.");
+      if ((await rpc("bingo_admin_delete_player", { p_token: token, p_pass: pass, p_player: id })) !== "ok") throw new Error("운영진 비밀번호가 안 맞아");
     },
     async adminReset(token, pass, scope) {
-      if ((await rpc("bingo_admin_reset", { p_token: token, p_pass: pass, p_scope: scope })) !== "ok") throw new Error("운영진 비밀번호가 맞지 않아요.");
+      if ((await rpc("bingo_admin_reset", { p_token: token, p_pass: pass, p_scope: scope })) !== "ok") throw new Error("운영진 비밀번호가 안 맞아");
     },
     review: (token, id, status, reason) =>
       rpc("bingo_review", { p_token: token, p_submission: id, p_status: status, p_reason: reason || null }),
@@ -223,12 +223,12 @@ function demoApi() {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 용량 초과 시 화면에만 유지 */ } };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
-  const auth = me => { if (!db.players.some(p => p.id === me.id && p.pass === me.token)) throw new Error("로그인이 풀렸어요. 다시 들어와 주세요."); };
+  const auth = me => { if (!db.players.some(p => p.id === me.id && p.pass === me.token)) throw new Error("로그인이 풀렸어. 다시 들어와"); };
   return {
     async listPlayers() { return db.players.map(({ id, nickname, created_at }) => ({ id, nickname, created_at })); },
     async listSubs() { return db.subs.map(s => ({ ...s })); },
     async myContact(me) { auth(me); return (db.players.find(p => p.id === me.id) || {}).contact || null; },
-    async setContact(me, contact) { auth(me); if (!okContact(contact)) throw new Error("연락처를 다시 확인해 주세요. 예: 010-1234-5678"); db.players.find(p => p.id === me.id).contact = contact.trim(); save(); },
+    async setContact(me, contact) { auth(me); if (!okContact(contact)) throw new Error("연락처를 다시 확인해줘. 예: 010-1234-5678"); db.players.find(p => p.id === me.id).contact = contact.trim(); save(); },
     async itemContact(me, id) {
       const i = db.items.find(i => i.id === id); if (!i || i.status !== "done" || !i.buyer_id) return null;
       const other = me.id === i.player_id ? i.buyer_id : me.id === i.buyer_id ? i.player_id : null; if (!other) return null;
@@ -236,23 +236,23 @@ function demoApi() {
     },
     async join(nick, pass, contact) {
       nick = nick.trim();
-      if (contact && !okContact(contact)) throw new Error("연락처를 다시 확인해 주세요. 예: 010-1234-5678");
-      if (nick.length < 1 || nick.length > 12) throw new Error("닉네임은 1~12자로 정해 주세요.");
-      if (pass.length < 4) throw new Error("비밀번호는 4자 이상으로 정해 주세요.");
-      if (db.players.some(p => p.nickname === nick)) throw new Error('이미 있는 닉네임이에요. 본인이면 "이어서 하기"로 들어오세요.');
+      if (contact && !okContact(contact)) throw new Error("연락처를 다시 확인해줘. 예: 010-1234-5678");
+      if (nick.length < 1 || nick.length > 12) throw new Error("닉네임은 1~12자로 정해줘");
+      if (pass.length < 4) throw new Error("비밀번호는 4자 이상으로 정해줘");
+      if (db.players.some(p => p.nickname === nick)) throw new Error('이미 있는 닉네임이야. 본인이면 그 닉네임으로 다시 들어와');
       const p = { id: uid(), nickname: nick, pass, contact: contact ? contact.trim() : null, created_at: new Date().toISOString() };
       db.players.push(p); save(); return { id: p.id, token: pass };
     },
     async login(nick, pass) {
       const p = db.players.find(p => p.nickname === nick.trim() && p.pass === pass);
-      if (!p) throw new Error("닉네임이나 비밀번호가 맞지 않아요.");
+      if (!p) throw new Error("닉네임이나 비밀번호가 안 맞아");
       return { id: p.id, token: pass };
     },
     async logout() {},
     async submit(me, cell, blob) {
       auth(me);
       const old = db.subs.find(s => s.player_id === me.id && s.cell === cell);
-      if (old && old.status === "approved") throw new Error("이미 승인된 칸이에요.");
+      if (old && old.status === "approved") throw new Error("이미 승인된 칸이야");
       const photo_url = await toDataUrl(blob);
       db.subs = db.subs.filter(s => s !== old);
       db.subs.push({ id: uid(), player_id: me.id, cell, photo_url, status: "pending", reject_reason: null, created_at: new Date().toISOString() });
@@ -264,24 +264,24 @@ function demoApi() {
     async listShotVotes() { return db.votes.map(v => ({ ...v })); },
     async shotPost(me, title, blob) {
       auth(me);
-      if (nowMs() > SHOT.submitEnd) throw new Error("출품 접수가 마감됐어요.");
-      if (db.shots.filter(x => x.player_id === me.id).length >= 2) throw new Error("한 사람당 2장까지 출품할 수 있어요.");
+      if (nowMs() > SHOT.submitEnd) throw new Error("출품 접수는 마감됐어");
+      if (db.shots.filter(x => x.player_id === me.id).length >= 2) throw new Error("출품은 한 사람당 2장까지야");
       const id = uid(); db.shots.push({ id, player_id: me.id, title, photo_url: await toDataUrl(blob), created_at: new Date().toISOString() }); save(); return id;
     },
     async shotDelete(token, id) {
       const x = db.shots.find(x => x.id === id); if (!x) return;
       const owner = db.players.find(p => p.id === x.player_id);
       const admin = db.admin && db.admin === token;
-      if (!admin && !(owner && owner.pass === token)) throw new Error("내가 낸 출품작만 지울 수 있어요.");
-      if (!admin && nowMs() > SHOT.submitEnd) throw new Error("접수가 마감된 뒤에는 출품작을 지울 수 없어요.");
+      if (!admin && !(owner && owner.pass === token)) throw new Error("내가 낸 출품작만 지울 수 있어");
+      if (!admin && nowMs() > SHOT.submitEnd) throw new Error("접수 마감 뒤에는 출품작을 못 지워");
       db.shots = db.shots.filter(s => s.id !== id); db.votes = db.votes.filter(v => v.shot_id !== id); save();
     },
     async shotVote(me, id, on) {
       auth(me);
-      if (nowMs() < SHOT.voteStart) throw new Error("투표는 12월 26일부터 할 수 있어요.");
-      if (nowMs() > SHOT.voteEnd) throw new Error("투표가 끝났어요.");
-      const x = db.shots.find(x => x.id === id); if (!x) throw new Error("없는 출품작이에요.");
-      if (x.player_id === me.id) throw new Error("내 출품작에는 투표할 수 없어요.");
+      if (nowMs() < SHOT.voteStart) throw new Error("투표는 12월 26일부터야");
+      if (nowMs() > SHOT.voteEnd) throw new Error("투표는 끝났어");
+      const x = db.shots.find(x => x.id === id); if (!x) throw new Error("없는 출품작이야");
+      if (x.player_id === me.id) throw new Error("내 출품작에는 투표 못 해");
       db.votes = db.votes.filter(v => !(v.shot_id === id && v.player_id === me.id));
       if (on) db.votes.push({ shot_id: id, player_id: me.id, created_at: new Date().toISOString() });
       save();
@@ -291,52 +291,52 @@ function demoApi() {
       auth(me);
       const id = uid(); db.items.push({ id, player_id: me.id, ...d, photo_url: await toDataUrl(blob), status: "open", created_at: new Date().toISOString() }); save(); return id;
     },
-    async itemStatus(me, id, status) { auth(me); const i = db.items.find(i => i.id === id && i.player_id === me.id); if (!i) throw new Error("내가 올린 물건만 바꿀 수 있어요."); i.status = status; if (status !== "done") i.buyer_id = null; save(); },
+    async itemStatus(me, id, status) { auth(me); const i = db.items.find(i => i.id === id && i.player_id === me.id); if (!i) throw new Error("내가 올린 물건만 바꿀 수 있어"); i.status = status; if (status !== "done") i.buyer_id = null; save(); },
     async itemSell(me, id, buyer) {
       auth(me); const i = db.items.find(i => i.id === id && i.player_id === me.id);
-      if (!i) throw new Error("내가 올린 물건만 바꿀 수 있어요.");
-      if (!db.queue.some(q => q.item_id === id && q.player_id === buyer)) throw new Error("줄 선 사람 가운데에서 골라 주세요.");
+      if (!i) throw new Error("내가 올린 물건만 바꿀 수 있어");
+      if (!db.queue.some(q => q.item_id === id && q.player_id === buyer)) throw new Error("줄 선 사람 중에서 골라줘");
       i.status = "done"; i.buyer_id = buyer; save();
     },
     async itemDelete(token, id) {
       const i = db.items.find(i => i.id === id); if (!i) return;
       const owner = db.players.find(p => p.id === i.player_id);
-      if (!(db.admin && db.admin === token) && !(owner && owner.pass === token)) throw new Error("내가 올린 물건만 지울 수 있어요.");
+      if (!(db.admin && db.admin === token) && !(owner && owner.pass === token)) throw new Error("내가 올린 물건만 지울 수 있어");
       db.items = db.items.filter(x => x.id !== id); db.queue = db.queue.filter(q => q.item_id !== id); save();
     },
     async queueJoin(me, id, offer) {
       auth(me); const i = db.items.find(i => i.id === id);
-      if (!i) throw new Error("없는 물건이에요.");
-      if (i.player_id === me.id) throw new Error("내가 올린 물건에는 줄을 설 수 없어요.");
-      if (i.status === "done") throw new Error("거래가 끝난 물건이에요.");
-      if (isClosed(i)) throw new Error("입찰이 마감됐어요.");
-      if (offer != null && offer > 1000000000) throw new Error("가격은 10억 원까지 부를 수 있어요.");
-      if (i.mode === "auction" && (offer == null || offer < i.price)) throw new Error("시작 가격 이상으로 불러 주세요.");
+      if (!i) throw new Error("없는 물건이야");
+      if (i.player_id === me.id) throw new Error("내가 올린 물건에는 줄 못 서");
+      if (i.status === "done") throw new Error("거래 끝난 물건이야");
+      if (isClosed(i)) throw new Error("입찰 마감됐어");
+      if (offer != null && offer > 1000000000) throw new Error("가격은 10억 원까지만 부를 수 있어");
+      if (i.mode === "auction" && (offer == null || offer < i.price)) throw new Error("시작 가격 이상으로 불러줘");
       if (i.mode !== "auction") offer = null;
       const mine = db.queue.find(q => q.item_id === id && q.player_id === me.id);
       if (mine) mine.offer = offer; else db.queue.push({ item_id: id, player_id: me.id, offer, created_at: new Date().toISOString() });
       save();
     },
-    async queueLeave(me, id) { auth(me); const i = db.items.find(i => i.id === id); if (i && isClosed(i)) throw new Error("마감된 경매는 손을 내릴 수 없어요."); db.queue = db.queue.filter(q => !(q.item_id === id && q.player_id === me.id)); save(); },
+    async queueLeave(me, id) { auth(me); const i = db.items.find(i => i.id === id); if (i && isClosed(i)) throw new Error("마감된 경매는 손 못 내려"); db.queue = db.queue.filter(q => !(q.item_id === id && q.player_id === me.id)); save(); },
     async adminIsSet() { return !!db.admin; },
     async adminInit(pass) {
-      if (pass.length < 10) throw new Error("운영진 비밀번호는 10자 이상으로 정해 주세요.");
-      if (db.admin) throw new Error("운영진 비밀번호가 이미 정해져 있어요.");
+      if (pass.length < 10) throw new Error("운영진 비밀번호는 10자 이상으로 정해줘");
+      if (db.admin) throw new Error("운영진 비밀번호는 이미 정해져 있어");
       db.admin = pass; save(); return pass;
     },
-    async adminLogin(pass) { if (db.admin !== pass) throw new Error("운영진 비밀번호가 맞지 않아요."); return pass; },
+    async adminLogin(pass) { if (db.admin !== pass) throw new Error("운영진 비밀번호가 안 맞아"); return pass; },
     async adminCheck(token) { return !!db.admin && db.admin === token; },
     async adminDeletePlayer(token, pass, id) {
-      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸어요. 다시 들어와 주세요.");
-      if (db.admin !== pass) throw new Error("운영진 비밀번호가 맞지 않아요.");
+      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸어. 다시 들어와");
+      if (db.admin !== pass) throw new Error("운영진 비밀번호가 안 맞아");
       const items = db.items.filter(i => i.player_id === id).map(i => i.id);
       db.players = db.players.filter(p => p.id !== id); db.subs = db.subs.filter(s => s.player_id !== id);
       db.items = db.items.filter(i => i.player_id !== id); db.queue = db.queue.filter(q => q.player_id !== id && !items.includes(q.item_id));
       db.items.forEach(i => { if (i.buyer_id === id) i.buyer_id = null; }); save();
     },
     async adminReset(token, pass, scope) {
-      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸어요. 다시 들어와 주세요.");
-      if (db.admin !== pass) throw new Error("운영진 비밀번호가 맞지 않아요.");
+      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸어. 다시 들어와");
+      if (db.admin !== pass) throw new Error("운영진 비밀번호가 안 맞아");
       if (scope === "bingo" || scope === "all") db.subs = [];
       if (scope === "dugeun" || scope === "all") { db.items = []; db.queue = []; }
       if (scope === "shot" || scope === "all") { db.shots = []; db.votes = []; }
@@ -344,7 +344,7 @@ function demoApi() {
       save();
     },
     async review(pass, id, status, reason) {
-      if (db.admin !== pass) throw new Error("운영진 로그인이 풀렸어요. 다시 들어와 주세요.");
+      if (db.admin !== pass) throw new Error("운영진 로그인이 풀렸어. 다시 들어와");
       const s = db.subs.find(s => s.id === id); if (!s) return;
       s.status = status; s.reject_reason = status === "rejected" ? (reason || null) : null; save();
     },
@@ -393,10 +393,10 @@ async function busy(btn, fn) {
   if (btn) btn.disabled = true;
   try { return await fn(); }
   catch (e) {
-    const msg = e.message || "문제가 생겼어요. 잠시 뒤 다시 해 주세요.";
+    const msg = e.message || "뭔가 꼬였어. 잠시 뒤에 다시 해봐";
     toast(msg, true);
-    if (msg.startsWith("로그인이 풀렸어요")) { setMe(null); $("#dlg").close(); location.hash = "#/"; route(); }
-    if (msg.startsWith("운영진 로그인이 풀렸어요")) { state.adminToken = ""; sessionStorage.removeItem("stb-bingo-admin"); $("#dlg").close(); route(); }
+    if (msg.startsWith("로그인이 풀렸어")) { setMe(null); $("#dlg").close(); location.hash = "#/"; route(); }
+    if (msg.startsWith("운영진 로그인이 풀렸어")) { state.adminToken = ""; sessionStorage.removeItem("stb-bingo-admin"); $("#dlg").close(); route(); }
   }
   finally { if (btn) btn.disabled = false; }
 }
@@ -408,7 +408,7 @@ function renderNav() {
     ? `<a href="#/bingo">빙고</a><a href="#/shot">서트샷</a><a href="#/dugeun">두근</a><button type="button" class="linkish" id="logout">나가기</button>${admin}`
     : `<a href="#/bingo">빙고</a><a href="#/shot">서트샷</a><a href="#/dugeun">두근</a>${admin}`;
   const lo = $("#logout");
-  if (lo) lo.onclick = () => { if (confirm("이 기기에서 로그아웃할까요? 기록은 그대로 남아요.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } };
+  if (lo) lo.onclick = () => { if (confirm("이 기기에서 로그아웃할까? 기록은 그대로 남아.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } };
 }
 
 /* ---------- 비밀번호 입력칸 (눈 아이콘으로 보기/가리기) ---------- */
@@ -465,13 +465,13 @@ async function shrink(file) {
   let src, w, h;
   try { src = await createImageBitmap(file); w = src.width; h = src.height; }
   catch {
-    src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("이 사진은 열 수 없어요. 다른 사진으로 해 주세요.")); im.src = URL.createObjectURL(file); });
+    src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("이 사진은 안 열려. 다른 사진으로 해줘")); im.src = URL.createObjectURL(file); });
     w = src.naturalWidth; h = src.naturalHeight;
   }
   const k = Math.min(1, MAX / Math.max(w, h));
   const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
   cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
-  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("사진을 줄이지 못했어요.")), "image/jpeg", 0.82));
+  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("사진을 못 줄였어. 다른 사진으로 해줘")), "image/jpeg", 0.82));
 }
 
 function openCell(pid, cell, mine) {
@@ -479,10 +479,10 @@ function openCell(pid, cell, mine) {
   const s = subsOf(pid)[cell], st = s ? s.status : "empty";
   const owner = state.players.find(p => p.id === pid);
   const note = {
-    empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채워 줘요." : "아직 인증샷이 없어요.",
-    pending: "운영진이 확인하고 있어요.",
-    approved: "승인됐어요.",
-    rejected: "반려됐어요." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine ? " 사진을 다시 올려 주세요." : ""),
+    empty: mine ? "인증샷 올리면 운영진이 확인하고 칸을 채워줘." : "아직 인증샷이 없어.",
+    pending: "운영진 확인 중.",
+    approved: "승인 완료.",
+    rejected: "반려됐어." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine ? " 사진 다시 올려줘." : ""),
   }[st];
   const canUpload = mine && st !== "approved";
   dlg.innerHTML = `
@@ -518,11 +518,11 @@ function openCell(pid, cell, mine) {
       send.textContent = "올리는 중…";
       try { await api.submit(state.me, cell, blob); } finally { send.textContent = "인증샷 올리기"; }
       await refresh(); dlg.close(); route();
-      toast("인증샷을 올렸어요. 운영진이 확인하면 칸이 채워져요.");
+      toast("인증샷 올렸어. 운영진이 확인하면 칸이 채워져");
     });
     const cancel = $("#cancel", dlg);
     if (cancel) cancel.onclick = () => busy(cancel, async () => {
-      await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("올린 사진을 지웠어요.");
+      await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("올린 사진 지웠어");
     });
   }
   dlg.showModal();
@@ -534,8 +534,8 @@ $("#dlg").addEventListener("close", () => { if (location.hash.startsWith("#/duge
 const HOWTO = `
   <ol class="howto">
     <li><b>가입하기</b><span>톡방 닉네임, 비밀번호, 연락처만 적으면 끝.</span></li>
-    <li><b>칸을 눌러 인증샷 올리기</b><span>미션을 한 날, 그 칸을 누르고 사진 한 장.</span></li>
-    <li><b>승인되면 칸이 채워져요</b><span>가로·세로·대각선 한 줄이 차면 빙고 줄이 그어져요.</span></li>
+    <li><b>칸을 눌러 인증샷 올리기</b><span>미션 한 날, 그 칸 누르고 사진 한 장.</span></li>
+    <li><b>승인되면 칸이 채워져</b><span>가로·세로·대각선 한 줄이 차면 빙고 줄이 그어져.</span></li>
   </ol>`;
 
 // 첫 화면: 가입(또는 이어서 하기) + 빙고/두근 두 갈래. 두 갈래는 가입 없이도 들어가 볼 수 있다.
@@ -544,16 +544,16 @@ const HOWTO = `
 function doorsHtml() {
   const open = state.items.filter(i => i.status !== "done").length;
   const mine = state.me ? score(state.me.id) : null;
-  return `<nav class="doors" aria-label="어디로 갈까요">
+  return `<nav class="doors" aria-label="어디로 갈까">
     <a class="door" href="#/bingo">
       <span class="door-art"><span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span></span>
-      <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄을 그어요.</span>
+      <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄 긋자.</span>
       <em>${mine ? `${mine.lines.length}빙고, 채운 칸 ${mine.done.size}/25` : `참가자 ${state.players.length}명`}</em></span>
       <span class="stub" aria-hidden="true">${mine ? mine.done.size : 25}<small>${mine ? "칸" : "미션"}</small></span>
     </a>
     <a class="door" href="#/shot">
       <span class="door-art">${CAM}</span>
-      <span class="door-body"><b>올해의 서트샷</b><span>사진을 출품하고, 다 같이 투표해요.</span>
+      <span class="door-body"><b>올해의 서트샷</b><span>사진 내고, 다 같이 투표하자.</span>
       <em>${SHOT_PHASE_LINE[shotPhase()]}</em></span>
       <span class="stub" aria-hidden="true">${state.shots.length}<small>출품</small></span>
     </a>
@@ -576,7 +576,7 @@ function kstToday() {
 function calNote(k) {
   const start = Date.UTC(2026, 11, 1), end = Date.UTC(2026, 11, 30);
   if (k.t < start) return `미션 빙고까지 D-${Math.round((start - k.t) / DAY)}`;
-  if (k.t > end) return "12월 미션 빙고가 끝났어요";
+  if (k.t > end) return "12월 미션 빙고 끝";
   return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
 const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
@@ -602,12 +602,12 @@ function viewHome() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      ${calDay(`${esc(state.me.nickname)} 님, 어디로 갈까요`)}
+      ${calDay(`${esc(state.me.nickname)}, 어디로 갈까`)}
       ${doorsHtml()}`;
     return;
   }
   app.innerHTML = `
-    ${calDay("12월의 서트방", "미션 빙고와 장터 두근, 닉네임 하나로 같이 써요.")}
+    ${calDay("12월의 서트방", "미션 빙고랑 장터 두근, 닉네임 하나로 같이 써.")}
     <section class="enter" id="enter-box"></section>
     <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}`;
@@ -618,13 +618,13 @@ function viewHome() {
     box.innerHTML = `
       <div class="enter-step">
         <label>닉네임<input id="nick-in" lang="ko" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="톡방에서 쓰는 이름" value="${esc(keep || "")}"></label>
-        <p class="small">처음이면 가입하고, 가입한 적 있으면 이어서 해요.</p>
+        <p class="small">처음이면 가입, 가입한 적 있으면 이어서 하기.</p>
         <button type="button" class="btn" id="nick-go">다음</button>
       </div>`;
     const inp = $("#nick-in"), go = $("#nick-go");
     const next = () => {
       const nick = inp.value.trim();
-      if (!nick) return toast("닉네임을 입력해 주세요.", true);
+      if (!nick) return toast("닉네임부터 적어줘", true);
       busy(go, async () => { await refresh(); stepPass(nick, !state.players.some(p => p.nickname === nick)); });
     };
     go.onclick = next;
@@ -633,11 +633,11 @@ function viewHome() {
   const stepPass = (nick, fresh) => {
     box.innerHTML = `
       <form id="enter-form" novalidate>
-        <p class="who-line"><b>${esc(nick)}</b> 님, ${fresh ? "처음이네요. 비밀번호와 연락처를 적어 주세요." : "다시 오셨네요. 비밀번호를 넣어 주세요."}</p>
+        <p class="who-line"><b>${esc(nick)}</b>, ${fresh ? "처음이네. 비밀번호랑 연락처 적어줘." : "또 왔네. 비밀번호 넣어줘."}</p>
         <label>비밀번호${pwField("pass", "4자 이상", fresh ? "new-password" : "current-password")}</label>
         ${fresh ? `<label>비밀번호 한 번 더${pwField("pass2", "같은 비밀번호", "new-password")}</label>
         <label>연락처<input name="contact" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-1234-5678"></label>
-        <p class="small">연락처는 두근에서 거래가 성사된 상대에게만 보여요. 비밀번호는 잊어버리면 운영진도 찾아 줄 수 없어요.</p>` : ""}
+        <p class="small">연락처는 두근에서 거래가 성사된 상대한테만 보여. 비밀번호는 잊어버리면 운영진도 못 찾아줘.</p>` : ""}
         <button class="btn" id="enter-go">${fresh ? "가입하기" : "들어가기"}</button>
         <button type="button" class="linkish" id="nick-back">닉네임 다시 적기</button>
       </form>`;
@@ -648,14 +648,14 @@ function viewHome() {
     f.onsubmit = e => {
       e.preventDefault();
       const pass = f.pass.value;
-      if (pass.length < 4) return toast("비밀번호는 4자 이상으로 정해 주세요.", true);
-      if (fresh && f.pass2.value !== pass) { f.pass2.focus(); return toast(f.pass2.value ? "비밀번호 두 개가 서로 달라요." : "비밀번호를 한 번 더 입력해 주세요.", true); }
-      if (fresh && !okContact(f.contact.value)) { f.contact.focus(); return toast(f.contact.value.trim() ? "연락처를 다시 확인해 주세요. 예: 010-1234-5678" : "연락처를 적어 주세요.", true); }
+      if (pass.length < 4) return toast("비밀번호는 4자 이상으로 정해줘", true);
+      if (fresh && f.pass2.value !== pass) { f.pass2.focus(); return toast(f.pass2.value ? "비밀번호 두 개가 서로 달라" : "비밀번호 한 번 더 적어줘", true); }
+      if (fresh && !okContact(f.contact.value)) { f.contact.focus(); return toast(f.contact.value.trim() ? "연락처를 다시 확인해줘. 예: 010-1234-5678" : "연락처를 적어줘", true); }
       busy($("#enter-go"), async () => {
         const r = await (fresh ? api.join(nick, pass, f.contact.value.trim()) : api.login(nick, pass));
         setMe({ id: r.id, nickname: nick, token: r.token });
         await refresh(); route();
-        if (fresh) toast("가입됐어요. 어디로 갈지 골라 보세요.");
+        if (fresh) toast("가입 완료. 어디로 갈지 골라봐");
       });
     };
   };
@@ -671,7 +671,7 @@ function viewBingo() {
         ${tallyHtml(state.me.id)}
       </section>
       ${boardHtml(state.me.id, true)}
-      <p class="hint">칸을 누르면 인증샷을 올릴 수 있어요.</p>
+      <p class="hint">칸을 누르면 인증샷을 올릴 수 있어.</p>
       ${rankingHtml()}
       <details class="fold"><summary>참여 방법 다시 보기</summary>${HOWTO}</details>`;
     bindBoard(app);
@@ -682,7 +682,7 @@ function viewBingo() {
     <section class="hero bib">${PINS}
       <p class="bib-num" aria-hidden="true">12</p>
       <h1>12월 서트방 미션 빙고</h1>
-      <p class="lede">달리고, 찍고, 줄을 그어요.</p>
+      <p class="lede">달리고, 찍고, 줄 긋자.</p>
       <p class="bib-note">${calNote(kstToday())}</p>
     </section>
     ${HOWTO}
@@ -793,17 +793,17 @@ function viewAll() {
   $("#app").innerHTML = `
     <h1>참가자 ${rows.length}명</h1>
     ${rows.length ? rosterHtml(rows)
-    : `<p class="empty">아직 참가자가 없어요. <a href="#/">첫 번째로 가입해 보세요.</a></p>`}`;
+    : `<p class="empty">아직 참가자가 없어. <a href="#/">첫 번째로 가입하기</a></p>`}`;
 }
 
 function viewUser(pid) {
   const p = state.players.find(p => p.id === pid);
-  if (!p) { $("#app").innerHTML = `<p class="empty">없는 참가자예요. <a href="#/all">참가자 목록으로</a></p>`; return; }
+  if (!p) { $("#app").innerHTML = `<p class="empty">없는 참가자야. <a href="#/all">참가자 목록으로</a></p>`; return; }
   const mine = !!state.me && state.me.id === pid;
   $("#app").innerHTML = `
     <section class="mine-head"><h1>${esc(p.nickname)}의 빙고판</h1>${tallyHtml(pid)}</section>
     ${boardHtml(pid, mine)}
-    <p class="hint">칸을 누르면 인증샷을 볼 수 있어요.</p>
+    <p class="hint">칸을 누르면 인증샷을 볼 수 있어.</p>
     ${rankingHtml()}`;
   bindBoard($("#app"));
 }
@@ -819,7 +819,7 @@ async function viewAdmin() {
       <form id="admin-form" class="enter">
         <label>${isSet ? "운영진 비밀번호" : "운영진 비밀번호 정하기"}
           ${pwField("pass", isSet ? "" : "10자 이상", isSet ? "current-password" : "new-password", isSet ? 1 : 10)}</label>
-        ${isSet ? "" : `<p class="small">아직 운영진 비밀번호가 없어요. 지금 입력한 값이 운영진 비밀번호가 되고, 나중에 화면에서 바꿀 수 없어요.</p>`}
+        ${isSet ? "" : `<p class="small">아직 운영진 비밀번호가 없어. 지금 넣는 값이 운영진 비밀번호가 되고, 나중에 화면에서는 못 바꿔.</p>`}
         <button class="btn" id="admin-go">${isSet ? "들어가기" : "비밀번호 정하고 들어가기"}</button>
       </form>`;
     bindPw(app);
@@ -836,7 +836,7 @@ async function viewAdmin() {
   const count = st => state.subs.filter(s => s.status === st).length;
   const list = state.subs.filter(s => s.status === state.adminFilter)
     .sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  const emptyMsg = { pending: "확인할 인증샷이 없어요.", approved: "승인한 인증샷이 없어요.", rejected: "반려한 인증샷이 없어요." }[state.adminFilter];
+  const emptyMsg = { pending: "확인할 인증샷이 없어.", approved: "승인한 인증샷이 없어.", rejected: "반려한 인증샷이 없어." }[state.adminFilter];
   const head = `
     <section class="mine-head"><h1>운영진 화면</h1><button type="button" class="linkish" id="admin-out">운영진 나가기</button></section>
     <div class="seg dark" role="tablist" aria-label="운영진 메뉴">
@@ -872,7 +872,7 @@ async function viewAdmin() {
     const id = b.closest("li").dataset.id, act = b.dataset.act;
     const run = (btn, reason) => busy(btn, async () => {
       await api.review(state.adminToken, id, act, reason); await refresh(); $("#dlg").close(); viewAdmin();
-      toast({ approved: "승인했어요.", rejected: "반려했어요.", pending: "확인 전으로 되돌렸어요." }[act]);
+      toast({ approved: "승인했어", rejected: "반려했어", pending: "확인 전으로 되돌렸어" }[act]);
     });
     if (act !== "rejected") return run(b, null);
     const dlg = $("#dlg"), s = state.subs.find(x => x.id === id);
@@ -881,7 +881,7 @@ async function viewAdmin() {
         <button type="button" class="close" id="reject-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2>반려하기</h2>
         <p>${esc(name(s.player_id))} · ${esc(CELLS[s.cell][0])}</p>
-        <label class="field">반려 사유<input name="reason" maxlength="200" placeholder="참가자에게 보여요. 비워 둬도 돼요" autocomplete="off"></label>
+        <label class="field">반려 사유<input name="reason" maxlength="200" placeholder="참가자한테 보여. 비워 둬도 돼" autocomplete="off"></label>
         <button class="btn" id="reject-go">반려하기</button>
       </form>`;
     $("#reject-close").onclick = () => dlg.close();
@@ -900,15 +900,15 @@ const footprint = pid => ({
 function membersHtml() {
   const rows = [...state.players].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
   return `
-    <p class="small adm-note">가입자 ${rows.length}명. 삭제하면 그 사람의 인증샷, 두근 물건, 줄 선 기록이 함께 지워지고 되돌릴 수 없어요.</p>
+    <p class="small adm-note">가입자 ${rows.length}명. 삭제하면 그 사람 인증샷, 두근 물건, 줄 선 기록이 같이 지워지고 못 되돌려.</p>
     ${rows.length ? `<ul class="members">${rows.map(p => { const f = footprint(p.id); return `
       <li>
         <div><b>${esc(p.nickname)}</b><span>${new Date(p.created_at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })} 가입, 인증샷 ${f.subs}건, 물건 ${f.items}개, 줄 ${f.queues}곳</span></div>
         <button type="button" class="btn ghost small-btn" data-del="${esc(p.id)}">삭제</button>
-      </li>`; }).join("")}</ul>` : `<p class="empty">가입자가 없어요.</p>`}
+      </li>`; }).join("")}</ul>` : `<p class="empty">가입자가 없어.</p>`}
     <details class="danger">
       <summary>초기화 열기</summary>
-      <p class="small">테스트 기록을 비울 때만 쓰세요. 지운 기록은 되돌릴 수 없어요.</p>
+      <p class="small">테스트 기록 비울 때만 쓸 것. 지운 기록은 못 되돌려.</p>
       <div class="danger-row">
         <button type="button" class="btn ghost" data-reset="bingo">인증샷 전체 지우기</button>
         <button type="button" class="btn ghost" data-reset="dugeun">두근 물건 전체 지우기</button>
@@ -927,8 +927,8 @@ function openDanger({ title, lines, phrase, action, doneMsg }) {
         <button type="button" class="close" id="dz-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2>${esc(title)}</h2>
         <ul class="dz-list">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
-        <p class="note is-rejected">되돌릴 수 없어요.</p>
-        <button type="button" class="btn" id="dz-next">내용을 확인했어요</button>
+        <p class="note is-rejected">못 되돌려.</p>
+        <button type="button" class="btn" id="dz-next">확인했어</button>
         <button type="button" class="linkish" id="dz-cancel">그만두기</button>
       </div>`;
     $("#dz-close").onclick = $("#dz-cancel").onclick = () => dlg.close();
@@ -939,7 +939,7 @@ function openDanger({ title, lines, phrase, action, doneMsg }) {
       <form class="sheet" id="dz-form" novalidate>
         <button type="button" class="close" id="dz-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2>${esc(title)}</h2>
-        <label class="field"><span>확인을 위해 <b class="dz-phrase">${esc(phrase)}</b> 를 그대로 입력해 주세요</span><input name="phrase" lang="ko" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="field"><span>확인용으로 <b class="dz-phrase">${esc(phrase)}</b> 를 그대로 적어줘</span><input name="phrase" lang="ko" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <button type="button" class="btn" id="dz-next2" disabled>다음</button>
         <button type="button" class="linkish" id="dz-cancel">그만두기</button>
       </form>`;
@@ -963,7 +963,7 @@ function openDanger({ title, lines, phrase, action, doneMsg }) {
     $("#dz-close").onclick = $("#dz-cancel").onclick = () => dlg.close();
     f.onsubmit = e => {
       e.preventDefault();
-      if (!f.pass.value) return toast("운영진 비밀번호를 입력해 주세요.", true);
+      if (!f.pass.value) return toast("운영진 비밀번호를 적어줘", true);
       busy($("#dz-go"), async () => { await action(f.pass.value); await refresh(); dlg.close(); if (state.me && !state.players.some(p => p.id === state.me.id)) setMe(null); renderNav(); viewAdmin(); toast(doneMsg); });
     };
   };
@@ -975,7 +975,7 @@ function bindMembers(app) {
     const p = state.players.find(x => x.id === b.dataset.del); if (!p) return;
     const f = footprint(p.id);
     openDanger({
-      title: "가입자 삭제", phrase: p.nickname, doneMsg: `${p.nickname} 님을 삭제했어요.`,
+      title: "가입자 삭제", phrase: p.nickname, doneMsg: `${p.nickname} 님 삭제 완료`,
       lines: [`가입자: ${p.nickname}`, `인증샷 ${f.subs}건`, `두근 물건 ${f.items}개`, `줄 선 기록 ${f.queues}곳`],
       action: pass => api.adminDeletePlayer(state.adminToken, pass, p.id),
     });
@@ -983,12 +983,12 @@ function bindMembers(app) {
   app.querySelectorAll("[data-reset]").forEach(b => (b.onclick = () => {
     const scope = b.dataset.reset;
     const cfg = {
-      bingo: { title: "인증샷 전체 지우기", phrase: "인증샷 초기화", lines: [`인증샷 ${state.subs.length}건 (승인된 것 포함)`, "모든 빙고판이 빈 판으로 돌아가요", "가입자와 두근은 그대로예요"] },
-      dugeun: { title: "두근 물건 전체 지우기", phrase: "두근 초기화", lines: [`두근 물건 ${state.items.length}개`, `줄 선 기록 ${state.queue.length}건`, "가입자와 빙고는 그대로예요"] },
-      shot: { title: "서트샷 출품작 전체 지우기", phrase: "서트샷 초기화", lines: [`출품작 ${state.shots.length}장`, `투표 ${state.votes.length}건`, "가입자, 빙고, 두근은 그대로예요"] },
-      all: { title: "가입자까지 전부 지우기", phrase: "전부 초기화", lines: [`가입자 ${state.players.length}명`, `인증샷 ${state.subs.length}건`, `두근 물건 ${state.items.length}개`, "모두 다시 가입해야 해요", "운영진 비밀번호는 그대로예요"] },
+      bingo: { title: "인증샷 전체 지우기", phrase: "인증샷 초기화", lines: [`인증샷 ${state.subs.length}건 (승인된 것 포함)`, "모든 빙고판이 빈 판으로 돌아감", "가입자와 두근은 그대로"] },
+      dugeun: { title: "두근 물건 전체 지우기", phrase: "두근 초기화", lines: [`두근 물건 ${state.items.length}개`, `줄 선 기록 ${state.queue.length}건`, "가입자와 빙고는 그대로"] },
+      shot: { title: "서트샷 출품작 전체 지우기", phrase: "서트샷 초기화", lines: [`출품작 ${state.shots.length}장`, `투표 ${state.votes.length}건`, "가입자, 빙고, 두근은 그대로"] },
+      all: { title: "가입자까지 전부 지우기", phrase: "전부 초기화", lines: [`가입자 ${state.players.length}명`, `인증샷 ${state.subs.length}건`, `두근 물건 ${state.items.length}개`, "모두 다시 가입해야 함", "운영진 비밀번호는 그대로"] },
     }[scope];
-    openDanger({ ...cfg, doneMsg: "초기화했어요.", action: pass => api.adminReset(state.adminToken, pass, scope) });
+    openDanger({ ...cfg, doneMsg: "초기화 완료", action: pass => api.adminReset(state.adminToken, pass, scope) });
   }));
 }
 
@@ -1004,19 +1004,19 @@ function nowMs() {
   return Date.now();
 }
 const shotPhase = () => { const t = nowMs(); return t <= SHOT.submitEnd ? "submit" : t < SHOT.voteStart ? "wait" : t <= SHOT.voteEnd ? "vote" : "done"; };
-const SHOT_PHASE_LINE = { submit: "출품 접수 중, 12월 24일까지", wait: "접수 마감, 투표는 12월 26일부터", vote: "투표 중, 12월 30일까지", done: "투표가 끝났어요" };
+const SHOT_PHASE_LINE = { submit: "출품 접수 중, 12월 24일까지", wait: "접수 마감, 투표는 12월 26일부터", vote: "투표 중, 12월 30일까지", done: "투표 종료" };
 const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10.500H4z"/><circle cx="12" cy="13.500" r="3.200"/></svg>'.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
 const SHOT_HOWTO = `
   <ol class="howto">
     <li><b>출품하기</b><span>12월 24일 (목)까지. 단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제. 사진만, 또는 제목과 함께.</span></li>
-    <li><b>대국민 투표</b><span>12월 26일 (토) ~ 30일 (수). 마음에 드는 사진을 여러 장 고를 수 있고, 누가 뽑았는지 이름이 보여요.</span></li>
-    <li><b>올해의 서트샷</b><span>가장 많이 뽑힌 사진이 올해의 서트샷이 돼요.</span></li>
+    <li><b>대국민 투표</b><span>12월 26일 (토) ~ 30일 (수). 마음에 드는 사진은 여러 장 골라도 되고, 누가 뽑았는지 이름이 보여.</span></li>
+    <li><b>올해의 서트샷</b><span>가장 많이 뽑힌 사진이 올해의 서트샷.</span></li>
   </ol>`;
 const votesOf = id => state.votes.filter(v => v.shot_id === id);
 const shotDday = () => {
   const p = shotPhase(), k = new Date(nowMs() + 9 * 3600000), today = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
   const dd = (m, d) => { const n = Math.round((Date.UTC(2026, m - 1, d) - today) / DAY); return n > 0 ? `D-${n}` : "D-day"; };
-  return p === "submit" ? `접수 마감까지 ${dd(12, 24)}` : p === "wait" ? "투표는 12월 26일 (토)부터" : p === "vote" ? `투표 마감까지 ${dd(12, 30)}` : "투표가 끝났어요";
+  return p === "submit" ? `접수 마감까지 ${dd(12, 24)}` : p === "wait" ? "투표는 12월 26일 (토)부터" : p === "vote" ? `투표 마감까지 ${dd(12, 30)}` : "투표 종료";
 };
 
 function viewShot() {
@@ -1037,8 +1037,8 @@ function viewShot() {
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
     </section>
     ${state.shots.length ? "" : SHOT_HOWTO}
-    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 낼 수 있어요.</p>` : ""}
-    ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 눌러 투표하거나 취소해요.</p>` : ""}
+    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 내도 돼.</p>` : ""}
+    ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 눌러서 투표하거나 취소해.</p>` : ""}
     ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
       <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
         <span class="item-photo" style="background-image:url('${esc(cssUrl(x.photo_url))}')">${phase === "done" && n ? `<span class="badge rank">${i + 1}위</span>` : ""}${myVotes.has(x.id) ? `<span class="badge mine-vote">투표함</span>` : ""}</span>
@@ -1048,10 +1048,10 @@ function viewShot() {
           ${showVotes ? `<span class="shot-votes"><b>${n}</b>표</span>` : ""}
         </span>
       </button></li>`; }).join("")}</ul>`
-      : `<p class="empty">${phase === "submit" ? "아직 출품작이 없어요. 첫 사진을 올려 주세요." : "출품작이 없어요."}</p>`}
+      : `<p class="empty">${phase === "submit" ? "아직 출품작이 없어. 첫 사진을 올려줘." : "출품작이 없어."}</p>`}
     ${state.shots.length ? `<details class="fold"><summary>진행 방법 보기</summary>${SHOT_HOWTO}</details>` : ""}`;
   const nb = $("#shot-new");
-  if (nb) nb.onclick = () => (!state.me ? needLogin() : mineCount >= 2 ? toast("한 사람당 2장까지 출품할 수 있어요. 바꾸려면 내 출품작을 먼저 지워 주세요.", true) : openShotForm());
+  if (nb) nb.onclick = () => (!state.me ? needLogin() : mineCount >= 2 ? toast("출품은 한 사람당 2장까지야. 바꾸려면 내 출품작부터 지워줘", true) : openShotForm());
   app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
 }
 
@@ -1069,8 +1069,8 @@ function openShot(id) {
       <dl class="it-info"><dt>출품</dt><dd>${esc(nickOf(x.player_id))}</dd>${showVotes ? `<dt>투표</dt><dd>${votes.length}표</dd>` : ""}</dl>
       ${showVotes && votes.length ? `<p class="voters"><b>투표한 사람</b> ${votes.map(v => esc(nickOf(v.player_id))).join(", ")}</p>` : ""}
       ${phase === "vote" && !mine ? `<button type="button" class="btn${voted ? " ghost" : ""}" id="sh-vote">${voted ? "투표 취소" : "이 사진에 투표"}</button>` : ""}
-      ${phase === "vote" && mine ? `<p class="note">내 출품작에는 투표할 수 없어요.</p>` : ""}
-      ${phase === "submit" ? `<p class="note">투표는 12월 26일 (토)부터 30일 (수)까지예요.</p>` : phase === "wait" ? `<p class="note">접수가 마감됐어요. 투표는 12월 26일 (토)부터예요.</p>` : ""}
+      ${phase === "vote" && mine ? `<p class="note">내 출품작에는 투표 못 해.</p>` : ""}
+      ${phase === "submit" ? `<p class="note">투표는 12월 26일 (토)부터 30일 (수)까지.</p>` : phase === "wait" ? `<p class="note">접수 마감. 투표는 12월 26일 (토)부터.</p>` : ""}
       ${(mine && phase === "submit") || state.adminToken ? `<button type="button" class="linkish" id="sh-del">${mine && phase === "submit" ? "이 출품작 지우기" : "운영진 권한으로 지우기"}</button>` : ""}
     </div>`;
   const again = async () => { await refresh(); if (location.hash.replace(/^#\/?/, "").startsWith("shot")) viewShot(); state.shots.some(s => s.id === id) ? openShot(id) : dlg.close(); };
@@ -1079,15 +1079,15 @@ function openShot(id) {
   const vb = $("#sh-vote");
   if (vb) vb.onclick = () => {
     if (!state.me) { dlg.close(); return needLogin(); }
-    busy(vb, async () => { await api.shotVote(state.me, id, !voted); await again(); toast(voted ? "투표를 취소했어요." : "투표했어요."); });
+    busy(vb, async () => { await api.shotVote(state.me, id, !voted); await again(); toast(voted ? "투표 취소했어" : "투표했어"); });
   };
   const del = $("#sh-del");
   if (del) {
     let armed = false;
     del.onclick = () => {
-      if (!armed) { armed = true; del.textContent = "한 번 더 누르면 지워져요"; return; }
+      if (!armed) { armed = true; del.textContent = "한 번 더 누르면 지워져"; return; }
       const asMine = mine && phase === "submit";
-      busy(del, async () => { await api.shotDelete(asMine ? state.me.token : state.adminToken, id); await refresh(); dlg.close(); viewShot(); toast("출품작을 지웠어요."); });
+      busy(del, async () => { await api.shotDelete(asMine ? state.me.token : state.adminToken, id); await refresh(); dlg.close(); viewShot(); toast("출품작 지웠어"); });
     };
   }
   if (!dlg.open) dlg.showModal();
@@ -1099,10 +1099,10 @@ function openShotForm() {
     <form class="sheet dg-sheet" id="sh-form" novalidate>
       <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>서트샷 출품하기</h2>
-      <p class="guide">단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제예요. 한 사람당 2장까지 낼 수 있어요.</p>
+      <p class="guide">단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제. 한 사람당 2장까지.</p>
       <label class="pick"><input type="file" accept="image/*" id="sh-file"><span>사진 고르기</span></label>
       <img class="proof" id="sh-prev" alt="고른 사진 미리보기" hidden>
-      <label class="field">제목 (안 적어도 돼요)<input name="title" maxlength="40" placeholder="예: 한라산 칼바람 속 단체샷" autocomplete="off"></label>
+      <label class="field">제목 (안 적어도 돼)<input name="title" maxlength="40" placeholder="예: 한라산 칼바람 속 단체샷" autocomplete="off"></label>
       <button class="btn" id="sh-go">출품하기</button>
     </form>`;
   const f = $("#sh-form"), file = $("#sh-file"), prev = $("#sh-prev");
@@ -1115,10 +1115,10 @@ function openShotForm() {
   };
   f.onsubmit = e => {
     e.preventDefault();
-    if (!blob) return toast("출품할 사진을 골라 주세요.", true);
+    if (!blob) return toast("출품할 사진부터 골라줘", true);
     busy($("#sh-go"), async () => {
       await api.shotPost(state.me, f.title.value.trim(), blob);
-      await refresh(); dlg.close(); viewShot(); toast("출품했어요.");
+      await refresh(); dlg.close(); viewShot(); toast("출품했어");
     });
   };
   dlg.showModal();
@@ -1139,7 +1139,7 @@ const RAISER = '<svg class="runner" viewBox="0 0 32 36" aria-hidden="true"><circ
 const MAX_PRICE = 1000000000; // 서버와 같은 상한
 const TALK = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.800 4 3 7.200 3 11c0 2.400 1.500 4.500 3.900 5.700L6 20.500l4.300-2.700c.600.100 1.100.100 1.700.100 5.200 0 9-3.100 9-6.900S17.200 4 12 4z"/></svg>'.replace(/\.([0-9])00/g, ".$1");
 const SHARE = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12v7.500h14V12"/></svg>'.replace(/\.500/g, ".5");
-const needLogin = () => { toast("먼저 가입해 주세요. 가입하면 빙고와 두근을 같이 써요.", true); location.hash = "#/"; };
+const needLogin = () => { toast("가입부터 해줘. 닉네임 하나로 빙고, 서트샷, 두근 다 써", true); location.hash = "#/"; };
 
 function tokensHtml(q, max, auction) {
   return q.slice(0, max).map(x => `<i class="tok-s${state.me && x.player_id === state.me.id ? " me" : ""}">${auction ? RAISER : RUNNER}</i>`).join("") +
@@ -1173,10 +1173,10 @@ function viewDugeun() {
           <span class="item-price">${isAuction(i) ? `<small>시작</small> ` : ""}${won(i.price)}</span>
           <span class="item-meta">${PIN}${esc(i.pickup)}</span>
           ${endsText(i, true) ? `<span class="item-ends${isClosed(i) ? " closed" : ""}">${endsText(i, true)}</span>` : ""}
-          <span class="item-queue">${q.length ? `${tokensHtml(q, 4, isAuction(i))}<span>${isAuction(i) ? `손든 사람 ${q.length}명` : `줄 ${q.length}명`}</span>${isAuction(i) && topOffer(q) > 0 ? `<span class="offer-top">최고 ${won(topOffer(q))}</span>` : ""}` : `<span>${isAuction(i) ? "아직 손 든 사람이 없어요" : "아직 줄이 없어요"}</span>`}</span>
+          <span class="item-queue">${q.length ? `${tokensHtml(q, 4, isAuction(i))}<span>${isAuction(i) ? `손든 사람 ${q.length}명` : `줄 ${q.length}명`}</span>${isAuction(i) && topOffer(q) > 0 ? `<span class="offer-top">최고 ${won(topOffer(q))}</span>` : ""}` : `<span>${isAuction(i) ? "아직 손 든 사람이 없어" : "아직 줄이 없어"}</span>`}</span>
         </span>
       </button></li>`; }).join("")}</ul>`
-    : `<p class="empty">${cat ? `${esc(cat)}에는 아직 올라온 물건이 없어요.` : "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요."}</p>`}`;
+    : `<p class="empty">${cat ? `${esc(cat)}에는 아직 올라온 물건이 없어.` : "아직 올라온 물건이 없어. 첫 물건을 올려봐."}</p>`}`;
   app.querySelectorAll("[data-cat]").forEach(b => (b.onclick = () => { state.cat = b.dataset.cat; viewDugeun(); }));
   app.querySelectorAll("[data-item]").forEach(b => (b.onclick = () => openItem(b.dataset.item)));
   $("#dg-new").onclick = () => (state.me ? openItemForm() : needLogin());
@@ -1190,7 +1190,7 @@ async function showContactLine() {
   const el = $("#contact-line"); if (!el || state.myContact === undefined) return;
   el.innerHTML = state.myContact
     ? `내 연락처 ${esc(state.myContact)} <button type="button" class="linkish" id="contact-edit">바꾸기</button>`
-    : `연락처가 아직 없어요. 거래가 성사되면 상대에게만 보여요. <button type="button" class="linkish" id="contact-edit">연락처 등록</button>`;
+    : `연락처가 아직 없어. 거래가 성사되면 상대한테만 보여. <button type="button" class="linkish" id="contact-edit">연락처 등록</button>`;
   $("#contact-edit").onclick = openContactForm;
 }
 
@@ -1201,14 +1201,14 @@ function openContactForm() {
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>내 연락처</h2>
       <label class="field">연락처<input name="contact" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-1234-5678" value="${esc(state.myContact || "")}"></label>
-      <p class="small">두근에서 거래가 성사된 상대에게만 보여요.</p>
+      <p class="small">두근에서 거래가 성사된 상대한테만 보여.</p>
       <button class="btn" id="contact-go">저장</button>
     </form>`;
   $("#it-close").onclick = () => dlg.close();
   $("#contact-form").onsubmit = e => {
     e.preventDefault(); const v = e.target.contact.value.trim();
-    if (!okContact(v)) return toast(v ? "연락처를 다시 확인해 주세요. 예: 010-1234-5678" : "연락처를 적어 주세요.", true);
-    busy($("#contact-go"), async () => { await api.setContact(state.me, v); state.myContact = v; dlg.close(); showContactLine(); toast("연락처를 저장했어요."); });
+    if (!okContact(v)) return toast(v ? "연락처를 다시 확인해줘. 예: 010-1234-5678" : "연락처를 적어줘", true);
+    busy($("#contact-go"), async () => { await api.setContact(state.me, v); state.myContact = v; dlg.close(); showContactLine(); toast("연락처 저장했어"); });
   };
   dlg.showModal();
 }
@@ -1247,7 +1247,7 @@ function laneHtml(item, q, picked) {
       return canPick ? `<button type="button" class="${cls} pick-b" data-pick="${esc(x.player_id)}" aria-pressed="${picked === x.player_id}" role="listitem">${inner}</button>`
         : `<span class="${cls}" role="listitem">${inner}</span>`; }).join("")}
     ${canJoin ? `<button type="button" class="tok join" id="q-join" role="listitem"><em>${auction ? "+" : q.length + 1}</em>${auction ? `<span class="bubble none" aria-hidden="true"></span>` : ""}${PIC}<b>${auction ? "손들기" : "여기 서기"}</b></button>` : ""}
-    ${!q.length && !canJoin ? `<span class="lane-empty">${auction ? "아직 손 든 사람이 없어요" : "아직 줄 선 사람이 없어요"}</span>` : ""}
+    ${!q.length && !canJoin ? `<span class="lane-empty">${auction ? "아직 손 든 사람이 없어" : "아직 줄 선 사람이 없어"}</span>` : ""}
   </div>`;
 }
 
@@ -1258,18 +1258,18 @@ function openItem(id, picked) {
   const q = lineOf(item), mine = !!state.me && item.player_id === state.me.id;
   const pos = state.me ? q.findIndex(x => x.player_id === state.me.id) : -1;
   const top = topOffer(q), closed = isClosed(item), open = item.status !== "done" && !closed;
-  const doneLine = mine ? (item.buyer_id ? `${nickOf(item.buyer_id)} 님에게 판매 완료했어요.` : "거래 완료로 바꾼 물건이에요.")
-    : state.me && item.buyer_id === state.me.id ? "내가 사기로 한 물건이에요. 톡방에서 수령을 정해 주세요."
-    : item.buyer_id ? `${nickOf(item.buyer_id)} 님에게 팔렸어요.` : "거래가 끝난 물건이에요.";
+  const doneLine = mine ? (item.buyer_id ? `${nickOf(item.buyer_id)} 님에게 판매 완료.` : "거래 완료로 바꾼 물건이야.")
+    : state.me && item.buyer_id === state.me.id ? "내가 사기로 한 물건이야. 수령은 톡방에서 정하자."
+    : item.buyer_id ? `${nickOf(item.buyer_id)} 님에게 팔렸어.` : "거래 끝난 물건이야.";
   const line = item.status === "done" ? doneLine
-    : closed ? (mine ? (q.length ? `입찰이 마감됐어요. 가장 높은 가격은 ${won(top)}이에요. 팔 사람을 눌러서 골라 주세요.` : "입찰이 마감됐고 손 든 사람이 없어요.")
-        : pos >= 0 ? `입찰이 마감됐어요. 내 가격은 ${q.length}명 가운데 ${pos + 1}번째로 높아요.` : q.length ? `입찰이 마감됐어요. 가장 높은 가격은 ${won(top)}이에요.` : "입찰이 마감됐어요.")
-    : auction ? (mine ? (q.length ? `${q.length}명이 손들었어요. 가장 높은 가격은 ${won(top)}이에요. 팔 사람을 눌러서 골라 주세요.` : "아직 손 든 사람이 없어요.")
-        : pos >= 0 ? `${q.length}명 가운데 내 가격은 ${pos + 1}번째로 높아요.`
-        : q.length ? `지금 ${q.length}명이 손들었고, 가장 높은 가격은 ${won(top)}이에요.` : "첫 번째로 가격을 부를 수 있어요.")
-    : (mine ? (q.length ? `${q.length}명이 줄 서 있어요. 팔 사람을 눌러서 골라 주세요.` : "아직 줄 선 사람이 없어요.")
-        : pos >= 0 ? `줄 ${q.length}명 가운데 내 순서는 ${pos + 1}번이에요.`
-        : q.length ? `지금 ${q.length}명이 줄 서 있어요.` : "첫 번째로 줄 설 수 있어요.");
+    : closed ? (mine ? (q.length ? `입찰 마감. 최고가는 ${won(top)}. 팔 사람을 눌러서 골라줘.` : "입찰 마감됐는데 손 든 사람이 없어.")
+        : pos >= 0 ? `입찰 마감. 내 가격은 ${q.length}명 중 ${pos + 1}번째로 높아.` : q.length ? `입찰 마감. 최고가는 ${won(top)}.` : "입찰 마감.")
+    : auction ? (mine ? (q.length ? `${q.length}명이 손들었어. 최고가는 ${won(top)}. 팔 사람을 눌러서 골라줘.` : "아직 손 든 사람이 없어.")
+        : pos >= 0 ? `${q.length}명 중 내 가격은 ${pos + 1}번째로 높아.`
+        : q.length ? `지금 ${q.length}명이 손들었고, 최고가는 ${won(top)}.` : "지금 부르면 첫 번째.")
+    : (mine ? (q.length ? `${q.length}명이 줄 서 있어. 팔 사람을 눌러서 골라줘.` : "아직 줄 선 사람이 없어.")
+        : pos >= 0 ? `줄 ${q.length}명 중 내 순서는 ${pos + 1}번.`
+        : q.length ? `지금 ${q.length}명이 줄 서 있어.` : "지금 서면 1번.");
   dlg.innerHTML = `
     <div class="sheet dg-sheet">
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1289,7 +1289,7 @@ function openItem(id, picked) {
         <button type="button" class="btn" id="q-join2">${pos >= 0 ? "가격 바꾸기" : "손들기"}</button>` : ""}
       ${!mine && item.status !== "done" && !auction && pos < 0 ? `<button type="button" class="btn" id="q-join2">줄 서기</button>` : ""}
       ${pos >= 0 && open ? `<button type="button" class="btn ghost" id="q-leave">${auction ? "손 내리기" : "줄에서 나오기"}</button>` : ""}
-      ${mine && item.status !== "done" && q.length ? `<button type="button" class="btn" id="it-sell"${picked ? "" : " disabled"}>${picked ? `${esc(nickOf(picked))} 님에게 판매 완료` : "팔 사람을 골라 주세요"}</button>` : ""}
+      ${mine && item.status !== "done" && q.length ? `<button type="button" class="btn" id="it-sell"${picked ? "" : " disabled"}>${picked ? `${esc(nickOf(picked))} 님에게 판매 완료` : "팔 사람부터 골라줘"}</button>` : ""}
       ${mine ? `<div class="seg" role="group" aria-label="거래 상태">${Object.keys(ITEM_STATUS).map(s => `<button type="button" data-st="${s}" aria-pressed="${item.status === s}">${ITEM_STATUS[s]}</button>`).join("")}</div>` : ""}
       ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="it-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
       <button type="button" class="btn ghost" id="it-share">${SHARE}${cfg.kakaoKey ? "다른 곳에 공유하기" : "이 물건 공유하기"}</button>
@@ -1306,28 +1306,28 @@ function openItem(id, picked) {
   const join = btn => {
     if (!state.me) { dlg.close(); return needLogin(); }
     const d = offerIn ? offerIn.value.replace(/\D/g, "") : "";
-    if (auction && !d) { if (offerIn) offerIn.focus(); return toast("부를 가격을 적어 주세요.", true); }
-    if (auction && Number(d) > MAX_PRICE) { offerIn.focus(); return toast("가격은 10억 원까지 부를 수 있어요.", true); }
-    if (auction && Number(d) < item.price) { offerIn.focus(); return toast(`시작 가격 ${won(item.price)} 이상으로 불러 주세요.`, true); }
-    busy(btn, async () => { await api.queueJoin(state.me, id, auction ? Number(d) : null); await again(); toast(pos >= 0 ? "가격을 바꿨어요." : auction ? "손들었어요." : "줄을 섰어요."); });
+    if (auction && !d) { if (offerIn) offerIn.focus(); return toast("부를 가격부터 적어줘", true); }
+    if (auction && Number(d) > MAX_PRICE) { offerIn.focus(); return toast("가격은 10억 원까지만 부를 수 있어", true); }
+    if (auction && Number(d) < item.price) { offerIn.focus(); return toast(`시작 가격 ${won(item.price)} 이상으로 불러줘`, true); }
+    busy(btn, async () => { await api.queueJoin(state.me, id, auction ? Number(d) : null); await again(); toast(pos >= 0 ? "가격 바꿨어" : auction ? "손들었어" : "줄 섰어"); });
   };
   ["#q-join", "#q-join2"].forEach(s => { const b = $(s, dlg); if (b) b.onclick = () => join(b); });
   const leave = $("#q-leave", dlg);
-  if (leave) leave.onclick = () => busy(leave, async () => { await api.queueLeave(state.me, id); await again(); toast(auction ? "손을 내렸어요." : "줄에서 나왔어요."); });
+  if (leave) leave.onclick = () => busy(leave, async () => { await api.queueLeave(state.me, id); await again(); toast(auction ? "손 내렸어" : "줄에서 나왔어"); });
   dlg.querySelectorAll("[data-st]").forEach(b => (b.onclick = () => busy(b, async () => { await api.itemStatus(state.me, id, b.dataset.st); await again(); })));
   const deal = $("#deal-contact", dlg);
   if (deal) api.itemContact(state.me, id).then(c => {
     if (!deal.isConnected) return;
     deal.innerHTML = c && c.contact ? `${mine ? "구매자" : "판매자"} ${esc(c.nickname)} 님 연락처 <a href="tel:${esc(c.contact.replace(/[^0-9+]/g, ""))}">${esc(c.contact)}</a>`
-      : c ? `${esc(c.nickname)} 님은 아직 연락처를 등록하지 않았어요. 톡방에서 연락해 주세요.` : "";
-  }).catch(() => { deal.textContent = "연락처를 불러오지 못했어요."; });
+      : c ? `${esc(c.nickname)} 님은 아직 연락처 등록 전이야. 톡방에서 연락해봐.` : "";
+  }).catch(() => { deal.textContent = "연락처를 못 불러왔어."; });
   dlg.querySelectorAll("[data-pick]").forEach(b => (b.onclick = () => openItem(id, picked === b.dataset.pick ? null : b.dataset.pick)));
   const sell = $("#it-sell", dlg);
-  if (sell && picked) sell.onclick = () => busy(sell, async () => { await api.itemSell(state.me, id, picked); await again(); toast(`${nickOf(picked)} 님에게 판매 완료했어요.`); });
+  if (sell && picked) sell.onclick = () => busy(sell, async () => { await api.itemSell(state.me, id, picked); await again(); toast(`${nickOf(picked)} 님에게 판매 완료`); });
   const del = $("#it-del", dlg);
   if (del) del.onclick = () => {
-    if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "한 번 더 누르면 지워져요. 되돌릴 수 없어요."; return; }
-    busy(del, async () => { await api.itemDelete(mine ? state.me.token : state.adminToken, id); await again(); toast("물건을 지웠어요."); });
+    if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "한 번 더 누르면 지워져. 못 되돌려."; return; }
+    busy(del, async () => { await api.itemDelete(mine ? state.me.token : state.adminToken, id); await again(); toast("물건 지웠어"); });
   };
   if (!dlg.open) dlg.showModal();
 }
@@ -1352,7 +1352,7 @@ const itemUrl = item => `${location.origin}${location.pathname.replace(/[^/]*$/,
 
 function sendKakao(item) {
   const K = window.Kakao;
-  if (!K || !K.isInitialized || !K.isInitialized()) { kakao(); toast("카카오톡을 불러오는 중이에요. 다시 눌러 주세요."); return; }
+  if (!K || !K.isInitialized || !K.isInitialized()) { kakao(); toast("카카오톡 불러오는 중. 다시 눌러줘"); return; }
   const url = itemUrl(item);
   try {
     K.Share.sendDefault({
@@ -1365,7 +1365,7 @@ function sendKakao(item) {
       },
       buttons: [{ title: "보러 가기", link: { mobileWebUrl: url, webUrl: url } }],
     });
-  } catch { toast("카카오톡 공유를 열지 못했어요. 링크 공유를 써 주세요."); }
+  } catch { toast("카카오톡 공유가 안 열려. 링크 공유로 보내줘"); }
 }
 
 async function shareItem(item) {
@@ -1382,8 +1382,8 @@ async function shareItem(item) {
     try { await navigator.share(files ? { title: item.title, text: `${text}\n${url}`, files } : { title: item.title, text, url }); return; }
     catch (e) { if (e && e.name === "AbortError") return; }
   }
-  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("링크를 복사했어요. 톡방에 붙여 넣으세요."); }
-  catch { window.prompt("이 링크를 복사하세요", url); }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("링크 복사했어. 톡방에 붙여 넣어"); }
+  catch { window.prompt("이 링크를 복사해", url); }
 }
 
 function openItemForm() {
@@ -1395,7 +1395,7 @@ function openItemForm() {
       <label class="pick"><input type="file" accept="image/*" id="it-file"><span>사진 고르기</span></label>
       <img class="proof" id="it-prev" alt="고른 사진 미리보기" hidden>
       <label class="field">물건 이름<input name="title" maxlength="40" placeholder="예: 러닝화 270mm, 요가 매트" autocomplete="off"></label>
-      <label class="field">카테고리<select name="category"><option value="">골라 주세요</option>${CATS.map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
+      <label class="field">카테고리<select name="category"><option value="">고르기</option>${CATS.map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
       <fieldset class="modes">
         <legend>파는 방식</legend>
         <label class="mode-opt"><input type="radio" name="mode" value="queue" checked><span><b>줄 세우기</b>정한 가격에, 먼저 줄 선 순서로</span></label>
@@ -1403,9 +1403,9 @@ function openItemForm() {
       </fieldset>
       <label class="field"><span id="price-label">가격</span><span class="price-in"><input name="price" inputmode="numeric" maxlength="13" placeholder="0" autocomplete="off"><span>원</span></span></label>
       <label class="check" id="free-wrap"><input type="checkbox" name="free"> 나눔으로 올리기</label>
-      <label class="field" id="ends-wrap" hidden>입찰 마감<input type="datetime-local" name="ends" step="600"><span class="small">이 시각이 지나면 더 손들 수 없어요. 팔 사람은 마감 뒤에 골라요.</span></label>
+      <label class="field" id="ends-wrap" hidden>입찰 마감<input type="datetime-local" name="ends" step="600"><span class="small">이 시각이 지나면 손 못 들어. 팔 사람은 마감 뒤에 고르면 돼.</span></label>
       <label class="field">수령처<input name="pickup" maxlength="60" placeholder="예: 주말 운동 모임, 월드컵경기장" autocomplete="off"></label>
-      <label class="field">설명<textarea name="description" maxlength="500" rows="4" placeholder="상태, 사이즈, 산 시기 같은 걸 적어 주세요"></textarea></label>
+      <label class="field">설명<textarea name="description" maxlength="500" rows="4" placeholder="상태, 사이즈, 산 시기 같은 것"></textarea></label>
       <button class="btn" id="it-go">올리기</button>
     </form>`;
   const f = $("#it-form"), file = $("#it-file"), prev = $("#it-prev");
@@ -1429,23 +1429,23 @@ function openItemForm() {
     e.preventDefault();
     const title = f.title.value.trim(), category = f.category.value, pickup = f.pickup.value.trim();
     const digits = f.price.value.replace(/\D/g, "");
-    if (!blob) return toast("물건 사진을 골라 주세요.", true);
-    if (!title) return toast("물건 이름을 적어 주세요.", true);
-    if (!category) return toast("카테고리를 골라 주세요.", true);
-    if (!f.free.checked && !digits) return toast(f.mode.value === "auction" ? "시작 가격을 적어 주세요." : "가격을 적거나 나눔을 골라 주세요.", true);
-    if (Number(digits) > MAX_PRICE) return toast("가격은 10억 원까지 적을 수 있어요.", true);
-    if (!pickup) return toast("수령처를 적어 주세요.", true);
+    if (!blob) return toast("물건 사진부터 골라줘", true);
+    if (!title) return toast("물건 이름을 적어줘", true);
+    if (!category) return toast("카테고리를 골라줘", true);
+    if (!f.free.checked && !digits) return toast(f.mode.value === "auction" ? "시작 가격을 적어줘" : "가격을 적거나 나눔을 골라줘", true);
+    if (Number(digits) > MAX_PRICE) return toast("가격은 10억 원까지만 적을 수 있어", true);
+    if (!pickup) return toast("수령처를 적어줘", true);
     let ends_at = null;
     if (f.mode.value === "auction") {
       const t = f.ends.value ? new Date(f.ends.value).getTime() : NaN;
-      if (!t) { f.ends.focus(); return toast("입찰 마감 시각을 정해 주세요.", true); }
-      if (t <= Date.now() + 10 * 60000) { f.ends.focus(); return toast("입찰 마감은 지금부터 10분 뒤 이후로 정해 주세요.", true); }
-      if (t > Date.now() + 30 * 86400000) { f.ends.focus(); return toast("입찰 마감은 30일 안으로 정해 주세요.", true); }
+      if (!t) { f.ends.focus(); return toast("입찰 마감 시각을 정해줘", true); }
+      if (t <= Date.now() + 10 * 60000) { f.ends.focus(); return toast("입찰 마감은 지금부터 10분 뒤 이후로 정해줘", true); }
+      if (t > Date.now() + 30 * 86400000) { f.ends.focus(); return toast("입찰 마감은 30일 안으로 정해줘", true); }
       ends_at = new Date(t).toISOString();
     }
     busy($("#it-go"), async () => {
       await api.itemPost(state.me, { title, category, pickup, mode: f.mode.value, ends_at, price: f.free.checked ? 0 : Number(digits), description: f.description.value.trim() }, blob);
-      await refresh(); dlg.close(); state.cat = ""; viewDugeun(); toast("물건을 올렸어요.");
+      await refresh(); dlg.close(); state.cat = ""; viewDugeun(); toast("물건 올렸어");
     });
   };
   dlg.showModal();
@@ -1464,13 +1464,13 @@ function route() {
     viewShot();
     const id = h.slice(5);
     if (state.shots.some(x => x.id === id)) openShot(id);
-    else { history.replaceState(null, "", "#/shot"); toast("없는 출품작이에요. 지워졌을 수 있어요.", true); }
+    else { history.replaceState(null, "", "#/shot"); toast("없는 출품작이야. 지워졌나 봐", true); }
   }
   else if (h.startsWith("dugeun/")) {
     viewDugeun();
     const id = h.slice(7);
     if (state.items.some(i => i.id === id)) openItem(id);
-    else { history.replaceState(null, "", "#/dugeun"); toast("없는 물건이에요. 지워졌을 수 있어요.", true); }
+    else { history.replaceState(null, "", "#/dugeun"); toast("없는 물건이야. 지워졌나 봐", true); }
   }
   else if (h.startsWith("u/")) viewUser(h.slice(2));
   else if (h === "admin") viewAdmin();
@@ -1518,8 +1518,8 @@ function route() {
 window.addEventListener("hashchange", async () => { await refresh().catch(() => {}); route(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
 (async () => {
-  if (!LIVE) document.body.insertAdjacentHTML("afterbegin", `<p class="demo-bar">미리보기 모드예요. 올린 내용은 이 기기에만 저장돼요.</p>`);
+  if (!LIVE) document.body.insertAdjacentHTML("afterbegin", `<p class="demo-bar">미리보기 모드. 올린 내용은 이 기기에만 저장돼.</p>`);
   try { await refresh(); route(); }
-  catch (e) { $("#app").innerHTML = `<p class="empty">빙고판을 불러오지 못했어요. 새로고침해 주세요.<br><small>${esc(e.message)}</small></p>`; }
+  catch (e) { $("#app").innerHTML = `<p class="empty">빙고판을 못 불러왔어. 새로고침해줘.<br><small>${esc(e.message)}</small></p>`; }
 })();
 })();
