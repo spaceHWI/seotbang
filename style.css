@@ -551,7 +551,8 @@ textarea { resize: vertical; }
 .empty { margin: 1.5rem 0; text-align: center; opacity: .85; }
 
 /* 내려도 상단 헤더 고정 */
-.top { position: sticky; top: 0; z-index: 20; background: var(--forest); box-shadow: 0 0 0 100vmax var(--forest), 0 1px 0 100vmax rgba(255,243,220,.12); clip-path: inset(0 -100vmax -1px); }
+/* 큰 그림자로 배경을 늘리는 방식은 일부 아이폰에서 화면 전체를 덮어서, 바깥 띠를 따로 둔다 */
+.top-bar { position: -webkit-sticky; position: sticky; top: 0; z-index: 20; background: var(--forest); border-bottom: 1px solid rgba(255,243,220,.12); }
 
 /* 세 번째로 누르면 후다닥 도망 */
 .santa.dash .leg, .santa.dash .shin, .santa.dash .arm { animation-duration: .2s; }
