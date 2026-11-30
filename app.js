@@ -617,7 +617,7 @@ function viewHome() {
   const stepNick = keep => {
     box.innerHTML = `
       <div class="enter-step">
-        <label>닉네임<input id="nick-in" lang="ko" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="톡방에서 쓰는 이름" value="${esc(keep || "")}"></label>
+        <label>닉네임<input id="nick-in" lang="ko" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="톡방에서 쓰는 이름 (ex. 홍길동)" value="${esc(keep || "")}"></label>
         <p class="small">처음이면 가입, 가입한 적 있으면 이어서 하기.</p>
         <button type="button" class="btn" id="nick-go">다음</button>
       </div>`;
