@@ -530,7 +530,7 @@ textarea { resize: vertical; }
 
 /* 두 번째로 누르면 옷까지 터지고 속옷만 입고 달린다 */
 .santa .boxer { display: none; }
-.s-boxer { fill: var(--lake); } .s-band { fill: var(--cream); } .s-dot { fill: var(--sun); } .s-navel { fill: var(--track-deep); opacity: .5; }
+.s-boxer { fill: var(--lake); } .s-boxer.b { fill: #3f9e9b; } .s-band { fill: var(--cream); } .s-dot { fill: var(--sun); } .s-navel { fill: var(--track-deep); opacity: .5; }
 .santa.stripped .boxer { display: inline; }
 .santa.stripped .torso .s-suit, .santa.stripped .leg .s-suit, .santa.stripped .leg .s-suit-b { fill: var(--peach); }
 .santa.stripped .leg .s-suit-b { fill: #f0b371; }
