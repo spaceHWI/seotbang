@@ -60,7 +60,7 @@ const GUIDES = [
   "한 주(월~일)에 5일 러닝. 그 주 기록 캘린더 캡처.",
   "코스와 거리 상관없이 내 최고 기록. 이전 기록과 새 기록이 같이 보이게 캡처.",
   "06:00 전에 시작한 러닝. 시작 시간이 보이는 기록 캡처.",
-  "한라산에서 본 일출 사진.",
+  "사라오름, 평궤, 윗세, 백록담 등 한라산 꼭대기라면 어디든 됩니다. 그곳에서 본 일출 사진.",
   "소정방 폭포 물줄기 맞는 사진.",
   "12월 누적 거리 200km 이상. 기록 앱 월간 통계 화면 캡처로 인증.",
 ];
@@ -559,7 +559,7 @@ function doorsHtml() {
     </a>
     <a class="door" href="#/dugeun">
       <span class="door-art">${BEAT}</span>
-      <span class="door-body"><b>두근</b><span>땀 흘리는 사람들의 중고 장터</span>
+      <span class="door-body"><b>두근</b><span>두 번째 주인을 만나는 근사한 물건들</span>
       <em>거래 중인 물건 ${open}개</em></span>
       <span class="stub" aria-hidden="true">${open}<small>물건</small></span>
     </a>
@@ -1171,8 +1171,7 @@ function viewDugeun() {
     <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>${BEAT}두근</h1>
-        <p class="lede">땀 흘리는 사람들의 중고 장터</p>
-        <p class="dg-sub">두 번째 주인을 만나는 근사한 물건</p>
+        <p class="lede">두 번째 주인을 만나는 근사한 물건들</p>
       </div>
       <button type="button" class="btn" id="dg-new">물건 올리기</button>
     </section>
