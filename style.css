@@ -95,7 +95,7 @@ main > .tabs button[aria-selected=true] { background: var(--cream); color: var(-
 
 .btn {
   padding: .8rem 1rem; border: 0; border-radius: 4px; cursor: pointer;
-  background: var(--track-deep); color: #fff; font-weight: 700; font-size: 1rem;
+  background: var(--track-deep); color: var(--cream); font-weight: 700; font-size: 1rem;
 }
 .btn:hover { background: var(--track); }
 .btn:disabled { opacity: .6; cursor: default; }
@@ -134,9 +134,9 @@ button.cell { cursor: pointer; }
 }
 .cell.is-pending { background-image: repeating-linear-gradient(-45deg, transparent 0 7px, rgba(253,177,42,.3) 7px 14px); }
 .cell.is-pending .tag { background: var(--sun); color: var(--ink); }
-.cell.is-rejected .tag { background: var(--track-deep); color: #fff; }
+.cell.is-rejected .tag { background: var(--track-deep); color: var(--cream); }
 .cell.is-pending, .cell.is-rejected { padding-top: 1.3em; }
-.cell.is-approved { background-color: #1d7a55; color: #fff; justify-content: flex-end; padding: 0; }
+.cell.is-approved { background-color: #1d7a55; color: var(--cream); justify-content: flex-end; padding: 0; }
 .cell.is-approved .cell-title { width: 100%; padding: 1.4em .2rem .3rem; background: linear-gradient(transparent, rgba(8,40,28,.92) 55%); font-size: .86em; }
 .cell.is-approved .cell-sub { display: none; }
 .board.mine .cell.is-empty:hover { background-color: #ffe6b8; }
@@ -211,7 +211,7 @@ dialog::backdrop { background: rgba(6,30,21,.72); }
   box-shadow: 0 6px 0 var(--forest-deep); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-#toast.bad { background: var(--track-deep); color: #fff; }
+#toast.bad { background: var(--track-deep); color: var(--cream); }
 #toast[popover] { inset: auto; left: 50%; bottom: 1.25rem; margin: 0; border: 0; overflow: visible; }
 dialog #toast:not(.bad) { background: var(--forest); color: var(--cream); }
 
@@ -427,8 +427,8 @@ textarea { resize: vertical; }
 .mode-opt input { margin-top: .25rem; accent-color: var(--sun); }
 .mode-opt span { display: grid; font-size: .875rem; line-height: 1.4; }
 .mode-opt b { font-size: 1rem; }
-.badge.mode { left: auto; right: .375rem; background: var(--track-deep); color: #fff; }
-.tagc.mode-auction { background: var(--track-deep); border-color: var(--track-deep); color: #fff; }
+.badge.mode { left: auto; right: .375rem; background: var(--track-deep); color: var(--cream); }
+.tagc.mode-auction { background: var(--track-deep); border-color: var(--track-deep); color: var(--cream); }
 .item-price small, .it-price small { font: 600 .75rem var(--body); color: var(--ink); }
 .lane.auction .tok em { font-size: .875rem; }
 .mode-opt input { width: auto; flex: none; padding: 0; border: 0; margin: .3rem 0 0; }
@@ -500,7 +500,7 @@ textarea { resize: vertical; }
 .cal-sheet .cell.is-pending, .cal-sheet .cell.is-rejected { padding-top: 1.6em; }
 .cal-sheet .tag { left: auto; right: 0; padding: .1em .45em; border-radius: 0 0 0 4px; }
 .cal-sheet .cell.is-approved { padding: 0; }
-.cal-sheet .cell.is-approved .cell-no { z-index: 1; color: #fff; opacity: 1; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.cal-sheet .cell.is-approved .cell-no { z-index: 1; color: var(--cream); opacity: 1; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 /* 달력에 동그라미 치듯 */
 .mark { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; }
 .mark path { fill: none; stroke: var(--track); stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: 3.5px; filter: drop-shadow(0 0 1.5px rgba(255,243,220,.9)); }
