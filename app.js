@@ -373,10 +373,31 @@ const state = {
 };
 const setMe = me => { state.me = me; state.myContact = undefined; me ? localStorage.setItem(ME_KEY, JSON.stringify(me)) : localStorage.removeItem(ME_KEY); };
 
+// 마지막으로 받은 목록을 기기에 남겨 두고, 다음에 열 때 먼저 그려서 빈 화면 시간을 없앤다.
+const CACHE_KEY = "stb-cache-v1";
+let lastSig = "";
+function loadCache() {
+  if (!LIVE) return false;
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (!c || !Array.isArray(c.players)) return false;
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [] });
+    lastSig = c.sig || "";
+    return true;
+  } catch { return false; }
+}
 async function refresh() {
   const [players, subs, items, queue, shots, votes] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => [])]);
   state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes;
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
+  const data = { players, subs, items, queue, shots, votes }, sig = JSON.stringify(data);
+  const changed = sig !== lastSig; lastSig = sig;
+  if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
+  return changed;
+}
+// 화면은 바로 그리고, 새 목록은 뒤에서 받아 바뀐 게 있을 때만 다시 그린다(열린 창이 없을 때).
+async function refreshQuietly() {
+  try { if ((await refresh()) && !$("#dlg").open) route(); } catch { /* 다음에 다시 */ }
 }
 
 const subsOf = pid => { const m = {}; for (const s of state.subs) if (s.player_id === pid) m[s.cell] = s; return m; };
@@ -479,7 +500,7 @@ function bindBoard(root) {
 }
 
 /* ---------- 칸 열기 / 인증샷 올리기 ---------- */
-async function shrink(file, MAX = 1280, Q = 0.8) {
+async function shrink(file, MAX = 1280, Q = 0.78) {
   let src, w, h;
   try { src = await createImageBitmap(file); w = src.width; h = src.height; }
   catch {
@@ -1572,10 +1593,11 @@ function route() {
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   size(); start();
 })();
-window.addEventListener("hashchange", async () => { await refresh().catch(() => {}); route(); });
+window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
 (async () => {
   if (!LIVE) document.body.insertAdjacentHTML("afterbegin", `<p class="demo-bar">미리보기 모드. 올린 내용은 이 기기에만 저장됩니다.</p>`);
+  if (loadCache()) { route(); refreshQuietly(); return; }
   try { await refresh(); route(); }
   catch (e) { $("#app").innerHTML = `<p class="empty">빙고판을 불러오지 못했습니다. 새로고침해 주십시오.<br><small>${esc(e.message)}</small></p>`; }
 })();
