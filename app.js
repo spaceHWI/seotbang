@@ -117,6 +117,16 @@ const LIVE = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase);
 function liveApi() {
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
   const BUCKET = "bingo-proofs";
+  async function putThumb(path, blob, token) {
+    const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", headers: { "x-bingo-token": token } });
+    if (up.error && !/exists|Duplicate/i.test(up.error.message)) throw new Error(up.error.message);
+  }
+  async function putPhoto(path, blob, token) {
+    const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", headers: { "x-bingo-token": token } });
+    if (up.error) throw new Error("사진이 올라가지 않았습니다. " + up.error.message);
+    try { await putThumb(path.replace(/\.jpg$/, "-t.jpg"), await shrink(blob, 400, 0.72), token); } catch { /* 미리보기는 없어도 원본으로 보인다 */ }
+  }
+
   const rpc = async (fn, args) => {
     const { data, error } = await sb.rpc(fn, args);
     if (error) throw new Error(error.message);
@@ -150,10 +160,11 @@ function liveApi() {
       return r;
     },
     logout: token => rpc("bingo_logout", { p_token: token }),
+    // 원본은 그대로 두고 목록용 작은 사진(-t.jpg)을 따로 올린다. 운영진 토큰이면 예전 사진의 미리보기도 만들 수 있다.
+    putThumb,
     async submit(me, cell, blob) {
       const path = `${me.id}/${cell}-${Date.now()}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
-      if (up.error) throw new Error("사진이 올라가지 않았습니다. " + up.error.message);
+      await putPhoto(path, blob, me.token);
       await rpc("bingo_submit", { p_token: me.token, p_cell: cell, p_path: path });
     },
     cancel: (me, cell) => rpc("bingo_cancel", { p_token: me.token, p_cell: cell }),
@@ -175,8 +186,7 @@ function liveApi() {
     },
     async shotPost(me, title, blob) {
       const path = `${me.id}/80-${Date.now()}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
-      if (up.error) throw new Error("사진이 올라가지 않았습니다. " + up.error.message);
+      await putPhoto(path, blob, me.token);
       return rpc("bingo_shot_post", { p_token: me.token, p_title: title, p_path: path });
     },
     shotDelete: (token, id) => rpc("bingo_shot_delete", { p_token: token, p_shot: id }),
@@ -188,8 +198,7 @@ function liveApi() {
     },
     async itemPost(me, d, blob) {
       const path = `${me.id}/90-${Date.now()}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", headers: { "x-bingo-token": me.token } });
-      if (up.error) throw new Error("사진이 올라가지 않았습니다. " + up.error.message);
+      await putPhoto(path, blob, me.token);
       return rpc("bingo_item_post", { p_token: me.token, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_path: path, p_mode: d.mode, p_ends_at: d.ends_at || null });
     },
     itemStatus: (me, id, status) => rpc("bingo_item_status", { p_token: me.token, p_item: id, p_status: status }),
@@ -423,16 +432,26 @@ function bindPw(root) {
   }));
 }
 
+/* ---------- 사진: 목록에는 작은 사진, 크게 볼 때만 원본 ---------- */
+const BUCKET_PUBLIC = () => `${(cfg.supabaseUrl || "").replace(/\/$/, "")}/storage/v1/object/public/bingo-proofs/`;
+const thumbOf = url => (LIVE && /\.jpg$/.test(url) ? url.replace(/\.jpg$/, "-t.jpg") : url);
+// 작은 사진이 아직 없으면(예전에 올린 사진) 원본으로 바꿔 보여 준다.
+document.addEventListener("error", e => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && t.dataset.full && t.getAttribute("src") !== t.dataset.full) t.src = t.dataset.full;
+}, true);
+const photoTag = (url, cls = "ph") => `<img class="${cls}" src="${esc(thumbOf(url))}" data-full="${esc(url)}" alt="" loading="lazy" decoding="async">`;
+
 /* ---------- 빙고판 ---------- */
 function boardHtml(pid, mine) {
   const m = subsOf(pid), { lines } = score(pid);
   const cells = CELLS.map(([title, sub], i) => {
     const s = m[i], st = s ? s.status : "empty";
-    const bg = st === "approved" ? ` style="background-image:url('${esc(cssUrl(s.photo_url))}')"` : "";
+    const bg = "";
     const tag = st === "pending" || st === "rejected" ? `<span class="tag">${STATUS_WORD[st]}</span>` : "";
     const label = `${title}${sub ? ", " + sub : ""}${s ? ", " + STATUS_WORD[st] : ""}`;
     return `<button type="button" class="cell is-${st}" data-cell="${i}" aria-label="${esc(label)}"${bg}>
-      <span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : icon(i)}<span class="cell-title">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
+      ${st === "approved" ? photoTag(s.photo_url) : ""}<span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : icon(i)}<span class="cell-title">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
     </button>`;
   }).join("");
   const strokes = lines.map(i => {
@@ -460,8 +479,7 @@ function bindBoard(root) {
 }
 
 /* ---------- 칸 열기 / 인증샷 올리기 ---------- */
-async function shrink(file) {
-  const MAX = 1600;
+async function shrink(file, MAX = 1280, Q = 0.8) {
   let src, w, h;
   try { src = await createImageBitmap(file); w = src.width; h = src.height; }
   catch {
@@ -471,7 +489,7 @@ async function shrink(file) {
   const k = Math.min(1, MAX / Math.max(w, h));
   const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
   cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
-  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("사진을 줄이지 못했습니다. 다른 사진을 골라 주십시오")), "image/jpeg", 0.82));
+  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("사진을 줄이지 못했습니다. 다른 사진을 골라 주십시오")), "image/jpeg", Q));
 }
 
 function openCell(pid, cell, mine) {
@@ -869,7 +887,7 @@ async function viewAdmin() {
     </div>
     ${list.length ? `<ul class="queue">${list.map(s => `
       <li data-id="${esc(s.id)}">
-        <a href="${esc(s.photo_url)}" target="_blank" rel="noopener"><img src="${esc(s.photo_url)}" alt="${esc(name(s.player_id))}의 인증샷" loading="lazy"></a>
+        <a href="${esc(s.photo_url)}" target="_blank" rel="noopener"><img src="${esc(thumbOf(s.photo_url))}" data-full="${esc(s.photo_url)}" alt="${esc(name(s.player_id))}의 인증샷" loading="lazy" decoding="async"></a>
         <div class="q-body">
           <p class="q-who">${esc(name(s.player_id))}</p>
           <p class="q-what">${esc(CELLS[s.cell][0])}${CELLS[s.cell][1] ? ` <small>${esc(CELLS[s.cell][1])}</small>` : ""}</p>
@@ -921,6 +939,10 @@ function membersHtml() {
         <div><b>${esc(p.nickname)}</b><span>${new Date(p.created_at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })} 가입, 인증샷 ${f.subs}건, 물건 ${f.items}개, 줄 ${f.queues}곳</span></div>
         <button type="button" class="btn ghost small-btn" data-del="${esc(p.id)}">삭제</button>
       </li>`; }).join("")}</ul>` : `<p class="empty">가입자가 없습니다.</p>`}
+    <section class="thumbs-box">
+      <p class="small">예전에 올라온 사진은 목록에서도 원본 크기로 불러와 느립니다. 한 번 눌러 두면 작은 미리보기를 만들어 둡니다.</p>
+      <button type="button" class="btn ghost" id="mk-thumbs">사진 미리보기 만들기</button>
+    </section>
     <details class="danger">
       <summary>초기화 열기</summary>
       <p class="small">테스트 기록을 비울 때만 씁니다. 지운 기록은 되돌릴 수 없습니다.</p>
@@ -985,7 +1007,27 @@ function openDanger({ title, lines, phrase, action, doneMsg }) {
   step1(); dlg.showModal();
 }
 
+async function makeThumbs(btn) {
+  const urls = [...state.subs, ...state.items, ...state.shots].map(x => x.photo_url).filter(u => /\.jpg$/.test(u));
+  let made = 0, done = 0;
+  btn.disabled = true;
+  for (const url of urls) {
+    done++; btn.textContent = `미리보기 확인 중 ${done}/${urls.length}`;
+    try {
+      const head = await fetch(thumbOf(url), { method: "HEAD", cache: "no-store" });
+      if (head.ok) continue;
+      const full = await (await fetch(url)).blob();
+      await api.putThumb(url.slice(BUCKET_PUBLIC().length).replace(/\.jpg$/, "-t.jpg"), await shrink(full, 400, 0.72), state.adminToken);
+      made++;
+    } catch { /* 하나 실패해도 다음 사진으로 */ }
+  }
+  btn.disabled = false; btn.textContent = "사진 미리보기 만들기";
+  toast(`미리보기 ${made}장을 새로 만들었습니다`);
+}
+
 function bindMembers(app) {
+  const mk = app.querySelector("#mk-thumbs");
+  if (mk) mk.onclick = () => (LIVE ? makeThumbs(mk) : toast("미리보기 모드에서는 필요 없습니다"));
   app.querySelectorAll("[data-del]").forEach(b => (b.onclick = () => {
     const p = state.players.find(x => x.id === b.dataset.del); if (!p) return;
     const f = footprint(p.id);
@@ -1056,7 +1098,7 @@ function viewShot() {
     ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 누르면 투표하거나 취소할 수 있습니다.</p>` : ""}
     ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
       <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
-        <span class="item-photo" style="background-image:url('${esc(cssUrl(x.photo_url))}')">${phase === "done" && n ? `<span class="badge rank">${i + 1}위</span>` : ""}${myVotes.has(x.id) ? `<span class="badge mine-vote">투표함</span>` : ""}</span>
+        <span class="item-photo">${photoTag(x.photo_url)}${phase === "done" && n ? `<span class="badge rank">${i + 1}위</span>` : ""}${myVotes.has(x.id) ? `<span class="badge mine-vote">투표함</span>` : ""}</span>
         <span class="item-body">
           ${x.title ? `<span class="item-title">${esc(x.title)}</span>` : ""}
           <span class="item-meta">${esc(nickOf(x.player_id))}</span>
@@ -1182,7 +1224,7 @@ function viewDugeun() {
     </div>
     ${list.length ? `<ul class="items">${list.map(i => { const q = queueOf(i.id); return `
       <li><button type="button" class="item is-${i.status}" data-item="${esc(i.id)}">
-        <span class="item-photo" style="background-image:url('${esc(cssUrl(i.photo_url))}')">${i.status !== "open" ? `<span class="badge">${ITEM_STATUS[i.status]}</span>` : ""}${isAuction(i) ? `<span class="badge mode">경매</span>` : ""}</span>
+        <span class="item-photo">${photoTag(i.photo_url)}${i.status !== "open" ? `<span class="badge">${ITEM_STATUS[i.status]}</span>` : ""}${isAuction(i) ? `<span class="badge mode">경매</span>` : ""}</span>
         <span class="item-body">
           <span class="item-title">${esc(i.title)}</span>
           <span class="item-price">${isAuction(i) ? `<small>시작</small> ` : ""}${won(i.price)}</span>

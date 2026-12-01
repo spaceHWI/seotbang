@@ -358,11 +358,17 @@ declare
   v_player uuid;
 begin
   if v_token is null then return false; end if;
+  -- 운영진은 이미 있는 사진의 미리보기(-t.jpg)만 만들 수 있다.
+  if bingo__is_admin(v_token) then
+    return p_name ~ '^[0-9a-f-]{36}/[0-9]{1,2}-[0-9]{10,16}-t\.jpg$'
+       and exists (select 1 from storage.objects where bucket_id = 'bingo-proofs' and name = regexp_replace(p_name, '-t\.jpg$', '.jpg'));
+  end if;
   v_player := bingo__player(v_token);
   if v_player is null then return false; end if;
-  if p_name !~ ('^' || v_player::text || '/[0-9]{1,2}-[0-9]{10,16}\.jpg$') then return false; end if;
+  -- 원본(.jpg)과 목록용 작은 사진(-t.jpg)
+  if p_name !~ ('^' || v_player::text || '/[0-9]{1,2}-[0-9]{10,16}(-t)?\.jpg$') then return false; end if;
   return (select count(*) from storage.objects
-          where bucket_id = 'bingo-proofs' and name like v_player::text || '/%') < 120;
+          where bucket_id = 'bingo-proofs' and name like v_player::text || '/%') < 240;
 end $$;
 grant execute on function public.bingo_upload_ok(text) to anon, authenticated;
 
