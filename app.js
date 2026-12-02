@@ -434,7 +434,8 @@ async function busy(btn, fn) {
 }
 
 const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home&section=hype";
-const TAB_OREUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5c2.5-5 5-8 8-8s3.5 2 5 2 2.5-2.5 3.500-2.5 2 3 2.500 8.500z"/><path d="M9 11.800c.8-.9 1.600-1.300 2.500-1.300"/></svg>'.replace(/\.500/g, ".5").replace(/\.600/g, ".6").replace(/\.800/g, ".8");
+// 오름오름 앱 아이콘(외계인 얼굴 귤)을 줄여 그린 것
+const TAB_OREUM = '<svg class="oreum-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="o-leaf" d="M12.6 5.2c1.4-2.2 3.9-3 6.2-2.7-.9 2.1-3.1 3.3-6.2 2.7z"/><circle class="o-body" cx="12" cy="13.5" r="8.2"/><ellipse class="o-eye" cx="8.6" cy="12.9" rx="2.3" ry="1.45" transform="rotate(24 8.6 12.9)"/><ellipse class="o-eye" cx="15.4" cy="12.9" rx="2.3" ry="1.45" transform="rotate(-24 15.4 12.9)"/><circle class="o-hi" cx="8" cy="12.4" r=".55"/><circle class="o-hi" cx="14.8" cy="12.4" r=".55"/><circle class="o-eye" cx="11.4" cy="15.4" r=".3"/><circle class="o-eye" cx="12.6" cy="15.4" r=".3"/><ellipse class="o-eye" cx="12" cy="17.4" rx=".6" ry=".8"/></svg>';
 const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg>';
 const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>';
 const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>';

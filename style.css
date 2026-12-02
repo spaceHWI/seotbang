@@ -647,3 +647,9 @@ body.scrolled .brand img, body.scrolled .brand-name { transform: scale(.9); }
 
 #nav .nav-out { display: inline-flex; align-items: center; gap: .15rem; }
 #nav .ext { width: .8em; height: .8em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 오름오름 탭: 앱 아이콘 색 그대로 */
+.tabbar .oreum-ic { stroke: none; }
+.oreum-ic .o-body { fill: #f7931e; } .oreum-ic .o-leaf { fill: #4caf50; } .oreum-ic .o-eye { fill: #1c1c1c; }
+.tabbar a.out { opacity: .92; }
+.oreum-ic .o-hi { fill: #fff; }
