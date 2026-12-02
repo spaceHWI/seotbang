@@ -431,12 +431,41 @@ async function busy(btn, fn) {
   finally { if (btn) btn.disabled = false; }
 }
 
+const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>';
+const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>';
+const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3L8.5 6h7L17 8.5h3V19H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg>';
+const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5.500 15.300 3.500 12 3.500 9a4.500 4.500 0 018.500-2 4.500 4.500 0 018.500 2c0 3-2 6.300-8.500 11z"/></svg>'.replace(/\.500/g, ".5").replace(/\.300/g, ".3");
+function currentSection() {
+  const h = location.hash.replace(/^#\/?/, "");
+  if (!h) return "home";
+  if (h === "bingo" || h === "all" || h.startsWith("u/")) return "bingo";
+  if (h.startsWith("shot")) return "shot";
+  if (h.startsWith("dugeun")) return "dugeun";
+  return "";
+}
+// 첫 목록을 받기 전에 보여 줄 뼈대 화면
+function skeleton() {
+  const sec = currentSection(), bar = w => `<span class="sk sk-line" style="width:${w}"></span>`;
+  const head = `<div class="sk-card sk-head">${bar("40%")}${bar("70%")}${bar("30%")}</div>`;
+  let body;
+  if (sec === "bingo") body = `<div class="sk-grid">${'<span class="sk"></span>'.repeat(25)}</div>`;
+  else if (sec === "shot" || sec === "dugeun") body = `<div class="sk-cards">${'<span class="sk-item"><span class="sk sk-photo"></span><span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:50%"></span></span>'.repeat(4)}</div>`;
+  else body = `<div class="sk-card sk-bib"><span class="sk sk-num"></span>${bar("55%")}${bar("75%")}</div>${'<div class="sk-card sk-ticket"><span class="sk sk-ic"></span><span class="sk-col">' + bar("45%") + bar("80%") + '</span></div>'.repeat(3)}`;
+  $("#app").innerHTML = `<div class="skel" aria-busy="true" aria-label="불러오는 중">${sec === "home" || !sec ? "" : head}${body}</div>`;
+}
+// 사진은 다 받아진 뒤 부드럽게 나타나게
+document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.classList.contains("ph")) t.classList.add("in"); }, true);
+
 function renderNav() {
   const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="M11.200 11.200L20 20M16 16l2.500-2.500M18.500 18.500l2-2"/></svg>'.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
   const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
-  $("#nav").innerHTML = state.me
-    ? `<a href="#/bingo">빙고</a><a href="#/shot">서트샷</a><a href="#/dugeun">두근</a><button type="button" class="linkish" id="logout">나가기</button>${admin}`
-    : `<a href="#/bingo">빙고</a><a href="#/shot">서트샷</a><a href="#/dugeun">두근</a>${admin}`;
+  const sec = currentSection();
+  const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
+  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근");
+  $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + admin;
+  // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
+  const tab = (h, k, t, ic) => `<a href="${h}" class="${sec === k ? "on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${ic}<span>${t}</span></a>`;
+  $("#tabbar").innerHTML = tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG);
   const lo = $("#logout");
   if (lo) lo.onclick = () => { if (confirm("이 기기에서 로그아웃하시겠습니까? 기록은 그대로 남습니다.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } };
 }
@@ -1598,6 +1627,7 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
 (async () => {
   if (!LIVE) document.body.insertAdjacentHTML("afterbegin", `<p class="demo-bar">미리보기 모드. 올린 내용은 이 기기에만 저장됩니다.</p>`);
   if (loadCache()) { route(); refreshQuietly(); return; }
+  skeleton(); renderNav();
   try { await refresh(); route(); }
   catch (e) { $("#app").innerHTML = `<p class="empty">빙고판을 불러오지 못했습니다. 새로고침해 주십시오.<br><small>${esc(e.message)}</small></p>`; }
 })();
