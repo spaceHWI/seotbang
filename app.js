@@ -527,7 +527,7 @@ function boardHtml(pid, mine) {
     const tag = st === "pending" || st === "rejected" ? `<span class="tag">${STATUS_WORD[st]}</span>` : "";
     const label = `${title}${sub ? ", " + sub : ""}${s ? ", " + STATUS_WORD[st] : ""}`;
     return `<button type="button" class="cell is-${st}" data-cell="${i}" aria-label="${esc(label)}"${bg}>
-      ${st === "approved" ? photoTag(s.photo_url) : ""}<span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : icon(i)}<span class="cell-title">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
+      ${st === "approved" ? photoTag(s.photo_url) : ""}<span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : icon(i)}<span class="cell-title${title.length > 11 ? " long" : ""}">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
     </button>`;
   }).join("");
   const strokes = lines.map(i => {
@@ -660,7 +660,7 @@ function doorsHtml() {
     <a class="door" href="#/dugeun">
       <span class="door-art">${BEAT}</span>
       <span class="door-body"><b>두근</b><span>두 번째 주인을 만나는 근사한 물건들</span>
-      <em>거래 중인 물건 ${open}개</em></span>
+      <em>줄 세우기와 경매로 사고팝니다</em></span>
       <span class="stub" aria-hidden="true">${open}<small>물건</small></span>
     </a>
   </nav>`;
@@ -779,17 +779,18 @@ function viewBingo() {
     return;
   }
   app.innerHTML = `
-    <section class="hero bib">${PINS}
-      <p class="bib-num" aria-hidden="true">12</p>
-      <h1>12월 서트방 미션 빙고</h1>
-      <p class="lede">달리고, 찍고, 줄 긋기.</p>
-      <p class="bib-note">${calNote(kstToday())}</p>
+    <section class="dg-head bib bib-mini">${PINS}
+      <div>
+        <h1>12월 서트방 미션 빙고</h1>
+        <p class="lede">달리고, 찍고, 줄 긋기.</p>
+        <p class="bib-note">${calNote(kstToday())}</p>
+      </div>
+      <a class="btn" href="#/">가입하고 시작</a>
     </section>
-    ${HOWTO}
-    <p class="cta"><a class="btn" href="#/">가입하고 시작하기</a></p>
+    <details class="fold"><summary>참여 방법 보기</summary>${HOWTO}</details>
     <section>
       <h2>빙고판 미리 보기</h2>
-      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
+      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title${t.length > 11 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}`;
 }
@@ -885,8 +886,22 @@ function rosterHtml(rows) {
       <span class="rank">${r.rank}</span>
       <span class="mini" aria-hidden="true">${CELLS.map((_, i) => `<i class="${r.done.has(i) ? "on" : ""}"></i>`).join("")}</span>
       <span class="who">${esc(r.p.nickname)}</span>
-      <span class="num"><b>${r.lines.length}</b>빙고<small>${r.done.size}칸</small></span>
+      <span class="num">${r.lines.length ? `<b>${r.lines.length}</b>빙고<small>${r.done.size}칸</small>` : `<b>${r.done.size}</b>칸<small class="dim">0빙고</small>`}</span>
     </a></li>`).join("")}</ol>`;
+}
+
+// 시상대: 2등-1등-3등. 사람은 성별이 드러나지 않는 둥근 러너 캐릭터.
+const PODIUM_FIG = c => `<svg class="pod-fig" viewBox="0 0 40 52" aria-hidden="true"><circle cx="20" cy="11" r="8" fill="${c}"/><path d="M7 50c0-13 5.500-21 13-21s13 8 13 21z" fill="${c}"/><path d="M7.500 38l-4-9M32.500 38l4-9" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="10.500" r="1.200" fill="#0f3526"/><circle cx="23" cy="10.500" r="1.200" fill="#0f3526"/><path d="M17 14.500q3 2.200 6 0" stroke="#0f3526" stroke-width="1.300" fill="none" stroke-linecap="round"/></svg>`.replace(/\.(\d)00/g, ".$1");
+function podiumHtml(rows) {
+  const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
+  if (!top.length) return "";
+  const slot = (r, place) => r ? `<a class="pod pod-${place}" href="#/u/${esc(r.p.id)}">
+      ${PODIUM_FIG(place === 1 ? "#fdb12a" : place === 2 ? "#ffc98a" : "#4fb3b0")}
+      <span class="pod-name">${esc(r.p.nickname)}</span>
+      <span class="pod-score">${r.lines.length ? `${r.lines.length}빙고` : `${r.done.size}칸`}</span>
+      <span class="pod-step"><b>${r.rank}</b></span>
+    </a>` : `<span class="pod pod-${place} pod-empty"><span class="pod-step"></span></span>`;
+  return `<div class="podium" aria-label="1~3등">${slot(top[1], 2)}${slot(top[0], 1)}${slot(top[2], 3)}</div>`;
 }
 
 // 빙고판 아래에 붙는 현재 랭킹 (위에서 10명 + 내 순위)
@@ -898,6 +913,7 @@ function rankingHtml() {
   if (mine && !top.includes(mine)) top.push(mine);
   return `<section class="ranking">
     <h2>현재 랭킹</h2>
+    ${podiumHtml(rows)}
     ${rosterHtml(top)}
     ${rows.length > TOP ? `<p class="more"><a href="#/all">참가자 ${rows.length}명 모두 보기</a></p>` : ""}
   </section>`;
@@ -1178,7 +1194,7 @@ function viewShot() {
     <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>${CAM}올해의 서트샷</h1>
-        <p class="lede">출품작 접수 &gt; 대국민 투표</p>
+        <p class="lede">출품작 접수 → 대국민 투표</p>
         <p class="bib-note">${shotDday()}</p>
       </div>
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
@@ -1310,7 +1326,7 @@ function viewDugeun() {
     ${state.me ? `<p class="contact-line" id="contact-line"></p>` : ""}
     <div class="chips" role="tablist" aria-label="카테고리">
       <button type="button" role="tab" data-cat="" aria-selected="${!cat}">전체 ${all.length}</button>
-      ${CATS.map(c => `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${cat === c}">${esc(c)} ${count(c)}</button>`).join("")}
+      ${CATS.map(c => `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${cat === c}"${count(c) ? "" : ' class="zero"'}>${esc(c)} ${count(c)}</button>`).join("")}
     </div>
     ${list.length ? `<ul class="items">${list.map(i => { const q = queueOf(i.id); return `
       <li><button type="button" class="item is-${i.status}" data-item="${esc(i.id)}">

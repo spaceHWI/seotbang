@@ -97,7 +97,7 @@ main > .tabs button[aria-selected=true] { background: var(--cream); color: var(-
   padding: .8rem 1rem; border: 0; border-radius: 4px; cursor: pointer;
   background: var(--track-deep); color: var(--cream); font-weight: 700; font-size: 1rem;
 }
-.btn:hover { background: var(--track); }
+@media (hover: hover) { .btn:hover { background: var(--track); } }
 .btn:disabled { opacity: .6; cursor: default; }
 .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 
@@ -136,10 +136,10 @@ button.cell { cursor: pointer; }
 .cell.is-pending .tag { background: var(--sun); color: var(--ink); }
 .cell.is-rejected .tag { background: var(--track-deep); color: var(--cream); }
 .cell.is-pending, .cell.is-rejected { padding-top: 1.3em; }
-.cell.is-approved { background-color: #1d7a55; color: var(--cream); justify-content: flex-end; padding: 0; }
+.cell.is-approved { background-color: var(--forest); color: var(--cream); justify-content: flex-end; padding: 0; }
 .cell.is-approved .cell-title { width: 100%; padding: 1.4em .2rem .3rem; background: linear-gradient(transparent, rgba(8,40,28,.92) 55%); font-size: .86em; }
 .cell.is-approved .cell-sub { display: none; }
-.board.mine .cell.is-empty:hover { background-color: #ffe6b8; }
+@media (hover: hover) { .board.mine .cell.is-empty:hover { background-color: #ffe2b5; } }
 
 /* 빙고 줄 = 트랙 레인 */
 .lines { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); pointer-events: none; }
@@ -184,7 +184,7 @@ dialog::backdrop { background: rgba(6,30,21,.72); }
 .proof[hidden] { display: none; }
 .note { font-size: .9375rem; }
 .note.is-rejected { color: var(--track-deep); font-weight: 600; }
-.note.is-approved { color: #17694a; font-weight: 600; }
+.note.is-approved { color: var(--forest); font-weight: 600; }
 .pick { display: block; cursor: pointer; }
 .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pick span { display: block; text-align: center; padding: .8rem 1rem; border: 2px dashed var(--forest); border-radius: 4px; font-weight: 600; }
@@ -352,7 +352,7 @@ select, textarea { width: 100%; padding: .7rem .75rem; border: 2px solid var(--f
 textarea { resize: vertical; }
 .price-in { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
 .price-in input { text-align: right; font-variant-numeric: tabular-nums; }
-.price-in input:disabled { background: #f1e6cf; }
+.price-in input:disabled { background: #fbe7c6; }
 .check { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; margin-top: -.25rem; }
 .check input { width: 1.125rem; height: 1.125rem; accent-color: var(--forest); }
 
@@ -384,7 +384,7 @@ textarea { resize: vertical; }
 .doors-h + .doors { margin-top: 0; }
 @media (min-width: 36rem) { .doors { grid-template-columns: 1fr 1fr; } }
 .door { display: grid; grid-template-columns: auto 1fr; gap: .875rem; align-items: center; padding: 1rem; border-radius: 4px; background: var(--cream); color: var(--ink); text-decoration: none; }
-.door:hover { background: #ffe9bf; }
+@media (hover: hover) { .door:hover { background: #ffe2b5; } }
 .door-art { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 4px; background: var(--forest); }
 .door-art .beat { width: 2.75rem; }
 .door-art .beat-heart { stroke: var(--peach); }
@@ -418,7 +418,7 @@ textarea { resize: vertical; }
 .danger .btn.ghost { color: var(--cream); box-shadow: inset 0 0 0 2px var(--cream); }
 .dz-list { margin: 0; padding-left: 1.1rem; display: grid; gap: .2rem; }
 .dz-phrase { padding: .05rem .35rem; border-radius: 3px; background: var(--sun); }
-.btn.danger-go { background: #a32a00; }
+.btn.danger-go { background: var(--track-deep); }
 
 /* 파는 방식: 줄 세우기 / 경매 */
 .modes { margin: 0; padding: 0; border: 0; display: grid; gap: .375rem; }
@@ -654,3 +654,82 @@ body.scrolled .brand img, body.scrolled .brand-name { transform: scale(.9); }
 .oreum-ic .o-body { fill: #f7931e; } .oreum-ic .o-leaf { fill: #4caf50; } .oreum-ic .o-eye { fill: #1c1c1c; }
 .tabbar a.out { opacity: .92; }
 .oreum-ic .o-hi { fill: #fff; }
+
+/* ===== 다듬기 (페이블 제안 반영) ===== */
+:root { --r-s: 2px; --r-m: 6px; --r-l: 10px; }
+.btn, .enter, .howto, .item, .pick span, .proof, .seg button, select, textarea, .mode-opt, .members li, .danger, .deal, .queue li, .door-art, .guide { border-radius: var(--r-m); }
+.enter input, .tabs button { border-radius: var(--r-m); }
+dialog, .bib, .door { border-radius: var(--r-l); }
+main { padding-top: .75rem; }
+.bib { margin-top: .5rem; }
+
+/* 2. 하단 탭: 덜 비치게, 라벨 크게 */
+@media (max-width: 40rem) {
+  .tabbar { background: rgba(13,63,45,.86); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,243,220,.22); }
+  .tabbar a { font-size: .6875rem; }
+}
+/* 13. 오름오름 바깥 링크는 PC 메뉴에서만 */
+#nav .nav-out { display: none; }
+@media (min-width: 40.01rem) { #nav .nav-out { display: inline-flex; } }
+
+/* 3. 번호표 제목 테두리 없이, 소개 문구 줄 균형 */
+.bib h1 { -webkit-text-stroke-width: 0; }
+.bib .lede { text-wrap: balance; }
+
+/* 4. 랭킹 숫자 + 시상대 */
+.num small.dim { opacity: .7; }
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: .5rem; margin: .25rem 0 1rem; }
+.pod { display: flex; flex-direction: column; align-items: center; gap: .125rem; text-decoration: none; color: var(--cream); min-width: 0; }
+.pod-fig { width: 2.75rem; height: auto; }
+.pod-1 .pod-fig { width: 3.5rem; animation: pod-hop 2.4s ease-in-out infinite; }
+@keyframes pod-hop { 0%, 80%, 100% { transform: translateY(0); } 88% { transform: translateY(-6px); } }
+.pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .875rem; }
+.pod-score { font-size: .75rem; color: var(--peach); }
+.pod-step { display: grid; place-items: center; width: 100%; margin-top: .25rem; background: var(--cream); color: var(--track-deep); border-radius: var(--r-s) var(--r-s) 0 0; font: 400 1.5rem/1 var(--display); }
+.pod-1 .pod-step { height: 4.25rem; background: var(--sun); color: var(--ink); }
+.pod-2 .pod-step { height: 3rem; }
+.pod-3 .pod-step { height: 2.25rem; }
+.pod-empty .pod-step { height: 2rem; background: rgba(255,243,220,.12); }
+@media (prefers-reduced-motion: reduce) { .pod-1 .pod-fig { animation: none; } }
+
+/* 5·6. 눌림 */
+.btn, .door, .item, button.cell, .chips button, .roster a { transition: transform .08s ease-out; }
+.btn:active { transform: translateY(2px); }
+.door:active, .item:active, button.cell:active { transform: scale(.98); }
+
+/* 7. 두근 카드 밀도 */
+.chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-left: -1rem; margin-right: -1rem; padding: 0 1rem 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { border-width: 1.5px; }
+.chips button.zero { opacity: .5; }
+.item-body { display: flex; flex-direction: column; gap: .2rem; flex: 1; }
+.item-meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-meta .pin { vertical-align: -2px; }
+.item-queue { margin-top: auto; padding-top: .2rem; }
+.item-photo { box-shadow: inset 0 -1px 0 rgba(15,53,38,.12); }
+
+/* 8. 서트샷 카드는 인화지처럼 */
+.item.shot { padding: 6px 6px 0; }
+.item.shot .item-photo { border-radius: var(--r-s); overflow: hidden; }
+.item.shot .item-body { padding: .75rem .375rem .75rem; }
+.item.shot .item-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item.shot .item-meta { font-size: .8125rem; color: var(--forest); }
+
+/* 9. 산타: 작게, 몸통만 눌린다 */
+.santa { width: 83px; height: 78px; pointer-events: none; }
+.santa .torso, .santa .sack, .santa .santa-head { pointer-events: auto; }
+
+/* 10. 긴 칸 이름 */
+.cell-title.long { font-size: .78em; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 11. 거래 완료: 사진만 흐리게 */
+.item.is-done .item-photo { filter: none; opacity: 1; }
+.item.is-done .item-photo .ph { filter: grayscale(1); opacity: .6; }
+
+/* 12. 티켓 간격과 절취선 */
+.doors { gap: 1rem; }
+.stub { border-left-color: rgba(20,87,63,.35); }
+
+/* 14. 열쇠 버튼 누르기 쉽게 */
+.nav-key { width: 2.5rem; height: 2.5rem; min-width: 40px; min-height: 40px; }
+a.btn { text-decoration: none; display: inline-block; }
