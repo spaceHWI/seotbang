@@ -1,0 +1,65 @@
+name: 데이터 백업
+
+# 매일 새벽(한국 시간 03:07)에 공개 데이터와 사진을 backup 브랜치에 저장한다.
+# 이 요청 덕분에 Supabase 무료 프로젝트가 '활동 없음'으로 멈추는 것도 막는다.
+on:
+  schedule:
+    - cron: "7 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: backup 브랜치 가져오기
+        run: |
+          git clone --depth 1 --branch backup "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" bk \
+            || { mkdir bk && cd bk && git init -q && git checkout -q --orphan backup && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"; }
+
+      - name: 표 내려받기
+        working-directory: bk
+        env:
+          URL: https://tnjdvpwshqlgupggjtux.supabase.co
+          KEY: sb_publishable_wrlmuFTHT2UMFJt-za7jfA_zKPneZqg
+        run: |
+          set -euo pipefail
+          mkdir -p data photos
+          get() { curl -fsS --retry 3 "$URL/rest/v1/$1?select=$2&order=created_at" -H "apikey: $KEY" -o "data/$1.json"; }
+          get bingo_players "id,nickname,created_at"
+          get bingo_submissions "*"
+          get bingo_items "*"
+          get bingo_item_queue "*"
+          get bingo_shots "*"
+          get bingo_shot_votes "*"
+          for f in data/*.json; do jq -e 'type == "array"' "$f" > /dev/null; echo "$f $(jq length "$f")건"; done
+
+      - name: 사진 내려받기 (새로 생긴 것만)
+        working-directory: bk
+        env:
+          URL: https://tnjdvpwshqlgupggjtux.supabase.co
+        run: |
+          set -uo pipefail
+          jq -r '.[].photo_path' data/bingo_submissions.json data/bingo_items.json data/bingo_shots.json | sort -u > /tmp/paths
+          n=0
+          while read -r p; do
+            [ -z "$p" ] && continue
+            [ -f "photos/$p" ] && continue
+            mkdir -p "photos/$(dirname "$p")"
+            curl -fsS --retry 3 "$URL/storage/v1/object/public/bingo-proofs/$p" -o "photos/$p" && n=$((n+1)) || rm -f "photos/$p"
+          done < /tmp/paths
+          echo "새 사진 ${n}장"
+
+      - name: 저장
+        working-directory: bk
+        run: |
+          git config user.name "seotbang-backup"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "바뀐 것 없음"; exit 0; }
+          git commit -qm "백업 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push -q origin backup
