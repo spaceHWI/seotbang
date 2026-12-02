@@ -219,9 +219,19 @@ returns void language plpgsql security definer set search_path = public, extensi
 declare v_player uuid := bingo__player(p_token);
 begin
   if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  -- 승인된 인증샷도 본인은 지울 수 있다
   delete from bingo_submissions
-  where player_id = v_player and cell = p_cell and status <> 'approved';
+  where player_id = v_player and cell = p_cell;
 end $$;
+
+-- 운영진: 인증샷 하나 지우기 (승인된 것 포함)
+create or replace function public.bingo_admin_delete_sub(p_token text, p_sub uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  delete from bingo_submissions where id = p_sub;
+end $$;
+grant execute on function public.bingo_admin_delete_sub(text, uuid) to anon, authenticated;
 
 -- 4) 운영진용 함수 ----------------------------------------------------
 create or replace function public.bingo_admin_is_set()

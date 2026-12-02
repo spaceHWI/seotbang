@@ -168,6 +168,7 @@ function liveApi() {
       await rpc("bingo_submit", { p_token: me.token, p_cell: cell, p_path: path });
     },
     cancel: (me, cell) => rpc("bingo_cancel", { p_token: me.token, p_cell: cell }),
+    adminDeleteSub: (token, id) => rpc("bingo_admin_delete_sub", { p_token: token, p_sub: id }),
     async listItems() {
       const { data, error } = await sb.from("bingo_items")
         .select("*").order("created_at", { ascending: false });
@@ -267,7 +268,8 @@ function demoApi() {
       db.subs.push({ id: uid(), player_id: me.id, cell, photo_url, status: "pending", reject_reason: null, created_at: new Date().toISOString() });
       save();
     },
-    async cancel(me, cell) { auth(me); db.subs = db.subs.filter(s => !(s.player_id === me.id && s.cell === cell && s.status !== "approved")); save(); },
+    async cancel(me, cell) { auth(me); db.subs = db.subs.filter(s => !(s.player_id === me.id && s.cell === cell)); save(); },
+    async adminDeleteSub(token, id) { if (!db.admin || db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.subs = db.subs.filter(s => s.id !== id); save(); },
     async listItems() { return db.items.map(i => ({ ...i })); },
     async listShots() { return db.shots.map(x => ({ ...x })); },
     async listShotVotes() { return db.votes.map(v => ({ ...v })); },
@@ -431,6 +433,9 @@ async function busy(btn, fn) {
   finally { if (btn) btn.disabled = false; }
 }
 
+const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home&section=hype";
+const TAB_OREUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5c2.5-5 5-8 8-8s3.5 2 5 2 2.5-2.5 3.500-2.5 2 3 2.500 8.500z"/><path d="M9 11.800c.8-.9 1.600-1.300 2.500-1.300"/></svg>'.replace(/\.500/g, ".5").replace(/\.600/g, ".6").replace(/\.800/g, ".8");
+const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg>';
 const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>';
 const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>';
 const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3L8.5 6h7L17 8.5h3V19H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg>';
@@ -465,19 +470,21 @@ function renderNav() {
   const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
-  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근");
+  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근")
+    + `<a href="${OREUM_URL}" class="nav-sec nav-out" target="_blank" rel="noopener" title="새 창으로 열립니다">오름오름${EXT}</a>`;
   $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + admin;
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
   // 탭은 한 번만 그리고, 이동할 때는 표시만 옮겨서 밑판이 미끄러지듯 움직이게 한다.
   const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun"];
   if (!bar.firstChild) {
     const tab = (h, k, t, ic) => `<a href="${h}" data-k="${k}">${ic}<span>${t}</span></a>`;
-    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG);
+    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG)
+      + `<a href="${OREUM_URL}" target="_blank" rel="noopener" class="out" aria-label="오름오름 (새 창)">${TAB_OREUM}<span>오름오름</span></a>`;
   }
   const idx = keys.indexOf(sec);
   bar.style.setProperty("--i", Math.max(0, idx));
   bar.classList.toggle("no-ind", idx < 0);
-  bar.querySelectorAll("a").forEach(a => {
+  bar.querySelectorAll("a[data-k]").forEach(a => {
     const on = a.dataset.k === sec, was = a.classList.contains("on");
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -590,7 +597,13 @@ function openCell(pid, cell, mine) {
         <button type="button" class="btn" id="send" hidden>인증샷 올리기</button>
         ${st === "pending" || st === "rejected" ? `<button type="button" class="linkish" id="cancel">올린 사진 지우기</button>` : ""}
       ` : ""}
+      ${mine && st === "approved" ? `<button type="button" class="linkish" id="del-ok">승인된 인증샷 지우기</button>` : ""}
+      ${!mine && s && state.adminToken ? `<button type="button" class="linkish" id="del-adm">운영진 권한으로 이 인증샷 지우기</button>` : ""}
     </form>`;
+  // 지우기는 두 번 눌러야 실행된다
+  const twice = (b, run) => { if (!b) return; let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = "한 번 더 누르면 지워집니다. 칸이 다시 비워집니다."; return; } busy(b, run); }; };
+  twice($("#del-ok", dlg), async () => { await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("인증샷을 지웠습니다"); });
+  twice($("#del-adm", dlg), async () => { await api.adminDeleteSub(state.adminToken, s.id); await refresh(); dlg.close(); route(); toast("인증샷을 지웠습니다"); });
   if (canUpload) {
     let blob = null;
     const file = $("#file", dlg), send = $("#send", dlg), prev = $("#preview", dlg);
@@ -964,11 +977,19 @@ async function viewAdmin() {
             ${s.status !== "approved" ? `<button type="button" class="btn" data-act="approved">승인</button>` : ""}
             ${s.status !== "rejected" ? `<button type="button" class="btn ghost" data-act="rejected">반려</button>` : ""}
             ${s.status !== "pending" ? `<button type="button" class="linkish" data-act="pending">확인 전으로 되돌리기</button>` : ""}
+            <button type="button" class="linkish q-del" data-subdel="${esc(s.id)}">지우기</button>
           </div>
         </div>
       </li>`).join("")}</ul>` : `<p class="empty">${emptyMsg}</p>`}`;
   bindHead();
   app.querySelectorAll("[data-f]").forEach(b => (b.onclick = () => { state.adminFilter = b.dataset.f; viewAdmin(); }));
+  app.querySelectorAll("[data-subdel]").forEach(b => {
+    let armed = false;
+    b.onclick = () => {
+      if (!armed) { armed = true; b.textContent = "한 번 더 누르면 지워집니다"; return; }
+      busy(b, async () => { await api.adminDeleteSub(state.adminToken, b.dataset.subdel); await refresh(); viewAdmin(); toast("인증샷을 지웠습니다"); });
+    };
+  });
   app.querySelectorAll("[data-act]").forEach(b => (b.onclick = () => {
     const id = b.closest("li").dataset.id, act = b.dataset.act;
     const run = (btn, reason) => busy(btn, async () => {
