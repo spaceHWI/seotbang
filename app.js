@@ -35,7 +35,6 @@ const CELLS = [
   ["월 마일리지 200km", ""],
 ];
 
-// 칸 아이콘 (32x32, 선 굵기 2). f-a 주황, f-b 노랑, f-c 청록 채움 / s-a, s-c 선 색
 // 칸을 누르면 보이는 가이드. 비어 있으면 안 보인다.
 const GUIDES = [
   "서트방 모임 단체사진 중에 내가 나온 사진.",
@@ -65,34 +64,36 @@ const GUIDES = [
   "12월 누적 거리 200km 이상. 기록 앱 월간 통계 화면 캡처로 인증.",
 ];
 
+// 칸 아이콘: Lucide (https://lucide.dev), ISC 라이선스. Copyright (c) Lucide Icons and Contributors.
+// 24x24, 선 굵기 2, 한 가지 색(currentColor). 트랙벙은 ellipse에 안쪽 레인 선 하나를 더했다.
 const ICONS = [
-  /* 0 단체사진 */ '<path d="M4 9V5h4M28 9V5h-4M4 23v4h4M28 23v4h-4"/><circle cx="8.5" cy="14.5" r="2.3"/><circle cx="23.5" cy="14.5" r="2.3"/><path d="M9.5 24c0-4 3-6.5 6.5-6.500s6.5 2.5 6.5 6.5"/><circle class="f-a" cx="16" cy="12" r="3.3"/>',
-  /* 1 누적 상승 */ '<path d="M2.5 27l9-15 4.5 7 3-4 7 12z"/><path class="s-a" d="M25 13V4M21.5 7.500L25 4l3.5 3.5"/>',
-  /* 2 오름 2개 */ '<path class="f-b" d="M2 26c2.5-8 6-12 9.5-12 3 0 5.5 3 7.5 7"/><path class="f-c" d="M11 26c2-6.5 5-10 8.5-10s7 3.5 10.5 10z"/><path d="M2 26h28"/>',
-  /* 3 해안도로 일출 */ '<path class="f-b" d="M9 18a7 7 0 0114 0z"/><path d="M16 5v3M6.5 9l2 2M25.5 9l-2 2M3 18h26"/><path class="s-c" d="M4 23c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0M7 27.500c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
-  /* 4 백록담 */ '<path d="M2.5 27L10 12.500c.8-1.5 2-1.8 3.2-1l2.8 1.8 2.8-1.800c1.2-.8 2.4-.5 3.2 1L29.5 27z"/><ellipse class="f-c" cx="16" cy="17.5" rx="4.5" ry="1.8"/>',
-  /* 5 야간 트레일 */ '<path class="f-b" d="M22.5 3.500a6.5 6.5 0 106 8.5 5 5 0 01-6-8.500z"/><path d="M8 5v4M6 7h4"/><path d="M2.5 28l8.5-12 4 5 3-3.5 8.5 10.500z"/>',
-  /* 6 셀카 */ '<rect x="9" y="3" width="14" height="26" rx="3"/><circle class="f-b" cx="16" cy="13" r="4.3"/><path d="M14.2 13.800c1 1 2.6 1 3.6 0"/><circle class="f-a" cx="16" cy="24" r="1.4"/>',
-  /* 7 7분대 조깅 */ '<circle cx="16" cy="18" r="9.5"/><path d="M13 3.500h6M16 3.500v5M24 9.500l2-2"/><path class="s-a" d="M16 18v-5.5"/><path d="M16 18l3.5 2"/>',
-  /* 8 장거리 */ '<path d="M5 29L13 4M27 29L19 4"/><path class="s-a" d="M16 27.500v-4M16 18.500v-3M16 11v-2"/><path class="f-b" d="M2 12l4-5 3 3.500"/>',
-  /* 9 트랙벙 */ '<rect class="f-a" x="2.5" y="7.5" width="27" height="17" rx="8.5"/><rect class="f-cell" x="9" y="13" width="14" height="6" rx="3"/><path d="M16 7.500V13M16 19v5.5"/>',
-  /* 10 350km */ '<path d="M5 22c0-2 .8-3 2-3.300l3-6.2 3 1c1 3 3 5 6 5.800l6 1.500c2 .5 3 1.7 3 3.200v1H5z"/><path class="s-a" d="M5 24.800h23"/><path d="M1.5 13.500H6M1 17.500h3.5"/><path class="f-b" d="M22 2l-4 6h3.500l-1.5 5 5-7h-3.500z"/>',
-  /* 11 모닝커피 */ '<path d="M5.5 13h17v6a7 7 0 01-7 7h-3a7 7 0 01-7-7z"/><path d="M22.5 15h2a3 3 0 010 6H22M5 29.500h18"/><path class="s-a" d="M11 9.500c-1.2-1.5 1.2-2.5 0-4.500M16.5 9.500c-1.2-1.5 1.2-2.5 0-4.5"/>',
-  /* 12 연속 4일 */ '<path class="f-a" d="M16.5 2.500c.5 5 6.5 7 6.5 13.500a7 7 0 01-14 0c0-2.8 1.3-4.3 2.5-5.8.4 2 1.3 3 2.5 3 0-4 .5-7.2 2.5-10.700z"/><circle class="dot" cx="8.5" cy="28" r="1.6"/><circle class="dot" cx="13.5" cy="28" r="1.6"/><circle class="dot" cx="18.5" cy="28" r="1.6"/><circle class="dot" cx="23.5" cy="28" r="1.6"/>',
-  /* 13 풍경 사진 */ '<rect x="3" y="6" width="26" height="20" rx="2.5"/><circle class="f-b" cx="22.5" cy="12" r="2.6"/><path d="M3.5 23l6.5-7.5 5 5 3-3 10.5 8"/>',
-  /* 14 찍터벌 */ '<path d="M11 9l2-4h6l2 4"/><rect x="3" y="9" width="26" height="17" rx="3"/><circle cx="16" cy="17.5" r="5.2"/><circle class="f-a" cx="16" cy="17.5" r="2.2"/><circle class="dot" cx="24.5" cy="13" r="1"/>',
-  /* 15 새 친구 */ '<circle cx="10.5" cy="12" r="3.5"/><circle cx="22" cy="13" r="3"/><path d="M3.5 27c0-5 3-8 7-8s7 3 7 8M19 20.500c.9-.9 1.9-1.3 3-1.3 3.5 0 6 2.6 6 7.3"/><path class="f-a" d="M16.5 8c-2.2-1.6-3.3-2.7-3.3-4.100a1.8 1.8 0 013.3-1 1.8 1.8 0 013.3 1c0 1.4-1.1 2.5-3.3 4.100z"/>',
-  /* 16 돈평돈 */ '<path d="M3.5 27L16 7l12.5 20"/><path class="s-a" d="M9.5 21.500l3.2-5.200M12.7 16.300l-3.4.6M12.7 16.300l.6 3.400M19.3 16.300l3.2 5.200M22.5 21.500l-3.4-.6M22.5 21.500l.6-3.4"/><path class="f-b" d="M16 7V2.500l4 1.8-4 1.7"/><circle class="dot" cx="3.5" cy="27" r="1.6"/><circle class="dot" cx="28.5" cy="27" r="1.6"/>',
-  /* 17 아이싱 */ '<path class="s-c" d="M16 3v15M9.5 6.800l13 7.500M22.5 6.800l-13 7.500M13.5 4l2.5 2 2.5-2M13.5 17l2.5-2 2.5 2"/><path d="M3.5 24c2.1-2 4.2-2 6.3 0s4.1 2 6.2 0 4.1-2 6.2 0 4.2 2 6.3 0M3.5 28.500c2.1-2 4.2-2 6.3 0s4.1 2 6.2 0 4.1-2 6.2 0 4.2 2 6.3 0"/>',
-  /* 18 5km TT */ '<path d="M7 3.500v25.5"/><path class="f-a" d="M7 4.500h20l-4.5 6 4.5 6H7z"/><text class="t" x="14.8" y="13.7">5K</text>',
-  /* 19 주 5일 */ '<rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 12.500h24M10 3.500v5M22 3.500v5"/><circle class="f-a thin" cx="9.5" cy="17.5" r="1.9"/><circle class="f-a thin" cx="14" cy="17.5" r="1.9"/><circle class="f-a thin" cx="18.5" cy="17.5" r="1.9"/><circle class="f-a thin" cx="23" cy="17.5" r="1.9"/><circle class="f-a thin" cx="9.5" cy="23" r="1.9"/><circle class="thin" cx="14" cy="23" r="1.9"/><circle class="thin" cx="18.5" cy="23" r="1.9"/>',
-  /* 20 PB */ '<path d="M10.5 3l5.5 9.500L21.5 3"/><circle class="f-b" cx="16" cy="20.5" r="8.5"/><text class="t ink" x="16" y="23.5">PB</text>',
-  /* 21 06:00 전 */ '<circle cx="16" cy="17" r="10.5"/><path d="M7 5.500L3.5 9M25 5.500L28.5 9"/><path d="M16 17V10"/><path class="s-a" d="M16 17v5.5"/>',
-  /* 22 한라산 일출 */ '<path class="f-b" d="M9 16a7 7 0 0114 0z"/><path d="M16 3v3M6 7l2.2 2.200M26 7l-2.2 2.2"/><path class="f-cell" d="M2 28.500l10-13 4 4 4-4 10 13z"/>',
-  /* 23 소정방 폭포 */ '<path d="M3.5 4.500h9V11M28.5 4.500h-9V11"/><path class="s-c" d="M12.5 4.500V21M16 4.500v19M19.5 4.500V21"/><path d="M4.5 27c2.6-2.6 5.2-2.6 7.7 0s5.1 2.6 7.6 0 5.1-2.6 7.7 0"/>',
-  /* 24 200km */ '<path d="M5 22c0-2 .8-3 2-3.300l3-6.2 3 1c1 3 3 5 6 5.800l6 1.500c2 .5 3 1.7 3 3.200v1H5z"/><path class="s-a" d="M5 24.800h23"/><path d="M1.5 13.500H6M1 17.500h3.5"/>',
+  /* 0 단체사진: users */ '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+  /* 1 누적 상승: trending-up */ '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
+  /* 2 오름 2개: mountain */ '<path d="m8 3 4 8 5-5 5 15H2z"/>',
+  /* 3 해안도로 일출: haze */ '<path d="m5.2 6.2 1.4 1.4"/><path d="M2 13h2"/><path d="M20 13h2"/><path d="m17.4 7.6 1.4-1.4"/><path d="M22 17H2"/><path d="M22 21H2"/><path d="M16 13a4 4 0 0 0-8 0"/><path d="M12 5V2.5"/>',
+  /* 4 백록담: mountain-snow */ '<path d="m8 3 4 8 5-5 5 15H2z"/><path d="M4.14 15.08q3.93-2.355 7.86.42c2.74 1.94 5.49 2 8.23.19"/>',
+  /* 5 야간 트레일: moon-star */ '<path d="M18 5h4"/><path d="M20 3v4"/><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+  /* 6 셀카: scan-face */ '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
+  /* 7 7분대 조깅: timer */ '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+  /* 8 장거리: route */ '<path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/>',
+  /* 9 트랙벙: ellipse */ '<ellipse cx="12" cy="12" rx="10" ry="6"/><ellipse cx="12" cy="12" rx="4.5" ry="2"/>',
+  /* 10 350km: sport-shoe */ '<path d="m15 10.42 4.8-5.07"/><path d="M19 18h3"/><path d="M9.5 22 21.414 9.415A2 2 0 0 0 21.2 6.4l-5.61-4.208A1 1 0 0 0 14 3v2a2 2 0 0 1-1.394 1.906L8.677 8.053A1 1 0 0 0 8 9c-.155 6.393-2.082 9-4 9a2 2 0 0 0 0 4h14"/>',
+  /* 11 모닝커피: coffee */ '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  /* 12 연속 4일: flame */ '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+  /* 13 풍경 사진: image */ '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  /* 14 찍터벌: camera */ '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
+  /* 15 새 친구: handshake */ '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
+  /* 16 돈평돈: tent */ '<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
+  /* 17 아이싱: snowflake */ '<path d="m10 20-1.25-2.5L6 18"/><path d="M10 4 8.75 6.5 6 6"/><path d="m14 20 1.25-2.5L18 18"/><path d="m14 4 1.25 2.5L18 6"/><path d="m17 21-3-6h-4"/><path d="m17 3-3 6 1.5 3"/><path d="M2 12h6.5L10 9"/><path d="m20 10-1.5 2 1.5 2"/><path d="M22 12h-6.5L14 15"/><path d="m4 10 1.5 2L4 14"/><path d="m7 21 3-6-1.5-3"/><path d="m7 3 3 6h4"/>',
+  /* 18 5km TT: flag */ '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
+  /* 19 주 5일: calendar-check */ '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/>',
+  /* 20 PB: trophy */ '<path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/>',
+  /* 21 06:00 전: alarm-clock */ '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>',
+  /* 22 한라산 일출: sunrise */ '<path d="M12 3v6"/><path d="M16 17a4 4 0 00-8 0"/><path d="m19.07 9.93-1.41 1.41"/><path d="M2 17h2"/><path d="M20 17h2"/><path d="M22 21H2"/><path d="m4.93 9.93 1.41 1.41"/><path d="m9 6 3-3 3 3"/>',
+  /* 23 소정방 폭포: shower-head */ '<path d="m4 4 2.5 2.5"/><path d="M13.5 6.5a4.95 4.95 0 0 0-7 7"/><path d="M15 5 5 15"/><path d="M14 17v.01"/><path d="M10 16v.01"/><path d="M13 13v.01"/><path d="M16 10v.01"/><path d="M11 20v.01"/><path d="M17 14v.01"/><path d="M20 11v.01"/>',
+  /* 24 200km: footprints */ '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/>',
 ];
-const icon = i => `<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${ICONS[i]}</svg>`;
+const icon = i => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]}</svg>`;
 
 const LINES = (() => {
   const L = [];
@@ -436,7 +437,8 @@ async function busy(btn, fn) {
 const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home&section=hype";
 // 오름오름 앱 아이콘(외계인 얼굴 귤)을 줄여 그린 것
 const TAB_OREUM = '<svg class="oreum-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="o-leaf" d="M12.6 5.2c1.4-2.2 3.9-3 6.2-2.7-.9 2.1-3.1 3.3-6.2 2.7z"/><circle class="o-body" cx="12" cy="13.5" r="8.2"/><ellipse class="o-eye" cx="8.6" cy="12.9" rx="2.3" ry="1.45" transform="rotate(24 8.6 12.9)"/><ellipse class="o-eye" cx="15.4" cy="12.9" rx="2.3" ry="1.45" transform="rotate(-24 15.4 12.9)"/><circle class="o-hi" cx="8" cy="12.4" r=".55"/><circle class="o-hi" cx="14.8" cy="12.4" r=".55"/><circle class="o-eye" cx="11.4" cy="15.4" r=".3"/><circle class="o-eye" cx="12.6" cy="15.4" r=".3"/><ellipse class="o-eye" cx="12" cy="17.4" rx=".6" ry=".8"/></svg>';
-const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg>';
+// 그 밖의 선 아이콘도 Lucide (external-link, key-round, eye, camera, map-pin, share), ISC 라이선스
+const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 // 탭 아이콘: Lucide (house, grid-3x3, camera, heart), ISC 라이선스
 const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>';
@@ -468,7 +470,7 @@ onScroll();
 document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.classList.contains("ph")) t.classList.add("in"); }, true);
 
 function renderNav() {
-  const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="M11.200 11.200L20 20M16 16l2.500-2.500M18.500 18.500l2-2"/></svg>'.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
+  const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
   const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
@@ -498,7 +500,7 @@ function renderNav() {
 }
 
 /* ---------- 비밀번호 입력칸 (눈 아이콘으로 보기/가리기) ---------- */
-const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>';
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m2 2 20 20"/></svg>';
 const pwField = (name, placeholder, auto, min = 4) => `<span class="pw"><input name="${name}" type="password" minlength="${min}" maxlength="72" autocomplete="${auto}" placeholder="${placeholder}"><button type="button" class="eye" aria-label="비밀번호 보기" aria-pressed="false">${EYE}</button></span>`;
 function bindPw(root) {
   root.querySelectorAll(".pw .eye").forEach(b => (b.onclick = () => {
@@ -705,7 +707,7 @@ function viewHome() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      ${calDay(`${esc(state.me.nickname)} 님, 환영합니다`)}
+      ${calDay(`<span class="keep">${esc(state.me.nickname)} 님,</span> 환영합니다`)}
       ${doorsHtml()}`;
     return;
   }
@@ -870,11 +872,8 @@ function santaBurst() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => santa.classList.remove("popped", "stripped"), 8000);
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".santa")) santaBurst(); });
-// 시상대 사람을 누르면 춤춘다 (사람 말고 이름·단상을 누르면 참가자 페이지로)
-function podDance(fig) {
-  fig.classList.remove("dance"); void fig.getBoundingClientRect(); fig.classList.add("dance");
-  fig.addEventListener("animationend", () => fig.classList.remove("dance"), { once: true });
-}
+// 시상대 사람을 누르면 춤춘다 (사람 말고 단상을 누르면 참가자 페이지로)
+document.addEventListener("mousedown", e => { if (e.target.closest && e.target.closest(".pod-fig")) e.preventDefault(); }); // 눌러도 초점 테두리가 생기지 않게
 document.addEventListener("click", e => {
   const fig = e.target.closest && e.target.closest(".pod-fig");
   if (!fig) return;
@@ -907,17 +906,85 @@ function rosterHtml(rows) {
 }
 
 // 시상대: 2등-1등-3등. 비상구 픽토그램 같은 달리는 사람.
-// 아이콘: Material Symbols "directions_run" (Google, Apache-2.0)
-const PODIUM_FIG = c => `<svg class="pod-fig" viewBox="160 -920 640 900" role="button" tabindex="0" aria-label="춤추기"><path fill="${c}" d="M535-70v-209l-108-99-36 159q-3 12-13 18.5t-22 4.5l-208-43q-11-2-18-12t-5-22q2-12 12.5-18t21.5-4l171 34 73-369-100 47v104q0 13-8.5 21.5T273-449q-13 0-21.5-8.5T243-479v-125q0-9 5-16.5t13-11.5l146-61q32-14 45.5-17.5T480-714q20 0 35.5 8.5T542-680l42 67q23 37 60 65.5t86 36.5q13 2 21.5 10.5T760-479q0 12-8.5 21t-20.5 7q-57-6-102.5-36.5T543-573l-39 158 81 75q5 5 7.5 10.5T595-318v248q0 13-8.5 21.5T565-40q-13 0-21.5-8.5T535-70Zm-46.5-705.5Q467-797 467-827t21.5-51.5Q510-900 540-900t51.5 21.5Q613-857 613-827t-21.5 51.5Q570-754 540-754t-51.5-21.5Z"/></svg>`;
+// 관절(어깨·팔꿈치·엉덩이·무릎·목)을 따로 그린 직접 만든 그림이라, 누르면 팔다리가 따로 움직이며 춤춘다.
+// 자세 = [몸 기울기, 앞다리, 앞무릎, 뒷다리, 뒷무릎, 앞팔, 앞팔꿈치, 뒷팔, 뒷팔꿈치, 고개, 뜀 높이, 옆걸음] (각도는 도, 앞쪽이 +)
+const FIG = { thigh: 20, shin: 20, cap: 4.5 };
+const POSE_RUN = [12, 45, -45, -22, -62, 50, 62, -72, 72, 0, 0, 0];
+const POSE_V = [0, 17, 0, -17, 0, 150, 14, -150, -14, 0, 0, 0];
+const POSE_SWAY_R = [10, 40, -36, -40, 36, 96, 70, -158, -8, 10, 0, 4];
+const POSE_SWAY_L = [-10, 40, -36, -40, 36, 158, 8, -96, -70, -10, 0, -4];
+const POSE_POINT_R = [-7, 9, 0, -30, 52, 138, 0, -42, -86, 12, 0, 2];
+const POSE_POINT_L = [7, 30, -52, -9, 0, 42, 86, -138, 0, -12, 0, -2];
+const hop = (p, h) => { const q = p.slice(); q[10] = h; return q; };
+// [시점(0~1), 자세]
+const DANCE = [
+  [0, POSE_RUN], [.07, hop(POSE_V, 9)], [.15, POSE_SWAY_R], [.22, hop(POSE_V, 5)], [.30, POSE_SWAY_L], [.37, hop(POSE_V, 5)], [.45, POSE_SWAY_R],
+  [.53, hop(POSE_POINT_R, 4)], [.59, POSE_POINT_R], [.66, hop(POSE_POINT_L, 4)], [.72, POSE_POINT_L], [.79, hop(POSE_POINT_R, 4)], [.84, POSE_POINT_R],
+  [.92, hop(POSE_V, 12)], [1, POSE_RUN],
+];
+const DANCE_MS = 2600, DANCE_SPIN = [.84, .98]; // 마지막에 뛰어오르며 한 바퀴
+const rad = d => d * Math.PI / 180;
+// 발끝이 닿는 높이(엉덩이 기준). 두 다리 중 낮은 쪽.
+const footY = p => Math.max(...[[p[1], p[2]], [p[3], p[4]]].map(([t, k]) => FIG.thigh * Math.cos(rad(t)) + FIG.shin * Math.cos(rad(t + k))));
+const FIG_GROUND = footY(POSE_RUN) + FIG.cap;
+const r1 = n => Math.round(n * 10) / 10;
+// 자세를 관절별 transform 값으로
+function figJoints(p, spin = 1) {
+  return {
+    root: `translate(${r1(p[11])} ${r1(FIG_GROUND - FIG.cap - footY(p) - p[10])}) scale(${r1(spin * 100) / 100} 1)`,
+    lean: `rotate(${r1(p[0])})`,
+    tA: `rotate(${r1(-p[1])})`, kA: `translate(0 ${FIG.thigh}) rotate(${r1(-p[2])})`,
+    tB: `rotate(${r1(-p[3])})`, kB: `translate(0 ${FIG.thigh}) rotate(${r1(-p[4])})`,
+    aA: `translate(0 -27) rotate(${r1(-p[5])})`, eA: `translate(0 15) rotate(${r1(-p[6])})`,
+    aB: `translate(0 -27) rotate(${r1(-p[7])})`, eB: `translate(0 15) rotate(${r1(-p[8])})`,
+    head: `rotate(${r1(p[9])} 0 -30)`,
+  };
+}
+const PODIUM_FIG = (() => {
+  const j = figJoints(POSE_RUN), g = (k, inner) => `<g data-j="${k}" transform="${j[k]}">${inner}</g>`;
+  const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
+  const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
+  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", leg("B") + leg("A") + g("lean", `<path class="pf-torso" d="M0 -1v-26"/>` + g("head", `<circle cx="0" cy="-42.5" r="8"/>`) + arm("B") + arm("A")))}</svg>`;
+  return `<span class="pod-fig" role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
+})();
+function figApply(fig, p, spin) {
+  const j = figJoints(p, spin);
+  fig.querySelectorAll("[data-j]").forEach(el => el.setAttribute("transform", j[el.dataset.j]));
+}
+const figRaf = new WeakMap();
+function podDance(fig) {
+  cancelAnimationFrame(figRaf.get(fig));
+  fig.classList.add("dance");
+  const done = () => { figApply(fig, POSE_RUN, 1); fig.classList.remove("dance"); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // 움직임을 줄인 기기: 만세 자세로 잠깐 섰다가 돌아온다
+    figApply(fig, POSE_V, 1); clearTimeout(fig._t); fig._t = setTimeout(done, 1200);
+    return;
+  }
+  const t0 = performance.now(), ease = u => (1 - Math.cos(Math.PI * u)) / 2;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / DANCE_MS);
+    if (!fig.isConnected) return;
+    if (t >= 1) return done();
+    let i = 1; while (DANCE[i][0] < t) i++;
+    const [ta, a] = DANCE[i - 1], [tb, b] = DANCE[i], u = ease((t - ta) / (tb - ta));
+    const s = (t - DANCE_SPIN[0]) / (DANCE_SPIN[1] - DANCE_SPIN[0]);
+    figApply(fig, a.map((v, n) => v + (b[n] - v) * u), s > 0 && s < 1 ? Math.cos(2 * Math.PI * ease(s)) : 1);
+    figRaf.set(fig, requestAnimationFrame(step));
+  };
+  figRaf.set(fig, requestAnimationFrame(step));
+}
 function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   if (!top.length) return "";
-  const slot = (r, place) => r ? `<a class="pod pod-${place}" href="#/u/${esc(r.p.id)}">
-      ${PODIUM_FIG(place === 1 ? "#fdb12a" : place === 2 ? "#ffc98a" : "#4fb3b0")}
-      <span class="pod-name">${esc(r.p.nickname)}</span>
-      <span class="pod-score">${r.lines.length ? `${r.lines.length}빙고` : `${r.done.size}칸`}</span>
-      <span class="pod-step"><b>${r.rank}</b></span>
-    </a>` : `<span class="pod pod-${place} pod-empty"><span class="pod-step"></span></span>`;
+  const slot = (r, place) => r ? `<div class="pod pod-${place}">
+      ${PODIUM_FIG}
+      <a class="pod-step" href="#/u/${esc(r.p.id)}">
+        <b class="pod-rank">${r.rank}</b>
+        <span class="pod-name">${esc(r.p.nickname)}</span>
+        <span class="pod-score">${r.lines.length ? `<b>${r.lines.length}</b>빙고` : `<b>${r.done.size}</b>칸`}</span>
+      </a>
+    </div>` : `<div class="pod pod-${place} pod-empty"><span class="pod-step"></span></div>`;
   return `<div class="podium" aria-label="1~3등">${slot(top[1], 2)}${slot(top[0], 1)}${slot(top[2], 3)}</div>`;
 }
 
@@ -1185,7 +1252,7 @@ function nowMs() {
 }
 const shotPhase = () => { const t = nowMs(); return t <= SHOT.submitEnd ? "submit" : t < SHOT.voteStart ? "wait" : t <= SHOT.voteEnd ? "vote" : "done"; };
 const SHOT_PHASE_LINE = { submit: "출품 접수 중, 12월 24일까지", wait: "접수 마감, 투표는 12월 26일부터", vote: "투표 중, 12월 30일까지", done: "투표 종료" };
-const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10.500H4z"/><circle cx="12" cy="13.500" r="3.200"/></svg>'.replace(/\.500/g, ".5").replace(/\.200/g, ".2");
+const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>';
 const SHOT_HOWTO = `
   <ol class="howto">
     <li><b>출품하기</b><span>12월 24일 (목)까지. 단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제. 사진만, 또는 제목과 함께.</span></li>
@@ -1311,14 +1378,14 @@ const won = n => (n === 0 ? "나눔" : n.toLocaleString("ko-KR") + "원");
 const nickOf = id => (state.players.find(p => p.id === id) || {}).nickname || "?";
 const queueOf = id => state.queue.filter(q => q.item_id === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
 const BEAT = '<svg class="beat" viewBox="1 0 42 45" aria-hidden="true"><path class="beat-leg" d="M26 26l7.500 6.500 1 9h5.500M21 26l-4.500 8-9 .500-1.500 5"/><g transform="rotate(8 24 18)"><path class="beat-heart" d="M24 29C13 21 8.500 16 8.500 11A7.800 7.800 0 0124 8.200a7.800 7.800 0 0115.500 2.800C39.500 16 35 21 24 29z"/></g></svg>'.replace(/\.500/g, ".5").replace(/\.800/g, ".8").replace(/\.200/g, ".2");
-const PIN = '<svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.500S3.500 10 3.500 6.500a4.500 4.500 0 019 0C12.500 10 8 14.500 8 14.500z"/><circle cx="8" cy="6.500" r="1.500"/></svg>'.replace(/\.500/g, ".5");
+const PIN = '<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
 // 달리는 사람 픽토그램 (줄 앞쪽인 왼쪽을 보고 달림)
 const RUNNER = '<svg class="runner" viewBox="0 0 32 36" aria-hidden="true"><g transform="translate(32 0) scale(-1 1)"><circle cx="20.500" cy="5.500" r="3.800"/><path d="M18 11.500L14 21M18 12l5.500 3 3-3.500M17 12.500l-5.500.500-2.500 4M14 21l6.500 3-1 8M14 21l-4.500 5.500H3.500"/></g></svg>'.replace(/\.500/g, ".5").replace(/\.800/g, ".8");
 // 한 손을 든 사람 픽토그램 (경매)
 const RAISER = '<svg class="runner" viewBox="0 0 32 36" aria-hidden="true"><circle cx="15" cy="6.500" r="3.800"/><path d="M15 13v10.500M15 14l5.500-2.500V3M15 14l-4.500 2.500V23M13 23.500V34M17 23.500V34"/></svg>'.replace(/\.500/g, ".5").replace(/\.800/g, ".8");
 const MAX_PRICE = 1000000000; // 서버와 같은 상한
 const TALK = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.800 4 3 7.200 3 11c0 2.400 1.500 4.500 3.900 5.700L6 20.500l4.300-2.700c.600.100 1.100.100 1.700.100 5.200 0 9-3.100 9-6.900S17.200 4 12 4z"/></svg>'.replace(/\.([0-9])00/g, ".$1");
-const SHARE = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12v7.500h14V12"/></svg>'.replace(/\.500/g, ".5");
+const SHARE = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>';
 const needLogin = () => { toast("가입이 먼저 필요합니다. 닉네임 하나로 빙고, 서트샷, 두근을 모두 씁니다", true); location.hash = "#/"; };
 
 function tokensHtml(q, max, auction) {
