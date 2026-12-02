@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="base.css">
+<style>
+body{background:var(--deep);color:var(--cream);min-height:100vh;overflow-x:hidden}
+.topo{position:fixed;inset:0;z-index:0;opacity:.9}
+.topo path{fill:none;stroke:var(--forest);stroke-width:1.4}.topo path.hi{stroke:var(--lake);stroke-width:1.2;opacity:.55}
+main{position:relative;z-index:1;padding:20px}
+.top{display:flex;align-items:center;justify-content:space-between}.top img{width:44px}.top nav{display:flex;gap:16px;font-weight:600}
+.peak{margin:22vh 0 0}
+.elev{font-weight:700;color:var(--sun);font-size:14px;display:flex;align-items:center;gap:8px}.elev::before{content:"";width:10px;height:10px;background:var(--track);transform:rotate(45deg)}
+h1{font:400 clamp(64px,19vw,170px)/.9 var(--d);margin:10px 0 0;letter-spacing:-.02em}
+h1 span{display:block;color:var(--peach)}
+.lede{max-width:22em;margin:18px 0 0;font-size:17px;color:var(--cream);opacity:.9}
+.routes{margin:56px 0 0;display:grid;gap:0;border-top:1.5px solid var(--forest)}
+.rt{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:22px 0;border-bottom:1.5px solid var(--forest)}
+.rt .m{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:400 18px var(--d);color:var(--deep)}
+.rt h2{font:400 34px/1 var(--d);margin:0}.rt p{margin:6px 0 0;color:var(--peach);font-size:14px}
+.rt .k{font-weight:700;color:var(--sun);text-align:right;font-size:14px}
+@media(min-width:900px){main{max-width:1180px;margin:0 auto;padding:28px 0;display:grid;grid-template-columns:1.4fr 1fr;column-gap:60px}.top{grid-column:1/-1}.peak{margin-top:16vh}.routes{align-self:end}}
+</style>
+<svg class="topo" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice" id="t"></svg>
+<main><div class="top"><img src="../assets/mark.png" alt=""><nav><span>빙고</span><span>두근</span></nav></div>
+<section class="peak"><div class="elev">서귀포 · 12월 1일 ~ 30일</div><h1>12월의<span>서트방</span></h1><p class="lede">한 달 동안 25개 미션을 달리고, 찍고, 줄을 그어요. 다 쓴 러닝화는 두근에서 다음 러너에게.</p></section>
+<section class="routes">
+<div class="rt"><i class="m" style="background:var(--track)">1</i><div><h2>미션 빙고</h2><p>12월 1일 ~ 30일</p></div><div class="k">25칸</div></div>
+<div class="rt"><i class="m" style="background:var(--lake)">2</i><div><h2>두근</h2><p>땀 흘리는 사람들의 중고 장터</p></div><div class="k">장터</div></div>
+</section></main>
+<script>
+const t=document.getElementById('t');let h='';
+for(let k=0;k<22;k++){const r=30+k*17;let d='';for(let a=0;a<=64;a++){const th=a/64*Math.PI*2;const w=1+.18*Math.sin(3*th+k*.4)+.1*Math.cos(5*th-k*.3)+.05*Math.sin(9*th);const x=250+Math.cos(th)*r*w*1.15,y=300+Math.sin(th)*r*w*.9;d+=(a?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}h+=`<path class="${k%5==4?'hi':''}" d="${d}Z"/>`}
+t.innerHTML=h;
+</script>

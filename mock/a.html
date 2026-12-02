@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="base.css">
+<style>
+body{background:var(--forest);color:var(--ink)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;color:var(--cream)}
+.top b{font:400 22px var(--d);letter-spacing:.02em}.top nav{display:flex;gap:18px;font-weight:600;font-size:15px}
+.bib{position:relative;margin:8px 16px 0;background:var(--cream);border-radius:10px;padding:0 0 26px;overflow:hidden;box-shadow:0 20px 0 -8px var(--deep)}
+.bib .band{height:14px;background:linear-gradient(var(--track) 0 33%,var(--sun) 0 66%,var(--lake) 0)}
+.pin{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--forest);box-shadow:inset 0 0 0 3px var(--deep)}
+.bib-h{display:flex;justify-content:space-between;padding:22px 44px 0;font-weight:700;font-size:13px;color:var(--forest)}
+.num{font:400 clamp(170px,52vw,340px)/.82 var(--d);color:var(--track);text-align:center;margin:10px 0 0;letter-spacing:-.04em}
+.bib h1{font:400 30px/1.1 var(--d);text-align:center;margin:12px 0 4px;color:var(--ink)}
+.bib p{text-align:center;margin:0;font-weight:600;color:var(--forest)}
+.tickets{display:grid;gap:14px;margin:30px 16px}
+.t{position:relative;display:grid;grid-template-columns:1fr 92px;background:var(--cream);border-radius:10px;min-height:118px}
+.t::after{content:"";position:absolute;top:10px;bottom:10px;right:92px;border-left:2px dashed var(--peach)}
+.t .l{padding:18px 20px}.t h2{font:400 30px/1 var(--d);margin:0 0 8px}.t p{margin:0;font-size:14px;font-weight:600;color:var(--forest)}
+.t .r{display:grid;place-items:center;font:400 40px var(--d);color:var(--track)}
+.t.dg .r{color:var(--forest)}
+.t::before{content:"";position:absolute;right:83px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--forest);box-shadow:0 calc(100% + 100px) 0 var(--forest)}
+.foot{color:var(--peach);text-align:center;font-size:13px;padding:10px 0 40px}
+@media(min-width:900px){.wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;max-width:1180px;margin:0 auto;align-items:start}.bib{margin:8px 0}.tickets{margin:8px 0}.top{max-width:1180px;margin:0 auto;padding:22px 0}}
+</style>
+<div class="top"><b>SEOTBANG</b><nav><span>빙고</span><span>두근</span></nav></div>
+<div class="wrap">
+<section class="bib"><div class="band"></div><i class="pin" style="left:16px;top:26px"></i><i class="pin" style="right:16px;top:26px"></i><i class="pin" style="left:16px;bottom:20px"></i><i class="pin" style="right:16px;bottom:20px"></i>
+<div class="bib-h"><span>서트방 · 12월</span><span>DEC 01 — 30</span></div>
+<div class="num">12</div><h1>12월의 서트방</h1><p>달리고, 찍고, 줄을 그어요.</p></section>
+<section class="tickets">
+<a class="t"><div class="l"><h2>미션 빙고</h2><p>25칸 미션, 인증샷으로 채우기</p></div><div class="r">25</div></a>
+<a class="t dg"><div class="l"><h2>두근</h2><p>땀 흘리는 사람들의 중고 장터</p></div><div class="r">♥</div></a>
+</section></div>
+<div class="foot">Built by @spacehwi</div>

@@ -1,0 +1,5 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap");
+:root{--forest:#14573f;--deep:#0d3f2d;--track:#e64100;--peach:#ffc98a;--sun:#fdb12a;--lake:#4fb3b0;--cream:#fff3dc;--ink:#0f3526;--d:"Black Han Sans",sans-serif;--b:Pretendard,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}body{font:400 16px/1.6 var(--b);word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}

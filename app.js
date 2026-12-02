@@ -437,10 +437,11 @@ const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home
 // 오름오름 앱 아이콘(외계인 얼굴 귤)을 줄여 그린 것
 const TAB_OREUM = '<svg class="oreum-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="o-leaf" d="M12.6 5.2c1.4-2.2 3.9-3 6.2-2.7-.9 2.1-3.1 3.3-6.2 2.7z"/><circle class="o-body" cx="12" cy="13.5" r="8.2"/><ellipse class="o-eye" cx="8.6" cy="12.9" rx="2.3" ry="1.45" transform="rotate(24 8.6 12.9)"/><ellipse class="o-eye" cx="15.4" cy="12.9" rx="2.3" ry="1.45" transform="rotate(-24 15.4 12.9)"/><circle class="o-hi" cx="8" cy="12.4" r=".55"/><circle class="o-hi" cx="14.8" cy="12.4" r=".55"/><circle class="o-eye" cx="11.4" cy="15.4" r=".3"/><circle class="o-eye" cx="12.6" cy="15.4" r=".3"/><ellipse class="o-eye" cx="12" cy="17.4" rx=".6" ry=".8"/></svg>';
 const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg>';
-const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>';
-const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>';
-const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3L8.5 6h7L17 8.5h3V19H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg>';
-const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5.500 15.300 3.500 12 3.500 9a4.500 4.500 0 018.500-2 4.500 4.500 0 018.500 2c0 3-2 6.300-8.500 11z"/></svg>'.replace(/\.500/g, ".5").replace(/\.300/g, ".3");
+// 탭 아이콘: Lucide (house, grid-3x3, camera, heart), ISC 라이선스
+const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>';
+const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>';
+const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>';
 function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
   if (!h) return "home";
@@ -683,8 +684,10 @@ const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
 // 첫 화면 = 대회 번호표. 12월 행사라 번호는 12.
 function calDay(title, lede) {
   const k = kstToday();
+  const no = state.me ? state.players.findIndex(p => p.id === state.me.id) + 1 : 0;
   return `<section class="hero bib">
     ${PINS}
+    ${no ? `<p class="bib-who"><span>${esc(state.me.nickname)}</span><span>No. ${String(no).padStart(3, "0")}</span></p>` : ""}
     <p class="bib-num" aria-hidden="true">12</p>
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}
@@ -867,6 +870,19 @@ function santaBurst() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => santa.classList.remove("popped", "stripped"), 8000);
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".santa")) santaBurst(); });
+// 시상대 사람을 누르면 춤춘다 (사람 말고 이름·단상을 누르면 참가자 페이지로)
+function podDance(fig) {
+  fig.classList.remove("dance"); void fig.getBoundingClientRect(); fig.classList.add("dance");
+  fig.addEventListener("animationend", () => fig.classList.remove("dance"), { once: true });
+}
+document.addEventListener("click", e => {
+  const fig = e.target.closest && e.target.closest(".pod-fig");
+  if (!fig) return;
+  e.preventDefault(); podDance(fig);
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("pod-fig")) { e.preventDefault(); podDance(e.target); }
+});
 document.querySelector(".santa-lane")?.addEventListener("animationiteration", e => { if (e.target.classList.contains("santa-lane")) $(".santa")?.classList.remove("popped", "stripped"); });
 
 /* ---------- 화면: 참가자 ---------- */
@@ -890,8 +906,9 @@ function rosterHtml(rows) {
     </a></li>`).join("")}</ol>`;
 }
 
-// 시상대: 2등-1등-3등. 사람은 성별이 드러나지 않는 둥근 러너 캐릭터.
-const PODIUM_FIG = c => `<svg class="pod-fig" viewBox="0 0 40 52" aria-hidden="true"><circle cx="20" cy="11" r="8" fill="${c}"/><path d="M7 50c0-13 5.500-21 13-21s13 8 13 21z" fill="${c}"/><path d="M7.500 38l-4-9M32.500 38l4-9" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="10.500" r="1.200" fill="#0f3526"/><circle cx="23" cy="10.500" r="1.200" fill="#0f3526"/><path d="M17 14.500q3 2.200 6 0" stroke="#0f3526" stroke-width="1.300" fill="none" stroke-linecap="round"/></svg>`.replace(/\.(\d)00/g, ".$1");
+// 시상대: 2등-1등-3등. 비상구 픽토그램 같은 달리는 사람.
+// 아이콘: Material Symbols "directions_run" (Google, Apache-2.0)
+const PODIUM_FIG = c => `<svg class="pod-fig" viewBox="160 -920 640 900" role="button" tabindex="0" aria-label="춤추기"><path fill="${c}" d="M535-70v-209l-108-99-36 159q-3 12-13 18.5t-22 4.5l-208-43q-11-2-18-12t-5-22q2-12 12.5-18t21.5-4l171 34 73-369-100 47v104q0 13-8.5 21.5T273-449q-13 0-21.5-8.5T243-479v-125q0-9 5-16.5t13-11.5l146-61q32-14 45.5-17.5T480-714q20 0 35.5 8.5T542-680l42 67q23 37 60 65.5t86 36.5q13 2 21.5 10.5T760-479q0 12-8.5 21t-20.5 7q-57-6-102.5-36.5T543-573l-39 158 81 75q5 5 7.5 10.5T595-318v248q0 13-8.5 21.5T565-40q-13 0-21.5-8.5T535-70Zm-46.5-705.5Q467-797 467-827t21.5-51.5Q510-900 540-900t51.5 21.5Q613-857 613-827t-21.5 51.5Q570-754 540-754t-51.5-21.5Z"/></svg>`;
 function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   if (!top.length) return "";

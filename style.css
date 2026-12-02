@@ -600,7 +600,7 @@ textarea { resize: vertical; }
   .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; color: var(--cream); opacity: .66; text-decoration: none; font-size: .625rem; font-weight: 600; -webkit-tap-highlight-color: transparent; transition: opacity .2s, color .2s; }
   .tabbar a:active svg { transform: scale(.88); }
   .tabbar a.on { opacity: 1; color: var(--sun); }
-  .tabbar svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+  .tabbar svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
   .tabbar a.on svg { stroke-width: 2.2; }
   .tabbar a.pop svg { animation: tab-pop .45s cubic-bezier(.34,1.56,.64,1); }
   body { padding-bottom: calc(var(--tabh) + 4.5rem); }
@@ -680,8 +680,9 @@ main { padding-top: .75rem; }
 .num small.dim { opacity: .7; }
 .podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: .5rem; margin: .25rem 0 1rem; }
 .pod { display: flex; flex-direction: column; align-items: center; gap: .125rem; text-decoration: none; color: var(--cream); min-width: 0; }
-.pod-fig { width: 2.75rem; height: auto; }
-.pod-1 .pod-fig { width: 3.5rem; animation: pod-hop 2.4s ease-in-out infinite; }
+.pod-fig { width: 2.5rem; height: auto; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
+.pod-fig:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 4px; }
+.pod-1 .pod-fig { width: 3.25rem; animation: pod-hop 2.4s ease-in-out infinite; }
 @keyframes pod-hop { 0%, 80%, 100% { transform: translateY(0); } 88% { transform: translateY(-6px); } }
 .pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .875rem; }
 .pod-score { font-size: .75rem; color: var(--peach); }
@@ -690,7 +691,25 @@ main { padding-top: .75rem; }
 .pod-2 .pod-step { height: 3rem; }
 .pod-3 .pod-step { height: 2.25rem; }
 .pod-empty .pod-step { height: 2rem; background: rgba(255,243,220,.12); }
-@media (prefers-reduced-motion: reduce) { .pod-1 .pod-fig { animation: none; } }
+.pod .pod-fig.dance { animation: pod-dance 1.6s ease-in-out; }
+@keyframes pod-dance {
+  0% { transform: none; }
+  12% { transform: translateY(-8px) rotate(-14deg); }
+  25% { transform: scaleX(-1) rotate(10deg); }
+  37% { transform: scaleX(-1) translateY(-10px) rotate(-12deg); }
+  50% { transform: rotate(12deg) scaleY(.9); }
+  62% { transform: translateY(-12px) rotate(-8deg); }
+  75% { transform: scaleX(-1) rotate(14deg); }
+  87% { transform: scaleX(-1) translateY(-6px) rotate(360deg); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pod-1 .pod-fig, .pod .pod-fig.dance { animation: none; } }
+/* 17. 배번: 로그인하면 이름과 가입 순번 */
+.bib-who { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .25rem; font-weight: 700; font-size: .875rem; letter-spacing: .02em; color: var(--track-deep); }
+.bib-who span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bib-who span:last-child { font-variant-numeric: tabular-nums; flex: none; }
+/* 17. 랭킹 순위를 작은 번호표로 */
+.roster .rank { display: grid; place-items: center; min-width: 1.75rem; height: 1.5rem; padding: .125rem .25rem 0; background: var(--cream); color: var(--track-deep); border-top: 4px solid var(--sun); border-radius: var(--r-s); font-size: .9375rem; }
 
 /* 5·6. 눌림 */
 .btn, .door, .item, button.cell, .chips button, .roster a { transition: transform .08s ease-out; }

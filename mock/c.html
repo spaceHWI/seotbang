@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="base.css">
+<style>
+body{background:var(--track);color:var(--cream);overflow-x:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 20px}.top b{font:400 22px var(--d)}.top nav{display:flex;gap:16px;font-weight:600}
+.lanes{position:relative;height:clamp(360px,62vh,560px);overflow:hidden;border-top:3px solid var(--cream);border-bottom:3px solid var(--cream)}
+.lanes::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(var(--track) 0 calc(33.333% - 2px),rgba(255,243,220,.6) 0 33.333%)}
+.row{position:absolute;left:0;white-space:nowrap;font:400 clamp(64px,13vh,118px)/1 var(--d);color:var(--cream);animation:run 14s linear infinite}
+.row:nth-child(2){animation-duration:19s;color:var(--deep)}.row:nth-child(3){animation-duration:11s}
+@keyframes run{to{transform:translateX(-50%)}}
+.lane-no{position:absolute;bottom:8px;font:400 22px var(--d);color:var(--sun)}
+.hero{padding:26px 20px 0}.hero p{margin:0;font-weight:700;color:var(--deep)}.hero h1{font:400 44px/1.05 var(--d);margin:6px 0 0}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:28px 0 0;border-top:3px solid var(--cream)}
+.go a{padding:22px 20px 30px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between}
+.go a+a{border-left:3px solid var(--cream)}.go a:first-child{background:var(--deep)}.go a:last-child{background:var(--sun);color:var(--deep)}
+.go .n{font:400 64px/1 var(--d)}.go h2{font:400 28px/1 var(--d);margin:0}.go span{font-size:13px;font-weight:600}
+@media(min-width:900px){.hero{display:flex;justify-content:space-between;align-items:end;max-width:1180px;margin:0 auto}.hero h1{font-size:72px}.go a{min-height:240px;padding:28px 40px}.go .n{font-size:96px}}
+</style>
+<div class="top"><b>SEOTBANG</b><nav><span>빙고</span><span>두근</span></nav></div>
+<section class="lanes"><div class="row" style="top:6%">달리고 찍고 줄을 그어요 · 달리고 찍고 줄을 그어요 · </div><div class="row" style="top:39.5%">12월 미션 빙고 · 12월 미션 빙고 · 12월 미션 빙고 · </div><div class="row" style="top:73%">두근 두근 두근 두근 두근 두근 두근 두근 </div></section>
+<section class="hero"><div><p>12월 1일 ~ 30일 · 서귀포</p><h1>12월의 서트방</h1></div></section>
+<section class="go"><a><span class="n">1</span><div><h2>미션 빙고</h2><span>25칸을 채워요</span></div></a><a><span class="n">2</span><div><h2>두근</h2><span>땀 흘리는 사람들의 중고 장터</span></div></a></section>
