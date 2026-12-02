@@ -67,33 +67,33 @@ const GUIDES = [
 // 칸 아이콘: Lucide (https://lucide.dev), ISC 라이선스. Copyright (c) Lucide Icons and Contributors.
 // 24x24, 선 굵기 2, 한 가지 색(currentColor). 트랙벙은 ellipse에 안쪽 레인 선 하나를 더했다.
 const ICONS = [
-  /* 0 단체사진: users */ '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
-  /* 1 누적 상승: trending-up */ '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
-  /* 2 오름 2개: mountain */ '<path d="m8 3 4 8 5-5 5 15H2z"/>',
-  /* 3 해안도로 일출: haze */ '<path d="m5.2 6.2 1.4 1.4"/><path d="M2 13h2"/><path d="M20 13h2"/><path d="m17.4 7.6 1.4-1.4"/><path d="M22 17H2"/><path d="M22 21H2"/><path d="M16 13a4 4 0 0 0-8 0"/><path d="M12 5V2.5"/>',
-  /* 4 백록담: mountain-snow */ '<path d="m8 3 4 8 5-5 5 15H2z"/><path d="M4.14 15.08q3.93-2.355 7.86.42c2.74 1.94 5.49 2 8.23.19"/>',
-  /* 5 야간 트레일: moon-star */ '<path d="M18 5h4"/><path d="M20 3v4"/><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
-  /* 6 셀카: scan-face */ '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
-  /* 7 7분대 조깅: timer */ '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
-  /* 8 장거리: route */ '<path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/>',
-  /* 9 트랙벙: ellipse */ '<ellipse cx="12" cy="12" rx="10" ry="6"/><ellipse cx="12" cy="12" rx="4.5" ry="2"/>',
-  /* 10 350km: sport-shoe */ '<path d="m15 10.42 4.8-5.07"/><path d="M19 18h3"/><path d="M9.5 22 21.414 9.415A2 2 0 0 0 21.2 6.4l-5.61-4.208A1 1 0 0 0 14 3v2a2 2 0 0 1-1.394 1.906L8.677 8.053A1 1 0 0 0 8 9c-.155 6.393-2.082 9-4 9a2 2 0 0 0 0 4h14"/>',
-  /* 11 모닝커피: coffee */ '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
-  /* 12 연속 4일: flame */ '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
-  /* 13 풍경 사진: image */ '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  /* 14 찍터벌: camera */ '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
-  /* 15 새 친구: handshake */ '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
-  /* 16 돈평돈: tent */ '<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
-  /* 17 아이싱: snowflake */ '<path d="m10 20-1.25-2.5L6 18"/><path d="M10 4 8.75 6.5 6 6"/><path d="m14 20 1.25-2.5L18 18"/><path d="m14 4 1.25 2.5L18 6"/><path d="m17 21-3-6h-4"/><path d="m17 3-3 6 1.5 3"/><path d="M2 12h6.5L10 9"/><path d="m20 10-1.5 2 1.5 2"/><path d="M22 12h-6.5L14 15"/><path d="m4 10 1.5 2L4 14"/><path d="m7 21 3-6-1.5-3"/><path d="m7 3 3 6h4"/>',
-  /* 18 5km TT: flag */ '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
-  /* 19 주 5일: calendar-check */ '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/>',
-  /* 20 PB: trophy */ '<path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/>',
-  /* 21 06:00 전: alarm-clock */ '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>',
-  /* 22 한라산 일출: sunrise */ '<path d="M12 3v6"/><path d="M16 17a4 4 0 00-8 0"/><path d="m19.07 9.93-1.41 1.41"/><path d="M2 17h2"/><path d="M20 17h2"/><path d="M22 21H2"/><path d="m4.93 9.93 1.41 1.41"/><path d="m9 6 3-3 3 3"/>',
-  /* 23 소정방 폭포: shower-head */ '<path d="m4 4 2.5 2.5"/><path d="M13.5 6.5a4.95 4.95 0 0 0-7 7"/><path d="M15 5 5 15"/><path d="M14 17v.01"/><path d="M10 16v.01"/><path d="M13 13v.01"/><path d="M16 10v.01"/><path d="M11 20v.01"/><path d="M17 14v.01"/><path d="M20 11v.01"/>',
-  /* 24 200km: footprints */ '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+  /* 0 단체사진 */ '<path d="M4 9V5h4M28 9V5h-4M4 23v4h4M28 23v4h-4"/><circle cx="8.5" cy="14.5" r="2.3"/><circle cx="23.5" cy="14.5" r="2.3"/><path d="M9.5 24c0-4 3-6.5 6.5-6.500s6.5 2.5 6.5 6.5"/><circle class="f-a" cx="16" cy="12" r="3.3"/>',
+  /* 1 누적 상승 */ '<path d="M2.5 27l9-15 4.5 7 3-4 7 12z"/><path class="s-a" d="M25 13V4M21.5 7.500L25 4l3.5 3.5"/>',
+  /* 2 오름 2개 */ '<path class="f-b" d="M2 26c2.5-8 6-12 9.5-12 3 0 5.5 3 7.5 7"/><path class="f-c" d="M11 26c2-6.5 5-10 8.5-10s7 3.5 10.5 10z"/><path d="M2 26h28"/>',
+  /* 3 해안도로 일출 */ '<path class="f-b" d="M9 18a7 7 0 0114 0z"/><path d="M16 5v3M6.5 9l2 2M25.5 9l-2 2M3 18h26"/><path class="s-c" d="M4 23c2-2 4-2 6 0s4 2 6 0 4-2 6 0 4 2 6 0M7 27.500c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
+  /* 4 백록담 */ '<path d="M2.5 27L10 12.500c.8-1.5 2-1.8 3.2-1l2.8 1.8 2.8-1.800c1.2-.8 2.4-.5 3.2 1L29.5 27z"/><ellipse class="f-c" cx="16" cy="17.5" rx="4.5" ry="1.8"/>',
+  /* 5 야간 트레일 */ '<path class="f-b" d="M22.5 3.500a6.5 6.5 0 106 8.5 5 5 0 01-6-8.500z"/><path d="M8 5v4M6 7h4"/><path d="M2.5 28l8.5-12 4 5 3-3.5 8.5 10.500z"/>',
+  /* 6 셀카 */ '<rect x="9" y="3" width="14" height="26" rx="3"/><circle class="f-b" cx="16" cy="13" r="4.3"/><path d="M14.2 13.800c1 1 2.6 1 3.6 0"/><circle class="f-a" cx="16" cy="24" r="1.4"/>',
+  /* 7 7분대 조깅 */ '<circle cx="16" cy="18" r="9.5"/><path d="M13 3.500h6M16 3.500v5M24 9.500l2-2"/><path class="s-a" d="M16 18v-5.5"/><path d="M16 18l3.5 2"/>',
+  /* 8 장거리 */ '<path d="M5 29L13 4M27 29L19 4"/><path class="s-a" d="M16 27.500v-4M16 18.500v-3M16 11v-2"/><path class="f-b" d="M2 12l4-5 3 3.500"/>',
+  /* 9 트랙벙 */ '<rect class="f-a" x="2.5" y="7.5" width="27" height="17" rx="8.5"/><rect class="f-cell" x="9" y="13" width="14" height="6" rx="3"/><path d="M16 7.500V13M16 19v5.5"/>',
+  /* 10 350km */ '<path d="M5 22c0-2 .8-3 2-3.300l3-6.2 3 1c1 3 3 5 6 5.800l6 1.500c2 .5 3 1.7 3 3.200v1H5z"/><path class="s-a" d="M5 24.800h23"/><path d="M1.5 13.500H6M1 17.500h3.5"/><path class="f-b" d="M22 2l-4 6h3.500l-1.5 5 5-7h-3.500z"/>',
+  /* 11 모닝커피 */ '<path d="M5.5 13h17v6a7 7 0 01-7 7h-3a7 7 0 01-7-7z"/><path d="M22.5 15h2a3 3 0 010 6H22M5 29.500h18"/><path class="s-a" d="M11 9.500c-1.2-1.5 1.2-2.5 0-4.500M16.5 9.500c-1.2-1.5 1.2-2.5 0-4.5"/>',
+  /* 12 연속 4일 */ '<path class="f-a" d="M16.5 2.500c.5 5 6.5 7 6.5 13.500a7 7 0 01-14 0c0-2.8 1.3-4.3 2.5-5.8.4 2 1.3 3 2.5 3 0-4 .5-7.2 2.5-10.700z"/><circle class="dot" cx="8.5" cy="28" r="1.6"/><circle class="dot" cx="13.5" cy="28" r="1.6"/><circle class="dot" cx="18.5" cy="28" r="1.6"/><circle class="dot" cx="23.5" cy="28" r="1.6"/>',
+  /* 13 풍경 사진 */ '<rect x="3" y="6" width="26" height="20" rx="2.5"/><circle class="f-b" cx="22.5" cy="12" r="2.6"/><path d="M3.5 23l6.5-7.5 5 5 3-3 10.5 8"/>',
+  /* 14 찍터벌 */ '<path d="M11 9l2-4h6l2 4"/><rect x="3" y="9" width="26" height="17" rx="3"/><circle cx="16" cy="17.5" r="5.2"/><circle class="f-a" cx="16" cy="17.5" r="2.2"/><circle class="dot" cx="24.5" cy="13" r="1"/>',
+  /* 15 새 친구 */ '<circle cx="10.5" cy="12" r="3.5"/><circle cx="22" cy="13" r="3"/><path d="M3.5 27c0-5 3-8 7-8s7 3 7 8M19 20.500c.9-.9 1.9-1.3 3-1.3 3.5 0 6 2.6 6 7.3"/><path class="f-a" d="M16.5 8c-2.2-1.6-3.3-2.7-3.3-4.100a1.8 1.8 0 013.3-1 1.8 1.8 0 013.3 1c0 1.4-1.1 2.5-3.3 4.100z"/>',
+  /* 16 돈평돈 */ '<path d="M3.5 27L16 7l12.5 20"/><path class="s-a" d="M9.5 21.500l3.2-5.200M12.7 16.300l-3.4.6M12.7 16.300l.6 3.400M19.3 16.300l3.2 5.200M22.5 21.500l-3.4-.6M22.5 21.500l.6-3.4"/><path class="f-b" d="M16 7V2.500l4 1.8-4 1.7"/><circle class="dot" cx="3.5" cy="27" r="1.6"/><circle class="dot" cx="28.5" cy="27" r="1.6"/>',
+  /* 17 아이싱 */ '<path class="s-c" d="M16 3v15M9.5 6.800l13 7.500M22.5 6.800l-13 7.500M13.5 4l2.5 2 2.5-2M13.5 17l2.5-2 2.5 2"/><path d="M3.5 24c2.1-2 4.2-2 6.3 0s4.1 2 6.2 0 4.1-2 6.2 0 4.2 2 6.3 0M3.5 28.500c2.1-2 4.2-2 6.3 0s4.1 2 6.2 0 4.1-2 6.2 0 4.2 2 6.3 0"/>',
+  /* 18 5km TT */ '<path d="M7 3.500v25.5"/><path class="f-a" d="M7 4.500h20l-4.5 6 4.5 6H7z"/><text class="t" x="14.8" y="13.7">5K</text>',
+  /* 19 주 5일 */ '<rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 12.500h24M10 3.500v5M22 3.500v5"/><circle class="f-a thin" cx="9.5" cy="17.5" r="1.9"/><circle class="f-a thin" cx="14" cy="17.5" r="1.9"/><circle class="f-a thin" cx="18.5" cy="17.5" r="1.9"/><circle class="f-a thin" cx="23" cy="17.5" r="1.9"/><circle class="f-a thin" cx="9.5" cy="23" r="1.9"/><circle class="thin" cx="14" cy="23" r="1.9"/><circle class="thin" cx="18.5" cy="23" r="1.9"/>',
+  /* 20 PB */ '<path d="M10.5 3l5.5 9.500L21.5 3"/><circle class="f-b" cx="16" cy="20.5" r="8.5"/><text class="t ink" x="16" y="23.5">PB</text>',
+  /* 21 06:00 전 */ '<circle cx="16" cy="17" r="10.5"/><path d="M7 5.500L3.5 9M25 5.500L28.5 9"/><path d="M16 17V10"/><path class="s-a" d="M16 17v5.5"/>',
+  /* 22 한라산 일출 */ '<path class="f-b" d="M9 16a7 7 0 0114 0z"/><path d="M16 3v3M6 7l2.2 2.200M26 7l-2.2 2.2"/><path class="f-cell" d="M2 28.500l10-13 4 4 4-4 10 13z"/>',
+  /* 23 소정방 폭포 */ '<path d="M3.5 4.500h9V11M28.5 4.500h-9V11"/><path class="s-c" d="M12.5 4.500V21M16 4.500v19M19.5 4.500V21"/><path d="M4.5 27c2.6-2.6 5.2-2.6 7.7 0s5.1 2.6 7.6 0 5.1-2.6 7.7 0"/>',
+  /* 24 200km */ '<path d="M5 22c0-2 .8-3 2-3.300l3-6.2 3 1c1 3 3 5 6 5.800l6 1.500c2 .5 3 1.7 3 3.200v1H5z"/><path class="s-a" d="M5 24.800h23"/><path d="M1.5 13.500H6M1 17.500h3.5"/>',
 ];
-const icon = i => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]}</svg>`;
+const icon = i => `<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${ICONS[i]}</svg>`;
 
 const LINES = (() => {
   const L = [];
@@ -689,7 +689,7 @@ function calDay(title, lede) {
   const no = state.me ? state.players.findIndex(p => p.id === state.me.id) + 1 : 0;
   return `<section class="hero bib">
     ${PINS}
-    ${no ? `<p class="bib-who"><span>${esc(state.me.nickname)}</span><span>No. ${String(no).padStart(3, "0")}</span></p>` : ""}
+    ${no ? `<p class="bib-who"><span>No. ${String(no).padStart(3, "0")}</span></p>` : ""}
     <p class="bib-num" aria-hidden="true">12</p>
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}

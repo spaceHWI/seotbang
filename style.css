@@ -262,6 +262,11 @@ body { padding-bottom: 5.5rem; }
 
 /* 칸 아이콘: Lucide, 한 가지 색 */
 .ic { width: clamp(1.25rem, 6vw, 2rem); height: auto; aspect-ratio: 1; flex: none; fill: none; color: var(--forest); stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-bottom: .15em; }
+/* 칸 아이콘: 기존 그림을 한 색으로. 면은 같은 색을 옅게 */
+.ic .f-a, .ic .f-b, .ic .f-c { fill: currentColor; fill-opacity: .18; } .ic .f-cell { fill: var(--cream); }
+.ic .s-a, .ic .s-c { stroke: currentColor; }
+.ic .dot { fill: currentColor; stroke: none; } .ic .thin { stroke-width: 1.4; }
+.ic .t { font: 800 8.5px var(--body); fill: currentColor; stroke: none; text-anchor: middle; } .ic .t.ink { font-size: 8px; }
 .sheet-ic .ic { width: 2.5rem; margin: 0; }
 .sheet-ic + h2 { margin-top: -.25rem; }
 
@@ -699,9 +704,8 @@ main { padding-top: .75rem; }
 .pod-empty .pod-step { min-height: 2rem; background: rgba(255,243,220,.12); }
 @media (hover: hover) { a.pod-step:hover .pod-name { text-decoration: underline; text-underline-offset: 3px; } }
 /* 17. 배번: 로그인하면 이름과 가입 순번 */
-.bib-who { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .25rem; font-weight: 700; font-size: .875rem; letter-spacing: .02em; color: var(--track-deep); }
-.bib-who span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bib-who span:last-child { font-variant-numeric: tabular-nums; flex: none; }
+.bib-who { display: flex; justify-content: flex-end; gap: 1rem; margin: 0 0 .25rem; font-weight: 700; font-size: .875rem; letter-spacing: .02em; color: var(--track-deep); }
+.bib-who span { font-variant-numeric: tabular-nums; flex: none; }
 /* 17. 랭킹 순위를 작은 번호표로 */
 .roster .rank { display: grid; place-items: center; min-width: 1.75rem; height: 1.5rem; padding: .125rem .25rem 0; background: var(--cream); color: var(--track-deep); border-top: 4px solid var(--sun); border-radius: var(--r-s); font-size: .9375rem; }
 
