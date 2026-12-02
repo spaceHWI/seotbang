@@ -642,7 +642,8 @@ body.scrolled .brand img, body.scrolled .brand-name { transform: scale(.9); }
 .ph.in { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .sk, .item-photo, .cell.is-approved { animation: none; } .ph { transition: none; } }
 
-.q-del { color: var(--track-deep); }
+.q-del { color: var(--track-deep); box-shadow: inset 0 0 0 2px var(--track-deep); }
+.q-del.armed { background: var(--track-deep); color: var(--cream); }
 #del-ok, #del-adm { display: block; margin: .75rem auto 0; color: var(--track-deep); }
 
 #nav .nav-out { display: inline-flex; align-items: center; gap: .15rem; }

@@ -978,7 +978,7 @@ async function viewAdmin() {
             ${s.status !== "approved" ? `<button type="button" class="btn" data-act="approved">승인</button>` : ""}
             ${s.status !== "rejected" ? `<button type="button" class="btn ghost" data-act="rejected">반려</button>` : ""}
             ${s.status !== "pending" ? `<button type="button" class="linkish" data-act="pending">확인 전으로 되돌리기</button>` : ""}
-            <button type="button" class="linkish q-del" data-subdel="${esc(s.id)}">지우기</button>
+            <button type="button" class="btn ghost q-del" data-subdel="${esc(s.id)}">지우기</button>
           </div>
         </div>
       </li>`).join("")}</ul>` : `<p class="empty">${emptyMsg}</p>`}`;
@@ -987,7 +987,7 @@ async function viewAdmin() {
   app.querySelectorAll("[data-subdel]").forEach(b => {
     let armed = false;
     b.onclick = () => {
-      if (!armed) { armed = true; b.textContent = "한 번 더 누르면 지워집니다"; return; }
+      if (!armed) { armed = true; b.classList.add("armed"); b.textContent = "한 번 더 누르면 삭제"; return; }
       busy(b, async () => { await api.adminDeleteSub(state.adminToken, b.dataset.subdel); await refresh(); viewAdmin(); toast("인증샷을 지웠습니다"); });
     };
   });
