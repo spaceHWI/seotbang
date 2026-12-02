@@ -453,6 +453,10 @@ function skeleton() {
   else body = `<div class="sk-card sk-bib"><span class="sk sk-num"></span>${bar("55%")}${bar("75%")}</div>${'<div class="sk-card sk-ticket"><span class="sk sk-ic"></span><span class="sk-col">' + bar("45%") + bar("80%") + '</span></div>'.repeat(3)}`;
   $("#app").innerHTML = `<div class="skel" aria-busy="true" aria-label="불러오는 중">${sec === "home" || !sec ? "" : head}${body}</div>`;
 }
+// 내려가면 헤더 색이 바뀐다
+const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 8);
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
 // 사진은 다 받아진 뒤 부드럽게 나타나게
 document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.classList.contains("ph")) t.classList.add("in"); }, true);
 
@@ -464,8 +468,22 @@ function renderNav() {
   const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근");
   $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + admin;
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
-  const tab = (h, k, t, ic) => `<a href="${h}" class="${sec === k ? "on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${ic}<span>${t}</span></a>`;
-  $("#tabbar").innerHTML = tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG);
+  // 탭은 한 번만 그리고, 이동할 때는 표시만 옮겨서 밑판이 미끄러지듯 움직이게 한다.
+  const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun"];
+  if (!bar.firstChild) {
+    const tab = (h, k, t, ic) => `<a href="${h}" data-k="${k}">${ic}<span>${t}</span></a>`;
+    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG);
+  }
+  const idx = keys.indexOf(sec);
+  bar.style.setProperty("--i", Math.max(0, idx));
+  bar.classList.toggle("no-ind", idx < 0);
+  bar.querySelectorAll("a").forEach(a => {
+    const on = a.dataset.k === sec, was = a.classList.contains("on");
+    a.classList.toggle("on", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (on && !was && bar.dataset.ready) { a.classList.remove("pop"); void a.offsetWidth; a.classList.add("pop"); }
+  });
+  bar.dataset.ready = "1";
   const lo = $("#logout");
   if (lo) lo.onclick = () => { if (confirm("이 기기에서 로그아웃하시겠습니까? 기록은 그대로 남습니다.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } };
 }
