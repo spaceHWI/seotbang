@@ -940,13 +940,20 @@ function figJoints(p, spin = 1) {
     head: `rotate(${r1(p[9])} 0 -30)`,
   };
 }
-const PODIUM_FIG = (() => {
+// 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
+const FIG_PROPS = { shell: ["김종성"], crown: ["계순"] };
+const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-14" rx="10" ry="15"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
+const CROWN = `<path class="pf-crown" d="M-9.5 -49l-2-13 6 6 5.5-9.5 5.5 9.5 6-6-2 13z"/>`;
+const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n => (name || "").includes(n)));
+const PODIUM_FIG = (name = "") => {
+  const props = figProps(name);
   const j = figJoints(POSE_RUN), g = (k, inner) => `<g data-j="${k}" transform="${j[k]}">${inner}</g>`;
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
-  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", leg("B") + leg("A") + g("lean", `<path class="pf-torso" d="M0 -1v-26"/>` + g("head", `<circle cx="0" cy="-42.5" r="8"/>`) + arm("B") + arm("A")))}</svg>`;
+  const head = `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("crown") ? CROWN : "");
+  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", leg("B") + leg("A") + g("lean", arm("B") + (props.includes("shell") ? SHELL : "") + `<path class="pf-torso" d="M0 -1v-26"/>` + g("head", head) + arm("A")))}</svg>`;
   return `<span class="pod-fig" role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
-})();
+};
 function figApply(fig, p, spin) {
   const j = figJoints(p, spin);
   fig.querySelectorAll("[data-j]").forEach(el => el.setAttribute("transform", j[el.dataset.j]));
@@ -978,7 +985,7 @@ function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   if (!top.length) return "";
   const slot = (r, place) => r ? `<div class="pod pod-${place}">
-      ${PODIUM_FIG}
+      ${PODIUM_FIG(r.p.nickname)}
       <a class="pod-step" href="#/u/${esc(r.p.id)}">
         <b class="pod-rank">${r.rank}</b>
         <span class="pod-name">${esc(r.p.nickname)}</span>
