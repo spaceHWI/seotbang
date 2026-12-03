@@ -691,6 +691,7 @@ main { padding-top: .75rem; }
 .pod-fig .pf-shell path { stroke: var(--forest); stroke-width: 1.4; stroke-linejoin: round; }
 .pod-fig .pf-crown { fill: currentColor; stroke: none; }
 .pod-fig.sd { width: 3.75rem; } .pod-1 .pod-fig.sd { width: 4.75rem; }
+.pod-fig .pf-body { fill: currentColor; stroke: none; }
 .pod-fig.sd svg { stroke-width: 15; } .pod-fig.sd .pf-torso { stroke-width: 22; }
 .pod-fig .pf-alien ellipse, .pod-fig .pf-alien circle { fill: currentColor; stroke: none; }
 .pod-fig .pf-alien .pf-ant { stroke-width: 2.2; }

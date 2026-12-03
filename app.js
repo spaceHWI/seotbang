@@ -941,7 +941,7 @@ function figJoints(p, spin = 1, k = 1) {
   };
 }
 // 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
-const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], sd: ["이지나"] };
+const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"] };
 const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-16" rx="10.5" ry="17.5"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
 const CROWN = `<path class="pf-crown" d="M-9.5 -49l-2-13 6 6 5.5-9.5 5.5 9.5 6-6-2 13z"/>`;
 // 외계인 머리: 넓적한 머리 + 더듬이 두 개
@@ -949,15 +949,15 @@ const ALIEN = `<g class="pf-alien"><path class="pf-ant" d="M-4 -50l-5 -9M4 -50l5
 const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n => (name || "").includes(n)));
 const SD = .6; // SD(2등신) 몸: 팔다리·몸통을 줄이고 머리를 키운다
 const PODIUM_FIG = (name = "") => {
-  const props = figProps(name), sd = props.includes("sd"), k = sd ? SD : 1;
+  const props = figProps(name), round = props.includes("round"), sd = round || props.includes("sd"), k = sd ? SD : 1;
   const j = figJoints(POSE_RUN, 1, k), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
   const sc = inner => sd ? `<g transform="scale(${SD})">${inner}</g>` : inner;
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
   // 머리를 목에 살짝 붙인다 (원래 위치에서 3.5 내림)
-  const face = sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>`;
+  const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>`;
   const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "")}</g>`;
-  const body = g("lean", sc(arm("B") + (props.includes("shell") ? SHELL : "") + `<path class="pf-torso" d="M0 -1v-26"/>` + g("head", head) + arm("A")));
+  const body = g("lean", sc(arm("B") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + g("head", head) + arm("A")));
   const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}</svg>`;
   return `<span class="pod-fig${sd ? " sd" : ""}"${sd ? ` data-k="${SD}"` : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
