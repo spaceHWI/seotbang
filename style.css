@@ -694,7 +694,6 @@ main { padding-top: .75rem; }
 .pod-1 .pod-fig .pf-crown { fill: var(--cream); }
 .pod-fig .pf-alien ellipse, .pod-fig .pf-alien circle { fill: currentColor; stroke: none; }
 .pod-fig .pf-alien .pf-ant { stroke-width: 2.2; }
-.pod-fig .pf-alien .pf-eye { fill: var(--forest); }
 .pod-fig:focus-visible svg { filter: drop-shadow(0 0 4px rgba(255,243,220,.85)); }
 .pod-1 .pod-fig { width: 3.5rem; color: var(--sun); }
 .pod-3 .pod-fig { color: var(--lake); }
