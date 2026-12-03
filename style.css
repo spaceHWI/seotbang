@@ -687,8 +687,7 @@ main { padding-top: .75rem; }
 .pod-fig svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
 .pod-fig circle { fill: currentColor; stroke: none; }
 .pod-fig .pf-torso { stroke-width: 12; }
-.pod-fig .pf-shell ellipse { fill: var(--lake); stroke: var(--forest); stroke-width: 1.6; }
-.pod-3 .pod-fig .pf-shell ellipse { fill: var(--peach); }
+.pod-fig .pf-shell ellipse { fill: var(--sun); stroke: var(--forest); stroke-width: 1.6; }
 .pod-fig .pf-shell path { stroke: var(--forest); stroke-width: 1.4; stroke-linejoin: round; }
 .pod-fig .pf-crown { fill: var(--sun); stroke: var(--forest); stroke-width: 1.4; stroke-linejoin: round; }
 .pod-1 .pod-fig .pf-crown { fill: var(--cream); }
