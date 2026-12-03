@@ -1442,6 +1442,7 @@ function viewDugeun() {
           <span class="item-title">${esc(i.title)}</span>
           <span class="item-price">${isAuction(i) ? `<small>시작</small> ` : ""}${won(i.price)}</span>
           <span class="item-meta">${PIN}${esc(i.pickup)}</span>
+          ${!isAuction(i) && i.sale_rule ? `<span class="item-rule">${SALE_RULES[i.sale_rule][0]}</span>` : ""}
           ${endsText(i, true) ? `<span class="item-ends${isClosed(i) ? " closed" : ""}">${endsText(i, true)}</span>` : ""}
           <span class="item-queue">${q.length ? `${tokensHtml(q, 4, isAuction(i))}<span>${isAuction(i) ? `손든 사람 ${q.length}명` : `줄 ${q.length}명`}</span>${isAuction(i) && topOffer(q) > 0 ? `<span class="offer-top">최고 ${won(topOffer(q))}</span>` : ""}` : `<span>${isAuction(i) ? "아직 손 든 사람이 없습니다" : "아직 줄이 없습니다"}</span>`}</span>
         </span>
@@ -1544,8 +1545,8 @@ function openItem(id, picked) {
         : pos >= 0 ? `${q.length}명 중 내 가격은 ${pos + 1}번째로 높습니다.`
         : q.length ? `지금 ${q.length}명이 손들었고, 최고가는 ${won(top)}.` : "지금 부르면 첫 번째.")
     : (mine ? (q.length ? `${q.length}명이 줄 서 있습니다. 팔 사람을 눌러서 고르면 됩니다.` : "아직 줄 선 사람이 없습니다.")
-        : (item.sale_rule ? SALE_RULES[item.sale_rule][1] + ". " : "") + (pos >= 0 ? `줄 ${q.length}명 중 내 순서는 ${pos + 1}번.`
-        : q.length ? `지금 ${q.length}명이 줄 서 있습니다.` : "지금 서면 1번."));
+        : pos >= 0 ? `줄 ${q.length}명 중 내 순서는 ${pos + 1}번.`
+        : q.length ? `지금 ${q.length}명이 줄 서 있습니다.` : "지금 서면 1번.");
   dlg.innerHTML = `
     <div class="sheet dg-sheet">
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

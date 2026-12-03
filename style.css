@@ -818,3 +818,4 @@ a.btn { text-decoration: none; display: inline-block; }
 .field-fixed .small { font-size: .8125rem; opacity: .75; }
 .it-info .dim { opacity: .7; font-size: .875rem; }
 .note.warn { background: var(--sun); color: var(--ink); padding: .5rem .75rem; border-radius: var(--r-m); }
+.item-rule { align-self: flex-start; margin-top: .25rem; padding: .0625rem .4375rem; border: 1.5px solid currentColor; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.4; }
