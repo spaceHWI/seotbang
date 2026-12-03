@@ -941,16 +941,18 @@ function figJoints(p, spin = 1) {
   };
 }
 // 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
-const FIG_PROPS = { shell: ["김종성"], crown: ["계순"] };
-const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-14" rx="10" ry="15"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
+const FIG_PROPS = { shell: ["김종성"], crown: ["계순"], alien: ["박세진"] };
+const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-16" rx="10.5" ry="17.5"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
 const CROWN = `<path class="pf-crown" d="M-9.5 -49l-2-13 6 6 5.5-9.5 5.5 9.5 6-6-2 13z"/>`;
+// 외계인 머리: 넓적한 머리 + 더듬이 두 개 + 큰 눈
+const ALIEN = `<g class="pf-alien"><path class="pf-ant" d="M-4 -50l-5 -9M4 -50l5 -9"/><circle cx="-9.5" cy="-60" r="2.4"/><circle cx="9.5" cy="-60" r="2.4"/><ellipse cx="0" cy="-42" rx="11" ry="9"/><ellipse class="pf-eye" cx="-4.3" cy="-43" rx="2.6" ry="3.4"/><ellipse class="pf-eye" cx="4.3" cy="-43" rx="2.6" ry="3.4"/></g>`;
 const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n => (name || "").includes(n)));
 const PODIUM_FIG = (name = "") => {
   const props = figProps(name);
   const j = figJoints(POSE_RUN), g = (k, inner) => `<g data-j="${k}" transform="${j[k]}">${inner}</g>`;
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
-  const head = `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("crown") ? CROWN : "");
+  const head = (props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>`) + (props.includes("crown") ? CROWN : "");
   const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", leg("B") + leg("A") + g("lean", arm("B") + (props.includes("shell") ? SHELL : "") + `<path class="pf-torso" d="M0 -1v-26"/>` + g("head", head) + arm("A")))}</svg>`;
   return `<span class="pod-fig" role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
