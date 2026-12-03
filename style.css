@@ -819,3 +819,15 @@ a.btn { text-decoration: none; display: inline-block; }
 .it-info .dim { opacity: .7; font-size: .875rem; }
 .note.warn { background: var(--sun); color: var(--ink); padding: .5rem .75rem; border-radius: var(--r-m); }
 .item-rule { align-self: flex-start; margin-top: .25rem; padding: .0625rem .4375rem; border: 1.5px solid currentColor; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.4; }
+
+/* 알림 */
+.nav-bell { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; background: none; color: var(--cream); cursor: pointer; opacity: .85; }
+.nav-bell:hover { opacity: 1; }
+.nav-bell svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bell-dot { position: absolute; top: .3rem; right: .2rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--track); color: var(--cream); font-size: .625rem; font-weight: 800; line-height: 1rem; text-align: center; }
+.noti-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .125rem; }
+.noti-list a { display: grid; gap: .125rem; padding: .625rem .75rem; border-radius: var(--r-m); color: inherit; text-decoration: none; }
+.noti-list a:hover { background: rgba(13,63,45,.06); }
+.noti-list a.new { background: rgba(255,178,43,.22); }
+.noti-list a.new span { font-weight: 700; }
+.noti-list small { opacity: .65; font-size: .75rem; }

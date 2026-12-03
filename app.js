@@ -141,7 +141,7 @@ function liveApi() {
     },
     async listSubs() {
       const { data, error } = await sb.from("bingo_submissions")
-        .select("id,player_id,cell,photo_path,status,reject_reason,created_at").order("created_at");
+        .select("id,player_id,cell,photo_path,status,reject_reason,created_at,reviewed_at").order("created_at");
       if (error) throw new Error(error.message);
       return data.map(s => ({ ...s, photo_url: sb.storage.from(BUCKET).getPublicUrl(s.photo_path).data.publicUrl }));
     },
@@ -367,7 +367,7 @@ function demoApi() {
     async review(pass, id, status, reason) {
       if (db.admin !== pass) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
       const s = db.subs.find(s => s.id === id); if (!s) return;
-      s.status = status; s.reject_reason = status === "rejected" ? (reason || null) : null; save();
+      s.status = status; s.reject_reason = status === "rejected" ? (reason || null) : null; s.reviewed_at = status === "pending" ? null : new Date().toISOString(); save();
     },
   };
 }
@@ -409,8 +409,11 @@ async function refresh() {
 }
 // 화면은 바로 그리고, 새 목록은 뒤에서 받아 바뀐 게 있을 때만 다시 그린다(열린 창이 없을 때).
 async function refreshQuietly() {
-  try { if ((await refresh()) && !$("#dlg").open) route(); } catch { /* 다음에 다시 */ }
+  try { if ((await refresh()) && !$("#dlg").open) route(); updateBell(); } catch { /* 다음에 다시 */ }
 }
+// 화면을 켜 둔 동안 2분마다 새 소식을 확인한다
+setInterval(() => { if (!document.hidden && (state.me || state.adminToken)) refreshQuietly(); }, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && (state.me || state.adminToken)) refreshQuietly(); });
 
 const subsOf = pid => { const m = {}; for (const s of state.subs) if (s.player_id === pid) m[s.cell] = s; return m; };
 function score(pid) {
@@ -478,6 +481,69 @@ onScroll();
 // 사진은 다 받아진 뒤 부드럽게 나타나게
 document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.classList.contains("ph")) t.classList.add("in"); }, true);
 
+/* ---------- 알림: 사이트 안에서만. 읽은 것은 이 기기에 기억한다 ---------- */
+// 아이콘: Lucide "bell" (ISC)
+const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>';
+const NOTI_KEY = "stb-noti-seen";
+const ago = t => {
+  const m = Math.floor((Date.now() - new Date(t).getTime()) / 60000);
+  return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`;
+};
+function notis() {
+  const out = [], me = state.me && state.me.id, add = (key, t, text, href) => t && out.push({ key, t, text, href });
+  const itemOf = id => (state.items || []).find(i => i.id === id);
+  if (me) {
+    (state.subs || []).filter(x => x.player_id === me && x.status !== "pending" && x.reviewed_at).forEach(x =>
+      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${CELLS[x.cell][0]} 인증이 승인됐습니다` : `${CELLS[x.cell][0]} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}`));
+    (state.queue || []).forEach(q => {
+      const it = itemOf(q.item_id); if (!it || q.player_id === me) return;
+      if (it.player_id === me) add(`q:${q.item_id}:${q.player_id}`, q.created_at, isAuction(it) ? `${nickOf(q.player_id)} 님이 ${it.title}에 손들었습니다` : `${nickOf(q.player_id)} 님이 ${it.title}에 줄을 섰습니다`, `#/dugeun/${it.id}`);
+      const mine = isAuction(it) && (state.queue || []).find(m => m.item_id === it.id && m.player_id === me);
+      if (mine && (q.offer || 0) > (mine.offer || 0) && q.created_at > mine.created_at) add(`up:${it.id}:${q.player_id}:${q.offer}`, q.created_at, `${it.title}에 더 높은 가격 ${won(q.offer)}이 나왔습니다`, `#/dugeun/${it.id}`);
+    });
+    (state.items || []).filter(i => i.status === "done" && i.buyer_id === me).forEach(i => add(`buy:${i.id}`, i.created_at, `${i.title}을 사게 됐습니다. 판매자 연락처를 확인해 주십시오`, `#/dugeun/${i.id}`));
+    const myShots = new Set((state.shots || []).filter(x => x.player_id === me).map(x => x.id));
+    (state.votes || []).filter(v => myShots.has(v.shot_id) && v.player_id !== me).forEach(v => add(`v:${v.shot_id}:${v.player_id}`, v.created_at, `${nickOf(v.player_id)} 님이 내 서트샷에 투표했습니다`, `#/shot/${v.shot_id}`));
+  }
+  if (state.adminToken) {
+    (state.subs || []).filter(x => x.status === "pending").forEach(x => add(`a-sub:${x.id}:${x.created_at}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님 ${CELLS[x.cell][0]} 인증이 승인을 기다립니다`, "#/admin"));
+    (state.players || []).forEach(p => add(`a-p:${p.id}`, p.created_at, `[운영] ${p.nickname} 님이 가입했습니다`, `#/u/${p.id}`));
+    (state.items || []).forEach(i => add(`a-i:${i.id}`, i.created_at, `[운영] ${nickOf(i.player_id)} 님이 두근에 ${i.title}을 올렸습니다`, `#/dugeun/${i.id}`));
+    (state.shots || []).forEach(x => add(`a-s:${x.id}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님이 서트샷을 냈습니다`, `#/shot/${x.id}`));
+  }
+  return out.sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 60);
+}
+function notiSeen() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(NOTI_KEY)); } catch { /* 처음 */ }
+  if (!s && !(state.players || []).length) return new Set(); // 아직 불러오기 전
+  if (!s) { // 처음 쓰는 기기: 사흘보다 오래된 일은 읽은 것으로
+    const cut = new Date(Date.now() - 3 * 86400000).toISOString();
+    s = notis().filter(n => n.t < cut).map(n => n.key); notiSave(s);
+  }
+  return new Set(s);
+}
+function notiSave(keys) { try { localStorage.setItem(NOTI_KEY, JSON.stringify([...keys].slice(-400))); } catch { /* 저장 못 함 */ } }
+function updateBell() {
+  const b = $("#bell"); if (!b) return;
+  const seen = notiSeen(), n = notis().filter(x => !seen.has(x.key)).length, dot = $(".bell-dot", b);
+  dot.hidden = !n; dot.textContent = n > 9 ? "9+" : n;
+  b.setAttribute("aria-label", n ? `알림 ${n}개 새로 옴` : "알림");
+}
+function openNotis() {
+  const dlg = $("#dlg"), list = notis(), seen = notiSeen();
+  dlg.innerHTML = `<div class="sheet noti-sheet">
+    <button type="button" class="close" id="noti-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>알림</h2>
+    ${list.length ? `<ul class="noti-list">${list.map(n => `<li><a href="${esc(n.href)}" class="${seen.has(n.key) ? "" : "new"}"><span>${esc(n.text)}</span><small>${ago(n.t)}</small></a></li>`).join("")}</ul>`
+      : `<p class="empty">아직 알림이 없습니다.</p>`}
+  </div>`;
+  $("#noti-close").onclick = () => dlg.close();
+  dlg.querySelectorAll(".noti-list a").forEach(a => (a.onclick = () => dlg.close()));
+  notiSave(new Set([...seen, ...list.map(n => n.key)]));
+  if (!dlg.open) dlg.showModal();
+  updateBell();
+}
+
 function renderNav() {
   const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
   const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
@@ -485,7 +551,10 @@ function renderNav() {
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
   const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근")
     + `<a href="${OREUM_URL}" class="nav-sec nav-out" target="_blank" rel="noopener" title="새 창으로 열립니다">오름오름${EXT}</a>`;
-  $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + admin;
+  const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
+  $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + bell + admin;
+  const b = $("#bell"); if (b) b.onclick = openNotis;
+  updateBell();
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
   // 탭은 한 번만 그리고, 이동할 때는 표시만 옮겨서 밑판이 미끄러지듯 움직이게 한다.
   const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun"];
