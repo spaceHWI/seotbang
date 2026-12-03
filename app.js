@@ -952,7 +952,8 @@ const PODIUM_FIG = (name = "") => {
   const j = figJoints(POSE_RUN), g = (k, inner) => `<g data-j="${k}" transform="${j[k]}">${inner}</g>`;
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
-  const head = (props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>`) + (props.includes("crown") ? CROWN : "");
+  // 머리를 목에 살짝 붙인다 (원래 위치에서 3.5 내림)
+  const head = `<g transform="translate(0 3.5)">${(props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>`) + (props.includes("crown") ? CROWN : "")}</g>`;
   const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", leg("B") + leg("A") + g("lean", arm("B") + (props.includes("shell") ? SHELL : "") + `<path class="pf-torso" d="M0 -1v-26"/>` + g("head", head) + arm("A")))}</svg>`;
   return `<span class="pod-fig" role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
