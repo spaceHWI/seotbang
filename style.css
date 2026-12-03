@@ -812,3 +812,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .foot-line > span { height: 1.125rem; }
 .foot-line > span.social { padding: 0 .25rem; }
 
+
+/* 두근: 물건 고치기 */
+.field-fixed { margin: 0; display: grid; gap: .125rem; font-size: .9375rem; }
+.field-fixed .small { font-size: .8125rem; opacity: .75; }
+.it-info .dim { opacity: .7; font-size: .875rem; }
+.note.warn { background: var(--sun); color: var(--ink); padding: .5rem .75rem; border-radius: var(--r-m); }

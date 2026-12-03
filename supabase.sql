@@ -430,8 +430,13 @@ alter table public.bingo_items add column if not exists mode text not null defau
 alter table public.bingo_items add column if not exists ends_at timestamptz;
 drop function if exists public.bingo_item_post(text, text, text, text, int, text, text);
 drop function if exists public.bingo_item_post(text, text, text, text, int, text, text, text);
+drop function if exists public.bingo_item_post(text, text, text, text, int, text, text, text, timestamptz);
+-- 줄 세우기에서 누구에게 팔지: order 줄 순서대로 / pick 판매자가 골라서 / first 먼저 만나는 사람. 예전 물건은 비어 있다.
+alter table public.bingo_items add column if not exists sale_rule text;
+alter table public.bingo_items drop constraint if exists bingo_items_sale_rule_check;
+alter table public.bingo_items add constraint bingo_items_sale_rule_check check (sale_rule is null or sale_rule in ('order','pick','first'));
 create or replace function public.bingo_item_post(
-  p_token text, p_title text, p_category text, p_description text, p_price int, p_pickup text, p_path text, p_mode text default 'queue', p_ends_at timestamptz default null)
+  p_token text, p_title text, p_category text, p_description text, p_price int, p_pickup text, p_path text, p_mode text default 'queue', p_ends_at timestamptz default null, p_sale_rule text default null)
 returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_id uuid;
 begin
@@ -447,17 +452,58 @@ begin
     if p_ends_at is null then raise exception '입찰 마감 시각을 정해야 합니다'; end if;
     if p_ends_at <= now() + interval '10 minutes' then raise exception '입찰 마감은 지금부터 10분 뒤 이후여야 합니다'; end if;
     if p_ends_at > now() + interval '30 days' then raise exception '입찰 마감은 30일 안이어야 합니다'; end if;
+    p_sale_rule := null;
   else
     p_ends_at := null;
+    if p_sale_rule is null or p_sale_rule not in ('order','pick','first') then raise exception '줄 선 사람 중 누구에게 팔지 골라야 합니다'; end if;
   end if;
   if p_path !~ ('^' || v_player::text || '/90-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않습니다'; end if;
   if (select count(*) from bingo_items where player_id = v_player and status <> 'done') >= 20 then
     raise exception '거래 중인 물건은 20개까지만 올릴 수 있습니다';
   end if;
-  insert into bingo_items (player_id, title, category, description, price, pickup, photo_path, mode, ends_at)
-  values (v_player, btrim(p_title), p_category, btrim(coalesce(p_description, '')), p_price, btrim(p_pickup), p_path, coalesce(p_mode, 'queue'), p_ends_at)
+  insert into bingo_items (player_id, title, category, description, price, pickup, photo_path, mode, ends_at, sale_rule)
+  values (v_player, btrim(p_title), p_category, btrim(coalesce(p_description, '')), p_price, btrim(p_pickup), p_path, coalesce(p_mode, 'queue'), p_ends_at, p_sale_rule)
   returning id into v_id;
   return v_id;
+end $$;
+
+-- 올린 물건 고치기: 이름·카테고리·설명·가격·수령처·누구에게 팔지(줄 세우기)·입찰 마감(경매). 사진과 파는 방식은 그대로.
+-- 경매는 손 든 사람이 있으면 시작 가격을 못 바꾼다. 거래 완료된 물건은 못 고친다.
+create or replace function public.bingo_item_edit(
+  p_token text, p_item uuid, p_title text, p_category text, p_description text, p_price int, p_pickup text,
+  p_sale_rule text default null, p_ends_at timestamptz default null)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token); v_it bingo_items;
+begin
+  if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  select * into v_it from bingo_items where id = p_item and player_id = v_player;
+  if not found then raise exception '내가 올린 물건만 고칠 수 있습니다'; end if;
+  if v_it.status = 'done' then raise exception '거래가 끝난 물건은 고칠 수 없습니다'; end if;
+  if char_length(btrim(coalesce(p_title, ''))) not between 1 and 40 then raise exception '물건 이름은 1~40자여야 합니다'; end if;
+  if p_category not in ('운동화','운동복','가방·조끼','장비·용품','시계·전자기기','보급·영양','기타') then raise exception '카테고리를 골라야 합니다'; end if;
+  if char_length(coalesce(p_description, '')) > 500 then raise exception '설명은 500자까지입니다'; end if;
+  if p_price is null or p_price < 0 then raise exception '가격을 다시 확인해 주십시오'; end if;
+  if p_price > 1000000000 then raise exception '가격은 10억 원까지만 적을 수 있습니다'; end if;
+  if char_length(btrim(coalesce(p_pickup, ''))) not between 1 and 60 then raise exception '수령처는 1~60자여야 합니다'; end if;
+  if v_it.mode = 'auction' then
+    if p_price <> v_it.price and exists (select 1 from bingo_item_queue where item_id = p_item) then
+      raise exception '손 든 사람이 있어서 시작 가격은 바꿀 수 없습니다';
+    end if;
+    if v_it.ends_at is not null and now() >= v_it.ends_at then
+      p_ends_at := v_it.ends_at;
+    else
+      if p_ends_at is null then raise exception '입찰 마감 시각을 정해야 합니다'; end if;
+      if p_ends_at <> v_it.ends_at and p_ends_at <= now() + interval '10 minutes' then raise exception '입찰 마감은 지금부터 10분 뒤 이후여야 합니다'; end if;
+      if p_ends_at > now() + interval '30 days' then raise exception '입찰 마감은 30일 안이어야 합니다'; end if;
+    end if;
+    p_sale_rule := null;
+  else
+    p_ends_at := null;
+    if p_sale_rule is null or p_sale_rule not in ('order','pick','first') then raise exception '줄 선 사람 중 누구에게 팔지 골라야 합니다'; end if;
+  end if;
+  update bingo_items set title = btrim(p_title), category = p_category, description = btrim(coalesce(p_description, '')),
+    price = p_price, pickup = btrim(p_pickup), sale_rule = p_sale_rule, ends_at = p_ends_at
+  where id = p_item;
 end $$;
 
 create or replace function public.bingo_item_status(p_token text, p_item uuid, p_status text)
@@ -560,7 +606,8 @@ begin
 end $$;
 
 grant execute on function
-  public.bingo_item_post(text, text, text, text, int, text, text, text, timestamptz),
+  public.bingo_item_post(text, text, text, text, int, text, text, text, timestamptz, text),
+  public.bingo_item_edit(text, uuid, text, text, text, int, text, text, timestamptz),
   public.bingo_item_status(text, uuid, text),
   public.bingo_item_sell(text, uuid, uuid),
   public.bingo_item_contact(text, uuid),

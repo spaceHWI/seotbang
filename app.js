@@ -201,8 +201,9 @@ function liveApi() {
     async itemPost(me, d, blob) {
       const path = `${me.id}/90-${Date.now()}.jpg`;
       await putPhoto(path, blob, me.token);
-      return rpc("bingo_item_post", { p_token: me.token, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_path: path, p_mode: d.mode, p_ends_at: d.ends_at || null });
+      return rpc("bingo_item_post", { p_token: me.token, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_path: path, p_mode: d.mode, p_ends_at: d.ends_at || null, p_sale_rule: d.sale_rule || null });
     },
+    itemEdit: (me, id, d) => rpc("bingo_item_edit", { p_token: me.token, p_item: id, p_title: d.title, p_category: d.category, p_description: d.description, p_price: d.price, p_pickup: d.pickup, p_sale_rule: d.sale_rule || null, p_ends_at: d.ends_at || null }),
     itemStatus: (me, id, status) => rpc("bingo_item_status", { p_token: me.token, p_item: id, p_status: status }),
     itemSell: (me, id, buyer) => rpc("bingo_item_sell", { p_token: me.token, p_item: id, p_buyer: buyer }),
     itemDelete: (token, id) => rpc("bingo_item_delete", { p_token: token, p_item: id }),
@@ -302,6 +303,14 @@ function demoApi() {
     async itemPost(me, d, blob) {
       auth(me);
       const id = uid(); db.items.push({ id, player_id: me.id, ...d, photo_url: await toDataUrl(blob), status: "open", created_at: new Date().toISOString() }); save(); return id;
+    },
+    async itemEdit(me, id, d) {
+      auth(me); const i = db.items.find(i => i.id === id && i.player_id === me.id);
+      if (!i) throw new Error("내가 올린 물건만 고칠 수 있습니다");
+      if (i.status === "done") throw new Error("거래가 끝난 물건은 고칠 수 없습니다");
+      if (i.mode === "auction" && d.price !== i.price && db.queue.some(q => q.item_id === id)) throw new Error("손 든 사람이 있어서 시작 가격은 바꿀 수 없습니다");
+      if (i.mode !== "auction" && !d.sale_rule) throw new Error("줄 선 사람 중 누구에게 팔지 골라야 합니다");
+      Object.assign(i, d, i.mode === "auction" ? { sale_rule: null } : { ends_at: null }); save();
     },
     async itemStatus(me, id, status) { auth(me); const i = db.items.find(i => i.id === id && i.player_id === me.id); if (!i) throw new Error("내가 올린 물건만 바꿀 수 있습니다"); i.status = status; if (status !== "done") i.buyer_id = null; save(); },
     async itemSell(me, id, buyer) {
@@ -1478,6 +1487,12 @@ function openContactForm() {
 // 올린 사람에게는 각 러너가 버튼이 되어, 눌러서 팔 사람을 고른다.
 // 물건마다 파는 방식이 둘: 줄 세우기(먼저 선 순서, 달리는 사람) / 경매(부른 가격 순서, 손 든 사람)
 const isAuction = item => item.mode === "auction";
+// 줄 세우기에서 누구에게 팔지
+const SALE_RULES = {
+  order: ["줄 순서대로", "1번부터 차례로 연락해서 팝니다"],
+  pick: ["판매자가 골라서", "줄 선 사람 중에서 판매자가 정합니다"],
+  first: ["먼저 만나는 사람", "줄 선 사람 중 먼저 만나서 거래하는 사람에게 팝니다"],
+};
 // 경매 입찰 마감
 const isClosed = item => item.mode === "auction" && !!item.ends_at && Date.now() >= new Date(item.ends_at).getTime();
 const pad2 = n => String(n).padStart(2, "0");
@@ -1529,8 +1544,8 @@ function openItem(id, picked) {
         : pos >= 0 ? `${q.length}명 중 내 가격은 ${pos + 1}번째로 높습니다.`
         : q.length ? `지금 ${q.length}명이 손들었고, 최고가는 ${won(top)}.` : "지금 부르면 첫 번째.")
     : (mine ? (q.length ? `${q.length}명이 줄 서 있습니다. 팔 사람을 눌러서 고르면 됩니다.` : "아직 줄 선 사람이 없습니다.")
-        : pos >= 0 ? `줄 ${q.length}명 중 내 순서는 ${pos + 1}번.`
-        : q.length ? `지금 ${q.length}명이 줄 서 있습니다.` : "지금 서면 1번.");
+        : (item.sale_rule ? SALE_RULES[item.sale_rule][1] + ". " : "") + (pos >= 0 ? `줄 ${q.length}명 중 내 순서는 ${pos + 1}번.`
+        : q.length ? `지금 ${q.length}명이 줄 서 있습니다.` : "지금 서면 1번."));
   dlg.innerHTML = `
     <div class="sheet dg-sheet">
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1540,7 +1555,8 @@ function openItem(id, picked) {
       <p class="it-price">${auction ? `<small>시작 가격</small> ` : ""}${won(item.price)}</p>
       ${endsText(item) ? `<p class="it-ends${closed ? " closed" : ""}">${endsText(item)}</p>` : ""}
       ${item.description ? `<p class="it-desc">${esc(item.description)}</p>` : ""}
-      <dl class="it-info"><dt>수령처</dt><dd>${esc(item.pickup)}</dd><dt>올린 사람</dt><dd>${esc(nickOf(item.player_id))}</dd></dl>
+      <dl class="it-info">${auction ? "" : `<dt>누구에게</dt><dd>${item.sale_rule ? `${SALE_RULES[item.sale_rule][0]}<span class="dim"> · ${SALE_RULES[item.sale_rule][1]}</span>` : "판매자가 아직 정하지 않았습니다"}</dd>`}<dt>수령처</dt><dd>${esc(item.pickup)}</dd><dt>올린 사람</dt><dd>${esc(nickOf(item.player_id))}</dd></dl>
+      ${mine && !auction && !item.sale_rule && item.status !== "done" ? `<p class="note warn">줄 선 사람 중 누구에게 팔지 정해 주십시오. 아래 "물건 고치기"에서 고르면 됩니다.</p>` : ""}
       <h3>${auction ? "경매" : "줄 서기"}</h3>
       ${laneHtml(item, q, picked)}
       <p class="note">${esc(line)}</p>
@@ -1552,6 +1568,7 @@ function openItem(id, picked) {
       ${pos >= 0 && open ? `<button type="button" class="btn ghost" id="q-leave">${auction ? "손 내리기" : "줄에서 나오기"}</button>` : ""}
       ${mine && item.status !== "done" && q.length ? `<button type="button" class="btn" id="it-sell"${picked ? "" : " disabled"}>${picked ? `${esc(nickOf(picked))} 님에게 판매 완료` : "팔 사람을 먼저 골라 주십시오"}</button>` : ""}
       ${mine ? `<div class="seg" role="group" aria-label="거래 상태">${Object.keys(ITEM_STATUS).map(s => `<button type="button" data-st="${s}" aria-pressed="${item.status === s}">${ITEM_STATUS[s]}</button>`).join("")}</div>` : ""}
+      ${mine && item.status !== "done" ? `<button type="button" class="btn ghost" id="it-edit">물건 고치기</button>` : ""}
       ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="it-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
       <button type="button" class="btn ghost" id="it-share">${SHARE}${cfg.kakaoKey ? "다른 곳에 공유하기" : "이 물건 공유하기"}</button>
       ${mine || state.adminToken ? `<button type="button" class="linkish" id="it-del">${mine ? "이 물건 지우기" : "운영진 권한으로 지우기"}</button>` : ""}
@@ -1561,6 +1578,8 @@ function openItem(id, picked) {
   // 주소창을 이 물건의 링크로 바꿔 둔다(복사해도 같은 물건이 열림)
   if (location.hash !== `#/dugeun/${id}`) history.replaceState(null, "", `#/dugeun/${id}`);
   $("#it-share").onclick = () => shareItem(item);
+  const edit = $("#it-edit", dlg);
+  if (edit) edit.onclick = () => openItemForm(item);
   if (cfg.kakaoKey) { kakao(); $("#it-kakao").onclick = () => sendKakao(item); }
   const offerIn = $("#q-offer", dlg);
   if (offerIn) offerIn.oninput = () => { const d = offerIn.value.replace(/\D/g, "").slice(0, 10); offerIn.value = d ? Number(d).toLocaleString("ko-KR") : ""; };
@@ -1647,69 +1666,97 @@ async function shareItem(item) {
   catch { window.prompt("이 링크를 복사해 주십시오", url); }
 }
 
-function openItemForm() {
-  const dlg = $("#dlg");
+// 물건 올리기 / 고치기(item을 넘기면 고치기: 사진과 파는 방식은 그대로)
+function openItemForm(item) {
+  const dlg = $("#dlg"), ed = !!item, auc = ed && isAuction(item);
+  const bids = ed && state.queue.some(q => q.item_id === item.id);
+  const lockPrice = auc && bids, closed = ed && isClosed(item);
+  const rules = Object.entries(SALE_RULES).map(([k, [t, d]]) => `<label class="mode-opt"><input type="radio" name="rule" value="${k}"${ed && item.sale_rule === k ? " checked" : ""}><span><b>${t}</b>${d}</span></label>`).join("");
   dlg.innerHTML = `
     <form class="sheet dg-sheet" id="it-form" novalidate>
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <h2>물건 올리기</h2>
-      <label class="pick"><input type="file" accept="image/*" id="it-file"><span>사진 고르기</span></label>
-      <img class="proof" id="it-prev" alt="고른 사진 미리보기" hidden>
+      <h2>${ed ? "물건 고치기" : "물건 올리기"}</h2>
+      ${ed ? `<img class="proof" src="${esc(item.photo_url)}" alt="${esc(item.title)} 사진">` : `<label class="pick"><input type="file" accept="image/*" id="it-file"><span>사진 고르기</span></label>
+      <img class="proof" id="it-prev" alt="고른 사진 미리보기" hidden>`}
       <label class="field">물건 이름<input name="title" maxlength="40" placeholder="예: 러닝화 270mm, 요가 매트" autocomplete="off"></label>
       <label class="field">카테고리<select name="category"><option value="">고르기</option>${CATS.map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
-      <fieldset class="modes">
+      ${ed ? `<p class="field-fixed"><b>파는 방식</b> ${auc ? "경매" : "줄 세우기"}<span class="small">파는 방식과 사진은 바꿀 수 없습니다.</span></p>` : `<fieldset class="modes">
         <legend>파는 방식</legend>
-        <label class="mode-opt"><input type="radio" name="mode" value="queue" checked><span><b>줄 세우기</b>정한 가격에, 먼저 줄 선 순서로</span></label>
+        <label class="mode-opt"><input type="radio" name="mode" value="queue" checked><span><b>줄 세우기</b>정한 가격에, 줄 선 사람 중에서</span></label>
         <label class="mode-opt"><input type="radio" name="mode" value="auction"><span><b>경매</b>시작 가격부터, 손들고 가격을 부르게</span></label>
+      </fieldset>`}
+      <fieldset class="modes" id="rule-wrap"${auc ? " hidden" : ""}>
+        <legend>줄 선 사람 중 누구에게 팔까요</legend>
+        ${rules}
       </fieldset>
-      <label class="field"><span id="price-label">가격</span><span class="price-in"><input name="price" inputmode="numeric" maxlength="13" placeholder="0" autocomplete="off"><span>원</span></span></label>
-      <label class="check" id="free-wrap"><input type="checkbox" name="free"> 나눔으로 올리기</label>
-      <label class="field" id="ends-wrap" hidden>입찰 마감<input type="datetime-local" name="ends" step="600"><span class="small">이 시각이 지나면 손들 수 없습니다. 팔 사람은 마감 뒤에 고르면 됩니다.</span></label>
+      <label class="field"><span id="price-label">${auc ? "시작 가격" : "가격"}</span><span class="price-in"><input name="price" inputmode="numeric" maxlength="13" placeholder="0" autocomplete="off"${lockPrice ? " disabled" : ""}><span>원</span></span>${lockPrice ? `<span class="small">손 든 사람이 있어서 시작 가격은 바꿀 수 없습니다.</span>` : ""}</label>
+      <label class="check" id="free-wrap"${auc ? " hidden" : ""}><input type="checkbox" name="free"> 나눔으로 올리기</label>
+      <label class="field" id="ends-wrap"${auc && !closed ? "" : " hidden"}>입찰 마감<input type="datetime-local" name="ends" step="600"><span class="small">이 시각이 지나면 손들 수 없습니다. 팔 사람은 마감 뒤에 고르면 됩니다.</span></label>
       <label class="field">수령처<input name="pickup" maxlength="60" placeholder="예: 주말 운동 모임, 월드컵경기장" autocomplete="off"></label>
       <label class="field">설명<textarea name="description" maxlength="500" rows="4" placeholder="상태, 사이즈, 산 시기 같은 것"></textarea></label>
-      <button class="btn" id="it-go">올리기</button>
+      <button class="btn" id="it-go">${ed ? "고치기" : "올리기"}</button>
+      ${ed ? `<button type="button" class="btn ghost" id="it-back">고치지 않고 돌아가기</button>` : ""}
     </form>`;
   const f = $("#it-form"), file = $("#it-file"), prev = $("#it-prev");
+  const mode = () => ed ? item.mode : f.mode.value;
   let blob = null;
   $("#it-close").onclick = () => dlg.close();
-  file.onchange = async () => {
-    if (!file.files[0]) return;
-    try { blob = await shrink(file.files[0]); } catch (e) { return toast(e.message, true); }
-    prev.src = URL.createObjectURL(blob); prev.hidden = false; file.nextElementSibling.textContent = "다른 사진 고르기";
-  };
+  if (ed) {
+    f.title.value = item.title; f.category.value = item.category; f.pickup.value = item.pickup; f.description.value = item.description || "";
+    if (!auc && item.price === 0) { f.free.checked = true; f.price.disabled = true; }
+    else f.price.value = item.price.toLocaleString("ko-KR");
+    if (auc && item.ends_at) { f.ends.value = localInput(new Date(item.ends_at)); f.ends.min = localInput(new Date()); }
+    $("#it-back").onclick = () => openItem(item.id);
+  } else {
+    file.onchange = async () => {
+      if (!file.files[0]) return;
+      try { blob = await shrink(file.files[0]); } catch (e) { return toast(e.message, true); }
+      prev.src = URL.createObjectURL(blob); prev.hidden = false; file.nextElementSibling.textContent = "다른 사진 고르기";
+    };
+    f.querySelectorAll("input[name=mode]").forEach(r => (r.onchange = () => {
+      const a = f.mode.value === "auction";
+      $("#price-label").textContent = a ? "시작 가격" : "가격"; $("#free-wrap").hidden = a; $("#ends-wrap").hidden = !a; $("#rule-wrap").hidden = a;
+      if (a && !f.ends.value) { const d = new Date(Date.now() + 3 * 86400000); d.setHours(21, 0, 0, 0); f.ends.value = localInput(d); }
+      f.ends.min = localInput(new Date());
+      if (a && f.free.checked) { f.free.checked = false; f.price.disabled = false; }
+    }));
+  }
   f.price.oninput = () => { const d = f.price.value.replace(/\D/g, "").slice(0, 10); f.price.value = d ? Number(d).toLocaleString("ko-KR") : ""; };
   f.free.onchange = () => { f.price.disabled = f.free.checked; if (f.free.checked) f.price.value = ""; };
-  f.querySelectorAll("input[name=mode]").forEach(r => (r.onchange = () => {
-    const a = f.mode.value === "auction";
-    $("#price-label").textContent = a ? "시작 가격" : "가격"; $("#free-wrap").hidden = a; $("#ends-wrap").hidden = !a;
-    if (a && !f.ends.value) { const d = new Date(Date.now() + 3 * 86400000); d.setHours(21, 0, 0, 0); f.ends.value = localInput(d); }
-    f.ends.min = localInput(new Date());
-    if (a && f.free.checked) { f.free.checked = false; f.price.disabled = false; }
-  }));
   f.onsubmit = e => {
     e.preventDefault();
     const title = f.title.value.trim(), category = f.category.value, pickup = f.pickup.value.trim();
-    const digits = f.price.value.replace(/\D/g, "");
-    if (!blob) return toast("물건 사진을 먼저 골라 주십시오", true);
+    const a = mode() === "auction", rule = a ? null : (f.querySelector("input[name=rule]:checked") || {}).value;
+    const digits = lockPrice ? String(item.price) : f.price.value.replace(/\D/g, "");
+    if (!ed && !blob) return toast("물건 사진을 먼저 골라 주십시오", true);
     if (!title) return toast("물건 이름이 비어 있습니다", true);
     if (!category) return toast("카테고리를 골라야 합니다", true);
-    if (!f.free.checked && !digits) return toast(f.mode.value === "auction" ? "시작 가격을 적어야 합니다" : "가격을 적거나 나눔을 골라야 합니다", true);
+    if (!a && !rule) { $("#rule-wrap").scrollIntoView({ block: "center" }); return toast("줄 선 사람 중 누구에게 팔지 골라야 합니다", true); }
+    if (!f.free.checked && !digits) return toast(a ? "시작 가격을 적어야 합니다" : "가격을 적거나 나눔을 골라야 합니다", true);
     if (Number(digits) > MAX_PRICE) return toast("가격은 10억 원까지만 적을 수 있습니다", true);
     if (!pickup) return toast("수령처가 비어 있습니다", true);
     let ends_at = null;
-    if (f.mode.value === "auction") {
+    if (a && closed) ends_at = item.ends_at;
+    else if (a) {
       const t = f.ends.value ? new Date(f.ends.value).getTime() : NaN;
+      const same = ed && item.ends_at && Math.abs(t - new Date(item.ends_at).getTime()) < 60000;
       if (!t) { f.ends.focus(); return toast("입찰 마감 시각을 정해야 합니다", true); }
-      if (t <= Date.now() + 10 * 60000) { f.ends.focus(); return toast("입찰 마감은 지금부터 10분 뒤 이후여야 합니다", true); }
+      if (!same && t <= Date.now() + 10 * 60000) { f.ends.focus(); return toast("입찰 마감은 지금부터 10분 뒤 이후여야 합니다", true); }
       if (t > Date.now() + 30 * 86400000) { f.ends.focus(); return toast("입찰 마감은 30일 안이어야 합니다", true); }
-      ends_at = new Date(t).toISOString();
+      ends_at = same ? item.ends_at : new Date(t).toISOString();
     }
+    const d = { title, category, pickup, ends_at, sale_rule: rule, price: f.free.checked ? 0 : Number(digits), description: f.description.value.trim() };
     busy($("#it-go"), async () => {
-      await api.itemPost(state.me, { title, category, pickup, mode: f.mode.value, ends_at, price: f.free.checked ? 0 : Number(digits), description: f.description.value.trim() }, blob);
-      await refresh(); dlg.close(); state.cat = ""; viewDugeun(); toast("물건을 올렸습니다");
+      if (ed) {
+        await api.itemEdit(state.me, item.id, d);
+        await refresh(); if (location.hash.replace(/^#\/?/, "").startsWith("dugeun")) viewDugeun(); openItem(item.id); toast("물건을 고쳤습니다");
+      } else {
+        await api.itemPost(state.me, { ...d, mode: f.mode.value }, blob);
+        await refresh(); dlg.close(); state.cat = ""; viewDugeun(); toast("물건을 올렸습니다");
+      }
     });
   };
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
 }
 
 /* ---------- 라우터 ---------- */
