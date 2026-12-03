@@ -689,8 +689,7 @@ main { padding-top: .75rem; }
 .pod-fig .pf-torso { stroke-width: 12; }
 .pod-fig .pf-shell ellipse { fill: var(--sun); stroke: var(--forest); stroke-width: 1.6; }
 .pod-fig .pf-shell path { stroke: var(--forest); stroke-width: 1.4; stroke-linejoin: round; }
-.pod-fig .pf-crown { fill: var(--sun); stroke: var(--forest); stroke-width: 1.4; stroke-linejoin: round; }
-.pod-1 .pod-fig .pf-crown { fill: var(--cream); }
+.pod-fig .pf-crown { fill: currentColor; stroke: none; }
 .pod-fig .pf-alien ellipse, .pod-fig .pf-alien circle { fill: currentColor; stroke: none; }
 .pod-fig .pf-alien .pf-ant { stroke-width: 2.2; }
 .pod-fig:focus-visible svg { filter: drop-shadow(0 0 4px rgba(255,243,220,.85)); }
