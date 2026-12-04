@@ -831,3 +831,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .noti-list a.new { background: rgba(255,178,43,.22); }
 .noti-list a.new span { font-weight: 700; }
 .noti-list small { opacity: .65; font-size: .75rem; }
+.pod .pod-fig.cat { color: #1d1d1b; }
+.pod-fig .pf-ear { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.pod-fig .pf-tail { fill: none; stroke-width: 3.6; }
