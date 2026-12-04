@@ -834,3 +834,4 @@ a.btn { text-decoration: none; display: inline-block; }
 .pod .pod-fig.cat { color: #1d1d1b; }
 .pod-fig .pf-ear { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .pod-fig .pf-tail { fill: none; stroke-width: 3.6; }
+.pod-fig .pf-antler { fill: none; stroke-width: 2.4; }

@@ -1019,7 +1019,7 @@ function figJoints(p, spin = 1, k = 1) {
   };
 }
 // 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
-const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"], cat: ["자미에"] };
+const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"], cat: ["자미에"], deer: ["성종혁"] };
 const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-16" rx="10.5" ry="17.5"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
 const CROWN = `<path class="pf-crown" d="M-9.5 -49l-2-13 6 6 5.5-9.5 5.5 9.5 6-6-2 13z"/>`;
 // 외계인 머리: 넓적한 머리 + 더듬이 두 개
@@ -1027,6 +1027,9 @@ const ALIEN = `<g class="pf-alien"><path class="pf-ant" d="M-4 -50l-5 -9M4 -50l5
 // 검은 고양이: 뾰족한 귀 두 개 + 엉덩이에서 말려 올라가는 꼬리
 const CAT_EARS = `<path class="pf-ear" d="M-7.6 -45.5l-1.2-10.5 6.6 5.2zM7.6 -45.5l1.2-10.5-6.6 5.2z"/>`;
 const CAT_TAIL = `<path class="pf-tail" d="M-3 -3c-11 3-21-1-22.5-11-.6-4.5 1-8 3.8-9.5"/>`;
+// 노루: 짧은 뿔(가지 셋) + 옆으로 난 귀 + 짧은 꼬리
+const DEER_HEAD = `<path class="pf-antler" d="M-3.5 -49.5l-2.5-11.5M-5 -55.5l-4.5-2.5M-6 -61l-1.5-4M3.5 -49.5l2.5-11.5M5 -55.5l4.5-2.5M6 -61l1.5-4"/><path class="pf-ear" d="M-6.5 -47l-8.5-2.5 5.5 6.5zM6.5 -47l8.5-2.5-5.5 6.5z"/>`;
+const DEER_TAIL = `<path class="pf-ear" d="M-4 -4.5l-6.5-3.5 2 6z"/>`;
 const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n => (name || "").includes(n)));
 const SD = .6; // SD(2등신) 몸: 팔다리·몸통을 줄이고 머리를 키운다
 const PODIUM_FIG = (name = "") => {
@@ -1036,9 +1039,9 @@ const PODIUM_FIG = (name = "") => {
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
   // 머리를 목에 살짝 붙인다 (원래 위치에서 3.5 내림)
-  const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("cat") ? CAT_EARS : "");
+  const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("cat") ? CAT_EARS : "") + (props.includes("deer") ? DEER_HEAD : "");
   const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "")}</g>`;
-  const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + g("head", head) + arm("A")));
+  const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("deer") ? DEER_TAIL : "") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + g("head", head) + arm("A")));
   const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}</svg>`;
   return `<span class="pod-fig${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
