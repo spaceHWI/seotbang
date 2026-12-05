@@ -1899,6 +1899,75 @@ function route() {
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   size(); start();
 })();
+/* ---------- 오름오름 투표 부탁 (전면 팝업 + 탭 말풍선) ---------- */
+(() => {
+  const HIDE_KEY = "oreum_pop_hide";     // 값: "오늘 하루 보지 않기"를 누른 날짜(한국 시간)
+  const SEEN_KEY = "oreum_pop_seen";     // 같은 방문(탭) 안에서는 한 번만
+  const END = Date.parse("2026-12-10T00:00:00+09:00"); // 하입소문 투표 마감(12.9 23:59) 뒤로는 안 띄움
+  if (Date.now() >= END) return;
+  const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  const get = (s, k) => { try { return s.getItem(k); } catch { return null; } };
+  const set = (s, k, v) => { try { s.setItem(k, v); } catch { /* 저장 불가 */ } };
+  const url = OREUM_URL.split("?")[0];
+  const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const ARR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+  const tick = "OREUMOREUM × SEOTBANG — 하입소문 공모전 투표 12.9(수)까지 — ";
+
+  function openPop() {
+    if (get(localStorage, HIDE_KEY) === today() || get(sessionStorage, SEEN_KEY)) return startBubble();
+    if (document.querySelector("dialog[open]")) return setTimeout(openPop, 4000);
+    set(sessionStorage, SEEN_KEY, "1");
+    const d = document.createElement("dialog");
+    d.className = "oreum-pop";
+    d.setAttribute("aria-labelledby", "op-t");
+    d.innerHTML = `
+      <div class="op-tick" aria-hidden="true"><span>${tick.repeat(4)}</span></div>
+      <button type="button" class="op-x" aria-label="닫기">${X}</button>
+      <div class="op-body">
+        <h2 id="op-t" class="op-eyebrow"><i></i>홈페이지 유지 이벤트</h2>
+        <img class="op-logo" src="assets/oreum-logo.svg" alt="오름오름" width="433" height="128">
+        <p class="op-lede">오름오름 한번 둘러보시고, 괜찮으면 별점과 리뷰를 남겨 주세요. 리뷰가 곧 투표예요.</p>
+        <ol class="op-rows">
+          <li><b>01</b><span><em>입상하면</em>상금 최대 70만원 중 절반을 서트방 서버비와 이벤트 경품에 보탭니다. 경품은 최대 노다 005.</span><img class="op-prize op-shoe" src="assets/prize-norda005.webp" alt="노다 005" width="440" height="199"></li>
+          <li><b>02</b><span><em>리뷰 쓰면</em>주최측 추첨으로 네이버페이 최대 5만원.</span><img class="op-prize op-card" src="assets/prize-npay.svg" alt="네이버페이 5만원권" width="200" height="120"></li>
+        </ol>
+        <a class="op-go" href="${url}" target="_blank" rel="noopener"><span>평가 남기러 가기</span>${ARR}</a>
+      </div>
+      <div class="op-foot">
+        <button type="button" class="op-today">오늘 하루 보지 않기</button>
+        <button type="button" class="op-close">닫기</button>
+      </div>`;
+    document.body.appendChild(d);
+    const done = () => { d.close(); };
+    d.querySelector(".op-x").onclick = done;
+    d.querySelector(".op-close").onclick = done;
+    d.querySelector(".op-today").onclick = () => { set(localStorage, HIDE_KEY, today()); done(); };
+    d.querySelector(".op-go").onclick = () => setTimeout(done, 300);
+    d.addEventListener("click", e => { if (e.target === d) done(); });
+    d.addEventListener("close", () => { d.remove(); startBubble(); });
+    d.showModal();
+    d.querySelector(".op-x").blur();
+  }
+
+  // 하단 오름오름 탭에서 가끔 "투표 해주세요." 말풍선
+  let bubbleOn = false;
+  function startBubble() {
+    if (bubbleOn) return; bubbleOn = true;
+    const FIRST = 6000, EVERY = 30000, SHOW = 4500; // 제가 정한 값
+    const pop = () => {
+      const a = document.querySelector("#tabbar a.out");
+      if (Date.now() >= END || !a || document.hidden || document.querySelector("dialog[open]") || getComputedStyle(a).display === "none") return;
+      let b = a.querySelector(".oreum-bubble");
+      if (!b) { b = document.createElement("span"); b.className = "oreum-bubble"; b.setAttribute("aria-hidden", "true"); b.textContent = "투표 해주세요."; a.appendChild(b); }
+      a.classList.remove("nudge"); void a.offsetWidth; a.classList.add("nudge");
+      b.classList.add("show");
+      setTimeout(() => { b.classList.remove("show"); a.classList.remove("nudge"); }, SHOW);
+    };
+    setTimeout(() => { pop(); setInterval(pop, EVERY); }, FIRST);
+  }
+
+  setTimeout(openPop, 1200); // 첫 화면이 그려진 뒤에
+})();
 window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
 (async () => {
