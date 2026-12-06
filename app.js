@@ -1003,23 +1003,24 @@ const DANCE = [
 const DANCE_MS = 2600, DANCE_SPIN = [.84, .98]; // 마지막에 뛰어오르며 한 바퀴
 const rad = d => d * Math.PI / 180;
 // 발끝이 닿는 높이(엉덩이 기준). 두 다리 중 낮은 쪽.
-const footY = p => Math.max(...[[p[1], p[2]], [p[3], p[4]]].map(([t, k]) => FIG.thigh * Math.cos(rad(t)) + FIG.shin * Math.cos(rad(t + k))));
+const footY = (p, L = 1) => L * Math.max(...[[p[1], p[2]], [p[3], p[4]]].map(([t, k]) => FIG.thigh * Math.cos(rad(t)) + FIG.shin * Math.cos(rad(t + k))));
 const FIG_GROUND = footY(POSE_RUN) + FIG.cap;
 const r1 = n => Math.round(n * 10) / 10;
 // 자세를 관절별 transform 값으로
-function figJoints(p, spin = 1, k = 1) {
+function figJoints(p, spin = 1, k = 1, L = 1) { // L: 다리 길이 배수
   return {
-    root: `translate(${r1(p[11])} ${r1(FIG_GROUND - FIG.cap * k - footY(p) * k - p[10])}) scale(${r1(spin * 100) / 100} 1)`,
+    root: `translate(${r1(p[11])} ${r1(FIG_GROUND - FIG.cap * k - footY(p, L) * k - p[10])}) scale(${r1(spin * 100) / 100} 1)`,
     lean: `rotate(${r1(p[0])})`,
-    tA: `rotate(${r1(-p[1])})`, kA: `translate(0 ${FIG.thigh}) rotate(${r1(-p[2])})`,
-    tB: `rotate(${r1(-p[3])})`, kB: `translate(0 ${FIG.thigh}) rotate(${r1(-p[4])})`,
+    tA: `rotate(${r1(-p[1])})`, kA: `translate(0 ${r1(FIG.thigh * L)}) rotate(${r1(-p[2])})`,
+    tB: `rotate(${r1(-p[3])})`, kB: `translate(0 ${r1(FIG.thigh * L)}) rotate(${r1(-p[4])})`,
     aA: `translate(0 -27) rotate(${r1(-p[5])})`, eA: `translate(0 15) rotate(${r1(-p[6])})`,
     aB: `translate(0 -27) rotate(${r1(-p[7])})`, eB: `translate(0 15) rotate(${r1(-p[8])})`,
     head: `rotate(${r1(p[9])} 0 -30)`,
   };
 }
 // 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
-const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"], cat: ["자미에"], deer: ["성종혁"], hero: ["조태성"] };
+const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"], cat: ["자미에"], deer: ["성종혁"], hero: ["조태성"], longleg: ["조태성"] };
+const LONG_LEG = 2.6; // 다리 길이 배수 (조태성)
 const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-16" rx="10.5" ry="17.5"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
 const CROWN = `<path class="pf-crown" d="M-9.5 -49l-2-13 6 6 5.5-9.5 5.5 9.5 6-6-2 13z"/>`;
 // 외계인 머리: 넓적한 머리 + 더듬이 두 개
@@ -1036,19 +1037,20 @@ const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n 
 const SD = .6; // SD(2등신) 몸: 팔다리·몸통을 줄이고 머리를 키운다
 const PODIUM_FIG = (name = "") => {
   const props = figProps(name), round = props.includes("round"), sd = round || props.includes("sd"), k = sd ? SD : 1;
-  const j = figJoints(POSE_RUN, 1, k), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
+  const L = props.includes("longleg") ? LONG_LEG : 1, up = r1(footY(POSE_RUN) * (L - 1));
+  const j = figJoints(POSE_RUN, 1, k, L), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
   const sc = inner => sd ? `<g transform="scale(${SD})">${inner}</g>` : inner;
-  const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin}"/>`));
+  const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh * L}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin * L}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
   // 머리를 목에 살짝 붙인다 (원래 위치에서 3.5 내림)
   const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("cat") ? CAT_EARS : "") + (props.includes("deer") ? DEER_HEAD : "");
   const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "")}</g>`;
   const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("deer") ? DEER_TAIL : "") + (props.includes("shell") ? SHELL : "") + (props.includes("hero") ? HERO_CAPE : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + g("head", head) + arm("A")));
-  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91)} 60 91" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}</svg>`;
-  return `<span class="pod-fig${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
+  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}</svg>`;
+  return `<span class="pod-fig${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""}${L !== 1 ? ` data-l="${L}"` : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
 function figApply(fig, p, spin) {
-  const j = figJoints(p, spin, +(fig.dataset.k || 1));
+  const j = figJoints(p, spin, +(fig.dataset.k || 1), +(fig.dataset.l || 1));
   fig.querySelectorAll("[data-j]").forEach(el => el.setAttribute("transform", j[el.dataset.j]));
 }
 const figRaf = new WeakMap();
