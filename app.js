@@ -1027,8 +1027,8 @@ const ALIEN = `<g class="pf-alien"><path class="pf-ant" d="M-4 -50l-5 -9M4 -50l5
 // 검은 고양이: 뾰족한 귀 두 개 + 엉덩이에서 말려 올라가는 꼬리
 const CAT_EARS = `<path class="pf-ear" d="M-7.6 -45.5l-1.2-10.5 6.6 5.2zM7.6 -45.5l1.2-10.5-6.6 5.2z"/>`;
 const CAT_TAIL = `<path class="pf-tail" d="M-3 -3c-11 3-21-1-22.5-11-.6-4.5 1-8 3.8-9.5"/>`;
-// 노루: 짧은 뿔(가지 셋) + 옆으로 난 귀 + 짧은 꼬리
-const DEER_HEAD = `<path class="pf-antler" d="M-3.5 -49.5l-2.5-11.5M-5 -55.5l-4.5-2.5M-6 -61l-1.5-4M3.5 -49.5l2.5-11.5M5 -55.5l4.5-2.5M6 -61l1.5-4"/><path class="pf-ear" d="M-6.5 -47l-8.5-2.5 5.5 6.5zM6.5 -47l8.5-2.5-5.5 6.5z"/>`;
+// 노루: 짧은 뿔(가지 셋) + 옆으로 난 둥근 귀 + 짧은 꼬리
+const DEER_HEAD = `<path class="pf-antler" d="M-3.5 -49.5l-2.5-11.5M-5 -55.5l-4.5-2.5M-6 -61l-1.5-4M3.5 -49.5l2.5-11.5M5 -55.5l4.5-2.5M6 -61l1.5-4"/><ellipse class="pf-ear" cx="-10" cy="-48.5" rx="4.6" ry="3" transform="rotate(-28 -10 -48.5)"/><ellipse class="pf-ear" cx="10" cy="-48.5" rx="4.6" ry="3" transform="rotate(28 10 -48.5)"/>`;
 const DEER_TAIL = `<path class="pf-ear" d="M-4 -4.5l-6.5-3.5 2 6z"/>`;
 // 히어로: 어깨에서 뒤로 길게 휘날리는 망토
 const HERO_CAPE = `<path class="pf-cape" d="M3 -29C-10 -29-24-23-38-12c3.6 2.6 7.4 1.4 9.6-.6.8 3.4 4.8 4.6 8 3 1.4 3.2 5.4 3.8 8.2 1.6 1.8 2.6 5.6 2.6 7.6.2C-3-17 0-23 3-25z"/>`;
