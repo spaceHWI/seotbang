@@ -367,7 +367,7 @@ function demoApi() {
     async review(pass, id, status, reason) {
       if (db.admin !== pass) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
       const s = db.subs.find(s => s.id === id); if (!s) return;
-      s.status = status; s.reject_reason = status === "rejected" ? (reason || null) : null; s.reviewed_at = status === "pending" ? null : new Date().toISOString(); save();
+      s.status = status; s.reject_reason = status === "pending" ? null : (reason || null); s.reviewed_at = status === "pending" ? null : new Date().toISOString(); save();
     },
   };
 }
@@ -494,7 +494,7 @@ function notis() {
   const itemOf = id => (state.items || []).find(i => i.id === id);
   if (me) {
     (state.subs || []).filter(x => x.player_id === me && x.status !== "pending" && x.reviewed_at).forEach(x =>
-      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${CELLS[x.cell][0]} 인증이 승인됐습니다` : `${CELLS[x.cell][0]} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}`));
+      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${CELLS[x.cell][0]} 인증이 승인됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}` : `${CELLS[x.cell][0]} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}`));
     (state.queue || []).forEach(q => {
       const it = itemOf(q.item_id); if (!it || q.player_id === me) return;
       if (it.player_id === me) add(`q:${q.item_id}:${q.player_id}`, q.created_at, isAuction(it) ? `${nickOf(q.player_id)} 님이 ${it.title}에 손들었습니다` : `${nickOf(q.player_id)} 님이 ${it.title}에 줄을 섰습니다`, `#/dugeun/${it.id}`);
@@ -656,7 +656,7 @@ function openCell(pid, cell, mine) {
   const note = {
     empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : "아직 인증샷이 없습니다.",
     pending: "운영진 확인 중.",
-    approved: "승인 완료.",
+    approved: "승인 완료." + (s && s.reject_reason ? ` 운영진 코멘트: ${s.reject_reason}` : ""),
     rejected: "반려됐습니다." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine ? " 사진을 다시 올려 주십시오." : ""),
   }[st];
   const canUpload = mine && st !== "approved";
@@ -1174,7 +1174,7 @@ async function viewAdmin() {
         <div class="q-body">
           <p class="q-who">${esc(name(s.player_id))}</p>
           <p class="q-what">${esc(CELLS[s.cell][0])}${CELLS[s.cell][1] ? ` <small>${esc(CELLS[s.cell][1])}</small>` : ""}</p>
-          <p class="small">${new Date(s.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 올림${s.reject_reason ? ` / 반려 사유: ${esc(s.reject_reason)}` : ""}</p>
+          <p class="small">${new Date(s.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 올림${s.reject_reason ? ` / ${s.status === "approved" ? "코멘트" : "반려 사유"}: ${esc(s.reject_reason)}` : ""}</p>
           <div class="q-act">
             ${s.status !== "approved" ? `<button type="button" class="btn" data-act="approved">승인</button>` : ""}
             ${s.status !== "rejected" ? `<button type="button" class="btn ghost" data-act="rejected">반려</button>` : ""}
@@ -1198,15 +1198,16 @@ async function viewAdmin() {
       await api.review(state.adminToken, id, act, reason); await refresh(); $("#dlg").close(); viewAdmin();
       toast({ approved: "승인했습니다", rejected: "반려했습니다", pending: "확인 전으로 되돌렸습니다" }[act]);
     });
-    if (act !== "rejected") return run(b, null);
-    const dlg = $("#dlg"), s = state.subs.find(x => x.id === id);
+    if (act === "pending") return run(b, null);
+    const dlg = $("#dlg"), s = state.subs.find(x => x.id === id), ok = act === "approved";
     dlg.innerHTML = `
       <form class="sheet" id="reject-form">
         <button type="button" class="close" id="reject-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <h2>반려하기</h2>
+        <h2>${ok ? "승인하기" : "반려하기"}</h2>
         <p>${esc(name(s.player_id))} · ${esc(CELLS[s.cell][0])}</p>
-        <label class="field">반려 사유<input name="reason" maxlength="200" placeholder="참가자에게 보입니다. 비워 둬도 됩니다" autocomplete="off"></label>
-        <button class="btn" id="reject-go">반려하기</button>
+        ${ok ? `<img class="proof" src="${esc(s.photo_url)}" alt="인증샷" style="max-height:14rem">` : ""}
+        <label class="field">${ok ? "코멘트" : "반려 사유"}<input name="reason" maxlength="200" placeholder="${ok ? "예: 일출 멋지네요! " : ""}참가자에게 보입니다. 비워 둬도 됩니다" autocomplete="off"></label>
+        <button class="btn" id="reject-go">${ok ? "승인하기" : "반려하기"}</button>
       </form>`;
     $("#reject-close").onclick = () => dlg.close();
     $("#reject-form").onsubmit = ev => { ev.preventDefault(); run($("#reject-go"), ev.target.reason.value.trim()); };

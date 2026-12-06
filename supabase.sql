@@ -328,7 +328,8 @@ begin
   if p_status not in ('pending','approved','rejected') then raise exception '없는 상태입니다'; end if;
   update bingo_submissions
   set status = p_status,
-      reject_reason = case when p_status = 'rejected'
+      -- 반려 사유 또는 승인 코멘트 (참가자에게 보임)
+      reject_reason = case when p_status in ('approved','rejected')
                            then left(nullif(btrim(coalesce(p_reason, '')), ''), 200) end,
       reviewed_at = case when p_status = 'pending' then null else now() end
   where id = p_submission;
