@@ -1873,20 +1873,41 @@ function route() {
   const ctx = cv.getContext("2d");
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let w = 0, h = 0, flakes = [], raf = 0, last = 0;
+  // 2026-12-06(한국 시간) 하루는 눈 대신 우박
+  const HAIL = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }) === "2026-12-06";
   const make = top => {
     const z = Math.random(); // 0 멀리, 1 가까이
+    if (HAIL) return { x: Math.random() * w, y: top ? -10 - Math.random() * h * .5 : Math.random() * h, r: 2 + z * 3, v: 380 + z * 320, sway: 0, ph: 0, a: .5 + z * .5, bounce: 0 };
     return { x: Math.random() * w, y: top ? -8 : Math.random() * h, r: 1 + z * 2.6, v: 18 + z * 42, sway: 8 + Math.random() * 18, ph: Math.random() * 6.28, a: .35 + z * .55 };
   };
   const size = () => {
     const d = Math.min(window.devicePixelRatio || 1, 2);
     w = window.innerWidth; h = window.innerHeight;
     cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.round(Math.min(110, w * h / 9000));
+    const n = Math.round(Math.min(HAIL ? 120 : 110, w * h / (HAIL ? 6500 : 9000)));
     flakes = Array.from({ length: n }, () => make(false));
     draw(0);
   };
   const draw = dt => {
     ctx.clearRect(0, 0, w, h);
+    if (HAIL) {
+      // 우박: 빠르게 떨어져 바닥에서 한두 번 튀고 사라진다
+      const floor = h - 6;
+      for (const f of flakes) {
+        f.v = Math.min(f.v + 900 * dt, 760 + f.r * 40); f.y += f.v * dt; f.x += (f.bounce ? f.vx : 0) * dt;
+        if (f.y > floor && f.v > 0) {
+          if (f.bounce >= 2) { Object.assign(f, make(true)); continue; }
+          f.y = floor; f.v = -f.v * (.32 - f.bounce * .12); f.vx = (Math.random() - .5) * 120; f.bounce++;
+        }
+        ctx.globalAlpha = f.a * (f.bounce ? .7 : 1);
+        ctx.fillStyle = "#e6f4ff";
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.globalAlpha = f.a;
+        ctx.beginPath(); ctx.arc(f.x - f.r * .35, f.y - f.r * .35, f.r * .38, 0, 6.2832); ctx.fill();
+        if (!f.bounce) { ctx.globalAlpha = f.a * .35; ctx.fillStyle = "#e6f4ff"; ctx.fillRect(f.x - f.r * .3, f.y - f.r * 7, f.r * .6, f.r * 6); }
+      }
+      return;
+    }
     ctx.fillStyle = "#fff3dc";
     for (const f of flakes) {
       f.y += f.v * dt; f.ph += dt * .9;
