@@ -835,9 +835,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .pod-fig .pf-ear { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .pod-fig .pf-tail { fill: none; stroke-width: 3.6; }
 .pod-fig .pf-antler { fill: none; stroke-width: 2.4; }
-@media (prefers-reduced-motion: reduce) { 
 /* ===== 오름오름 투표 부탁 팝업 ===== */
-dialog.oreum-pop { --neon: #00ffa3; --void: #0b0f0d; position: fixed; width: min(23rem, calc(100vw - 1.5rem)); overflow: hidden; padding: 0; border-radius: 1.25rem; background: var(--void); color: #f2f5f3; text-align: left; box-shadow: 0 0 0 1px rgba(0,255,163,.18), 0 30px 80px rgba(0,0,0,.6); isolation: isolate; }
+dialog.oreum-pop { --neon: #00ffa3; --void: #0b0f0d; position: fixed; width: min(23rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0; border-radius: 1.25rem; background: var(--void); color: #f2f5f3; text-align: left; box-shadow: 0 0 0 1px rgba(0,255,163,.18), 0 30px 80px rgba(0,0,0,.6); isolation: isolate; }
 dialog.oreum-pop::before { content: ""; position: absolute; inset: -40% -30% auto; height: 80%; z-index: -1; background: radial-gradient(closest-side, rgba(0,255,163,.22), transparent 70%); filter: blur(10px); }
 dialog.oreum-pop::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .07; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px); background-size: 3px 3px; }
 dialog.oreum-pop::backdrop { background: rgba(3,8,6,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -883,3 +882,10 @@ dialog.oreum-pop[open] { animation: op-in .6s cubic-bezier(.16,1,.3,1); }
 .tabbar a.out.nudge svg { animation: op-nudge 1.2s ease-in-out 2; }
 @keyframes op-nudge { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-12deg) scale(1.1); } 40% { transform: rotate(10deg) scale(1.1); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { dialog.oreum-pop[open], .op-tick span, .op-logo, .op-eyebrow i, .op-go::before, .tabbar a.out.nudge svg { animation: none; } .oreum-bubble { transition: none; } }
+/* 키 작은 화면: 여백·로고를 줄여 한 화면에 들어가게 */
+@media (max-height: 44rem) {
+  .op-body { padding-top: 1rem; gap: .625rem; }
+  .op-logo { width: 58%; }
+  .op-rows li { padding: .55rem 0; }
+  .op-go { padding: .8rem 1rem; }
+}
