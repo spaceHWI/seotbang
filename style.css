@@ -835,6 +835,12 @@ a.btn { text-decoration: none; display: inline-block; }
 .pod-fig .pf-ear { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .pod-fig .pf-tail { fill: none; stroke-width: 3.6; }
 .pod-fig .pf-antler { fill: none; stroke-width: 2.4; }
+/* 히어로(조태성): 빨간 망토가 휘날리고 가슴에 노란 마름모 엠블럼 */
+.pod-fig .pf-cape { fill: #e0301e; stroke: none; transform-box: fill-box; transform-origin: 100% 0; animation: pf-cape 1.1s ease-in-out infinite alternate; }
+.pod-fig .pf-mark path { fill: #fdb12a; stroke: #b3200f; stroke-width: 1; stroke-linejoin: round; }
+.pod-fig .pf-mark .pf-star { fill: #e0301e; stroke: none; }
+@keyframes pf-cape { from { transform: skewY(-4deg) scaleX(.94); } to { transform: skewY(5deg) scaleX(1.06); } }
+@media (prefers-reduced-motion: reduce) { .pod-fig .pf-cape { animation: none; } }
 
 /* ===== 오름오름 투표 부탁 팝업 ===== */
 dialog.oreum-pop { --neon: #00ffa3; --void: #0b0f0d; position: fixed; width: min(23rem, calc(100vw - 1.5rem)); overflow: hidden; padding: 0; border-radius: 1.25rem; background: var(--void); color: #f2f5f3; text-align: left; box-shadow: 0 0 0 1px rgba(0,255,163,.18), 0 30px 80px rgba(0,0,0,.6); isolation: isolate; }
