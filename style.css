@@ -835,11 +835,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .pod-fig .pf-ear { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .pod-fig .pf-tail { fill: none; stroke-width: 3.6; }
 .pod-fig .pf-antler { fill: none; stroke-width: 2.4; }
-/* 히어로(조태성): 길게 휘날리는 빨간 망토 */
-.pod-fig .pf-cape { fill: #e0301e; stroke: #7a1408; stroke-width: 1.3; stroke-linejoin: round; transform-box: fill-box; transform-origin: 100% 0; animation: pf-cape 1.1s ease-in-out infinite alternate; }
-@keyframes pf-cape { from { transform: skewY(-5deg) scaleX(.96); } to { transform: skewY(4deg) scaleX(1.04); } }
-@media (prefers-reduced-motion: reduce) { .pod-fig .pf-cape { animation: none; } }
-
+@media (prefers-reduced-motion: reduce) { 
 /* ===== 오름오름 투표 부탁 팝업 ===== */
 dialog.oreum-pop { --neon: #00ffa3; --void: #0b0f0d; position: fixed; width: min(23rem, calc(100vw - 1.5rem)); overflow: hidden; padding: 0; border-radius: 1.25rem; background: var(--void); color: #f2f5f3; text-align: left; box-shadow: 0 0 0 1px rgba(0,255,163,.18), 0 30px 80px rgba(0,0,0,.6); isolation: isolate; }
 dialog.oreum-pop::before { content: ""; position: absolute; inset: -40% -30% auto; height: 80%; z-index: -1; background: radial-gradient(closest-side, rgba(0,255,163,.22), transparent 70%); filter: blur(10px); }
