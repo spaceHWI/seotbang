@@ -1893,6 +1893,7 @@ function route() {
     if (HAIL) {
       // 우박: 빠르게 떨어져 바닥에서 한두 번 튀고 사라진다
       const floor = h - 6;
+      ctx.fillStyle = "#fff3dc"; // 눈과 같은 색, 납작하게
       for (const f of flakes) {
         f.v = Math.min(f.v + 900 * dt, 760 + f.r * 40); f.y += f.v * dt; f.x += (f.bounce ? f.vx : 0) * dt;
         if (f.y > floor && f.v > 0) {
@@ -1900,11 +1901,7 @@ function route() {
           f.y = floor; f.v = -f.v * (.32 - f.bounce * .12); f.vx = (Math.random() - .5) * 120; f.bounce++;
         }
         ctx.globalAlpha = f.a * (f.bounce ? .7 : 1);
-        ctx.fillStyle = "#e6f4ff";
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.globalAlpha = f.a;
-        ctx.beginPath(); ctx.arc(f.x - f.r * .35, f.y - f.r * .35, f.r * .38, 0, 6.2832); ctx.fill();
-        if (!f.bounce) { ctx.globalAlpha = f.a * .35; ctx.fillStyle = "#e6f4ff"; ctx.fillRect(f.x - f.r * .3, f.y - f.r * 7, f.r * .6, f.r * 6); }
       }
       return;
     }
