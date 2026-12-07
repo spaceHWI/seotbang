@@ -923,12 +923,23 @@ dialog.oreum-pop[open] { animation: op-in .6s cubic-bezier(.16,1,.3,1); }
 @media (min-width: 40.01rem) { .dog { width: 1.95rem; } .pod-dogs { --w: 1.95rem; } .pod-dogs.crowd { --w: 1.6rem; } .pod-stage .pod-fig { transform: translateX(1.5rem); } }
 @media (prefers-reduced-motion: reduce) { .dog .dk-tail, .dog .dk-ear, .dog .dk-leg, .dog .dk-bod, .pod-dogs.crowd .dog, .pod-dogs.crowd .dog svg { animation: none; } }
 
-/* 홈 화면에 추가 */
+/* 홈 화면에 추가 — 오름오름 팝업과 같은 틀, 서트방 색 */
 .foot .a2hs-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.a2hs-icon { display: grid; justify-items: center; gap: .3rem; font-size: .75rem; font-weight: 600; }
-.a2hs-icon img { border-radius: 14px; box-shadow: 0 4px 14px rgba(15,53,38,.25); }
-.a2hs .btn { justify-self: stretch; text-align: center; text-decoration: none; }
-.a2hs-dev { border-top: 1px solid rgba(15,53,38,.15); padding-top: .6rem; }
-.a2hs-dev summary { cursor: pointer; font-weight: 700; }
-.a2hs-dev summary em { margin-left: .35rem; padding: .1rem .45rem; border-radius: 999px; background: var(--sun); font-style: normal; font-size: .7rem; vertical-align: .1em; }
-.a2hs-dev ol { margin: .5rem 0 .2rem; padding-left: 1.2rem; line-height: 1.6; }
+dialog.sb-pop { --neon: var(--sun); --void: #07291d; box-shadow: 0 0 0 1px rgba(253,177,42,.22), 0 30px 80px rgba(0,0,0,.6); }
+dialog.sb-pop::before { background: radial-gradient(closest-side, rgba(253,177,42,.2), transparent 70%); }
+dialog.sb-pop .op-tick { border-bottom-color: rgba(253,177,42,.25); background: rgba(253,177,42,.07); }
+dialog.sb-pop .op-eyebrow i { animation-name: sb-ping; }
+@keyframes sb-ping { 0% { box-shadow: 0 0 0 0 rgba(253,177,42,.6); } 100% { box-shadow: 0 0 0 .6rem rgba(253,177,42,0); } }
+.sb-app { display: grid; justify-items: start; gap: .4rem; margin: .25rem 0 0; font-size: .75rem; font-weight: 600; color: rgba(242,245,243,.8); }
+.sb-app img { width: 4.5rem; height: 4.5rem; border-radius: 1.05rem; box-shadow: 0 12px 30px rgba(0,0,0,.45), 0 0 26px rgba(253,177,42,.25); animation: op-float 5s ease-in-out infinite; }
+.sb-app span { width: 4.5rem; text-align: center; }
+.sb-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: .25rem; border-radius: 999px; background: rgba(255,255,255,.06); }
+.sb-seg button { padding: .55rem .25rem; border: 0; border-radius: 999px; background: transparent; color: rgba(242,245,243,.6); font: 700 .8125rem/1 var(--body); cursor: pointer; transition: background .2s, color .2s; }
+.sb-seg button[aria-selected="true"] { background: var(--neon); color: #04130c; }
+.sb-rows li { grid-template-columns: 2.25rem 1fr; }
+.sb-rows span { color: rgba(242,245,243,.7); }
+dialog.sb-pop .op-go { border: 0; width: 100%; font: inherit; font-weight: 800; font-size: 1.0625rem; cursor: pointer; box-shadow: 0 10px 30px rgba(253,177,42,.25); }
+dialog.sb-pop .op-go svg { stroke: var(--neon); }
+.sb-foot { grid-template-columns: 1fr; }
+.sb-foot button + button, .sb-foot button { color: rgba(242,245,243,.85); }
+@media (prefers-reduced-motion: reduce) { .sb-app img { animation: none; } }
