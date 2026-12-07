@@ -922,3 +922,13 @@ dialog.oreum-pop[open] { animation: op-in .6s cubic-bezier(.16,1,.3,1); }
 @keyframes dog-look { 0% { transform: scaleX(1); } 72% { transform: scaleX(-1); } }
 @media (min-width: 40.01rem) { .dog { width: 1.95rem; } .pod-dogs { --w: 1.95rem; } .pod-dogs.crowd { --w: 1.6rem; } .pod-stage .pod-fig { transform: translateX(1.5rem); } }
 @media (prefers-reduced-motion: reduce) { .dog .dk-tail, .dog .dk-ear, .dog .dk-leg, .dog .dk-bod, .pod-dogs.crowd .dog, .pod-dogs.crowd .dog svg { animation: none; } }
+
+/* 홈 화면에 추가 */
+.foot .a2hs-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.a2hs-icon { display: grid; justify-items: center; gap: .3rem; font-size: .75rem; font-weight: 600; }
+.a2hs-icon img { border-radius: 14px; box-shadow: 0 4px 14px rgba(15,53,38,.25); }
+.a2hs .btn { justify-self: stretch; text-align: center; text-decoration: none; }
+.a2hs-dev { border-top: 1px solid rgba(15,53,38,.15); padding-top: .6rem; }
+.a2hs-dev summary { cursor: pointer; font-weight: 700; }
+.a2hs-dev summary em { margin-left: .35rem; padding: .1rem .45rem; border-radius: 999px; background: var(--sun); font-style: normal; font-size: .7rem; vertical-align: .1em; }
+.a2hs-dev ol { margin: .5rem 0 .2rem; padding-left: 1.2rem; line-height: 1.6; }

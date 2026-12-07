@@ -1504,6 +1504,36 @@ function openShotForm() {
   dlg.showModal();
 }
 
+/* ---------- 홈 화면에 추가 안내 ---------- */
+let a2hsPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); a2hsPrompt = e; });
+function openA2hs() {
+  const ua = navigator.userAgent, dlg = $("#dlg");
+  const kakao = /KAKAOTALK/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const samsung = /SamsungBrowser/i.test(ua), android = /Android/i.test(ua);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const here = ios ? "ios" : samsung ? "samsung" : android ? "android" : "";
+  const sec = (k, title, steps) => `<details class="a2hs-dev"${k === here ? " open" : ""}><summary>${title}${k === here ? " <em>지금 기기</em>" : ""}</summary><ol>${steps.map(t => `<li>${t}</li>`).join("")}</ol></details>`;
+  dlg.innerHTML = `<div class="sheet a2hs">
+    <button type="button" class="close" id="a2hs-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>홈 화면에 추가</h2>
+    <div class="a2hs-icon"><img src="assets/icon-180.png" alt="" width="60" height="60"><span>서트방</span></div>
+    <p>앱처럼 아이콘 한 번으로 빙고와 두근을 엽니다.</p>
+    ${standalone ? `<p class="guide">이미 홈 화면 아이콘으로 열었습니다.</p>` : ""}
+    ${kakao ? `<p class="guide">카카오톡 안에서는 추가할 수 없습니다. 먼저 사파리나 크롬으로 열어 주십시오.</p><a class="btn" href="kakaotalk://web/openExternal?url=${encodeURIComponent(location.origin + location.pathname + "?app")}">다른 브라우저로 열기</a>` : ""}
+    ${a2hsPrompt && !kakao ? `<button type="button" class="btn" id="a2hs-go">바로 설치</button>` : ""}
+    ${sec("ios", "아이폰 · 사파리", ["아래쪽 <b>공유</b> 버튼(네모에 위 화살표)을 누릅니다. 안 보이면 <b>⋯</b>을 먼저 누릅니다.", "<b>홈 화면에 추가</b>를 고릅니다.", "오른쪽 위 <b>추가</b>를 누릅니다."])}
+    ${sec("android", "안드로이드 · 크롬", ["오른쪽 위 <b>⋮</b>을 누릅니다.", "<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 고릅니다.", "<b>설치</b>(또는 <b>추가</b>)를 누릅니다."])}
+    ${sec("samsung", "갤럭시 · 삼성 인터넷", ["아래쪽 <b>≡</b> 메뉴를 누릅니다.", "<b>현재 페이지 추가</b>를 고릅니다.", "<b>홈 화면</b>을 누릅니다."])}
+  </div>`;
+  $("#a2hs-x").onclick = () => dlg.close();
+  const go = $("#a2hs-go");
+  if (go) go.onclick = async () => { a2hsPrompt.prompt(); await a2hsPrompt.userChoice.catch(() => {}); a2hsPrompt = null; dlg.close(); };
+  if (!dlg.open) dlg.showModal();
+}
+document.addEventListener("click", e => { if (e.target.closest("#a2hs-open")) openA2hs(); });
+if (new URLSearchParams(location.search).has("app")) setTimeout(openA2hs, 700); // 카톡 공지 링크 ?app 으로 바로 안내
+
 /* ---------- 두근 (장터) ---------- */
 const CATS = ["운동화", "운동복", "가방·조끼", "장비·용품", "시계·전자기기", "보급·영양", "기타"];
 const ITEM_STATUS = { open: "판매 중", reserved: "예약 중", done: "거래 완료" };
