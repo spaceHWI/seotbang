@@ -1077,7 +1077,7 @@ function podDance(fig) {
 // 빙고 한 줄마다 강아지(픽토그램) 한 마리가 뒤에서 졸졸 따라온다 (빙고 최대 12줄 = 최대 12마리)
 // 4마리부터는 와글와글: 크기·속도·통통 튀는 박자를 마리마다 조금씩 다르게 (제가 정한 값)
 const DOG_MAX = 12, DOG_CROWD = 4;
-const DOG = `<svg viewBox="0 0 30 21" aria-hidden="true"><path class="dk-tail" d="M8.4 10.2C6 9.6 4.6 7.6 5 4.6"/><g class="dk-legs dk-a"><path d="M19.4 11.4l2.6 4.2-.9 4.6h1.4M9 11.4l-3 3.8 1.2 5h1.4"/></g><g class="dk-legs dk-b"><path d="M18.6 11.4l-1.4 4.4.9 4.4h1.4M9.8 11.4l1.4 4.2-1.6 4.6h1.4"/></g><path class="dk-torso" d="M8.6 10.8C11 12 16 12 19.4 10.6L21.8 7"/><circle class="dk-hd" cx="23.4" cy="6" r="3.3"/><path class="dk-snout" d="M25 6.8h3.1"/><circle class="dk-nose" cx="28.6" cy="6.6" r=".9"/><path class="dk-ear" d="M22.6 3.2c-1.6-.2-2.4 1.6-1.9 4"/></svg>`;
+const DOG = `<svg viewBox="0 0 30 21" aria-hidden="true"><path class="dk-leg dk-l1" d="M11.4 13v6"/><path class="dk-leg dk-l3" d="M18.4 13v6"/><path class="dk-leg dk-l2" d="M9.6 13v6.2"/><path class="dk-leg dk-l4" d="M16.8 13v6.2"/><g class="dk-bod"><path class="dk-tail" d="M7.6 11.2C6 10.6 5.2 9 5.6 7.4"/><path class="dk-torso" d="M10 12.4h8"/><circle class="dk-hd" cx="21.6" cy="8" r="4.6"/><circle class="dk-hd" cx="25.4" cy="9.6" r="2.4"/><path class="dk-ear" d="M19.6 4.8c-1.4.4-1.8 2.6-1.2 4.6"/></g></svg>`;
 // 와글와글 자리: [뒤로 물러난 정도, 위로 올라간 정도(멀리 있는 줄), 크기, 박자] — 강아지 몸 폭 단위
 const DOG_SPOT = [[0, 0, 1, 0], [0.8, 0, 1, 0.37], [0.4, 0.44, 0.84, 0.71], [1.6, 0, 1, 0.19], [1.2, 0.44, 0.84, 0.53], [2.4, 0, 1, 0.88], [0.8, 0.82, 0.7, 0.29], [2.0, 0.44, 0.84, 0.63], [1.6, 0.82, 0.7, 0.11], [2.8, 0.44, 0.84, 0.79], [0.0, 0.82, 0.7, 0.45], [2.4, 0.82, 0.7, 0.95]];
 const dogsHtml = n => {
