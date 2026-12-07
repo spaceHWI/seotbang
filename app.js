@@ -1074,13 +1074,22 @@ function podDance(fig) {
   };
   figRaf.set(fig, requestAnimationFrame(step));
 }
-// 빙고 한 줄마다 강아지 한 마리가 뒤에서 졸졸 따라온다 (많아도 6마리까지, 제가 정한 값)
-const DOG_MAX = 6;
-const DOG = `<svg viewBox="0 0 26 20" aria-hidden="true"><path class="dg-tail" d="M5 10.5C3 9 2.6 6.2 4 4.6"/><g class="dg-legs dg-a"><path d="M7.5 14v3.6M14.5 14v3.6"/></g><g class="dg-legs dg-b"><path d="M10 14v3.6M17 14v3.6"/></g><ellipse class="dg-body" cx="11.5" cy="11.6" rx="7.2" ry="4.3"/><circle class="dg-body" cx="19" cy="7.6" r="4.4"/><ellipse class="dg-body" cx="22.6" cy="9" rx="2.3" ry="1.7"/><ellipse class="dg-ear" cx="17.2" cy="7.6" rx="1.7" ry="3" transform="rotate(18 17.2 7.6)"/><circle class="dg-dot" cx="20.4" cy="6.6" r=".75"/><circle class="dg-dot" cx="24.6" cy="8.4" r=".95"/></svg>`;
+// 빙고 한 줄마다 강아지(픽토그램) 한 마리가 뒤에서 졸졸 따라온다 (빙고 최대 12줄 = 최대 12마리)
+// 4마리부터는 와글와글: 크기·속도·통통 튀는 박자를 마리마다 조금씩 다르게 (제가 정한 값)
+const DOG_MAX = 12, DOG_CROWD = 4;
+const DOG = `<svg viewBox="0 0 26 20" aria-hidden="true"><path class="dg-tail" d="M6 11L3.2 6.8"/><g class="dg-legs dg-a"><path d="M6.8 11.5v7M16.6 11.5v7"/></g><g class="dg-legs dg-b"><path d="M9 11.5v7M18.6 11.5v7"/></g><path class="dg-torso" d="M6.5 11.2h11.8L20.4 7"/><circle class="dg-head" cx="21" cy="6" r="3.4"/><path class="dg-ear" d="M19.4 3.6l-1.9 4.2"/></svg>`;
+// 와글와글 자리: [뒤로 물러난 정도, 위로 올라간 정도(멀리 있는 줄), 크기, 박자] — 강아지 몸 폭 단위
+const DOG_SPOT = [[0, 0, 1, 0], [0.8, 0, 1, 0.37], [0.4, 0.44, 0.84, 0.71], [1.6, 0, 1, 0.19], [1.2, 0.44, 0.84, 0.53], [2.4, 0, 1, 0.88], [0.8, 0.82, 0.7, 0.29], [2.0, 0.44, 0.84, 0.63], [1.6, 0.82, 0.7, 0.11], [2.8, 0.44, 0.84, 0.79], [0.0, 0.82, 0.7, 0.45], [2.4, 0.82, 0.7, 0.95]];
 const dogsHtml = n => {
   const k = Math.min(n, DOG_MAX);
   if (!k) return "";
-  return `<span class="pod-dogs" aria-label="빙고 ${n}개, 강아지 ${k}마리">${Array.from({ length: k }, (_, i) => `<span class="dog" style="--d:${i}">${DOG}</span>`).join("")}</span>`;
+  const crowd = k >= DOG_CROWD;
+  const dog = i => {
+    const [x, y, sc, r] = DOG_SPOT[i];
+    const st = crowd ? `--d:${i};--x:${x};--y:${y};--s:${sc};--r:${r};z-index:${y ? (y > .6 ? 1 : 2) : 3}` : `--d:${i}`;
+    return `<span class="dog" style="${st}">${DOG}</span>`;
+  };
+  return `<span class="pod-dogs${crowd ? " crowd" : ""}" aria-label="빙고 ${n}개, 강아지 ${k}마리">${Array.from({ length: k }, (_, i) => dog(i)).join("")}</span>`;
 };
 // 시상대 사람은 늘 제자리에서 달린다 (춤출 때만 멈춤)
 const POSE_RUN_M = [12, -22, -62, 45, -45, -72, 72, 50, 62, 0, 0, 0];
