@@ -1507,10 +1507,10 @@ function openShotForm() {
 /* ---------- 홈 화면에 추가 안내 ---------- */
 let a2hsPrompt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); a2hsPrompt = e; });
-const A2HS_STEPS = {
-  ios: ["아이폰 · 사파리", [["주소창 옆 ≡", "누르고 메뉴에서 공유를 고릅니다. 예전 사파리는 아래 공유 버튼(□↑)."], ["홈 화면에 추가", "목록을 내려 고릅니다."], ["추가", "오른쪽 위를 누르면 끝."]]],
-  android: ["안드로이드 · 크롬", [["⋮ 메뉴", "오른쪽 위 점 세 개를 누릅니다."], ["홈 화면에 추가", "'앱 설치'로 보일 수도 있어요."], ["설치", "누르면 끝."]]],
-  samsung: ["갤럭시 · 삼성 인터넷", [["≡ 메뉴", "아래쪽 줄 세 개를 누릅니다."], ["현재 페이지 추가", "메뉴에서 고릅니다."], ["홈 화면", "추가할 곳으로 고르면 끝."]]],
+const A2HS_STEPS = { // 그림(assets/guide-<기기>-v1.webp)과 같은 순서
+  ios: ["아이폰 · 사파리", [["주소창 옆 ≡", "예전엔 아래 □↑"], ["공유", "메뉴 맨 위"], ["홈 화면에 추가", "안 보이면 목록을 아래로"], ["오른쪽 위 추가", "로고가 보이면 성공"]]],
+  android: ["안드로이드 · 크롬", [["오른쪽 위 ⋮", "주소창 오른쪽 점 세 개"], ["홈 화면에 추가", "'앱 설치'로 보일 수도"], ["설치", "또는 '추가'"], ["홈 화면 확인", "로고 아이콘이 생겨요"]]],
+  samsung: ["갤럭시 · 삼성 인터넷", [["아래 ≡ 메뉴", "오른쪽 아래 줄 세 개"], ["페이지 추가", "메뉴에서 골라요"], ["홈 화면", "추가할 곳"], ["추가", "로고가 보이면 성공"]]],
 };
 const A2HS_HIDE = "sb_a2hs_hide", A2HS_SEEN = "sb_a2hs_seen";
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -1534,7 +1534,7 @@ function openA2hs() {
   const d = document.createElement("dialog");
   d.className = "oreum-pop sb-pop";
   d.setAttribute("aria-labelledby", "sb-t");
-  const rows = k => A2HS_STEPS[k][1].map(([h, t], i) => `<li><b>0${i + 1}</b><span><em>${h}</em>${t}</span></li>`).join("");
+  const rows = k => A2HS_STEPS[k][1].map(([h, t], i) => `<li><b>0${i + 1}</b><em>${h}</em><small>${t}</small></li>`).join("");
   const cta = kakao ? `<a class="op-go" href="kakaotalk://web/openExternal?url=${encodeURIComponent(location.origin + location.pathname + "?app")}"><span>다른 브라우저로 열기</span>${ARR}</a>`
     : a2hsPrompt ? `<button type="button" class="op-go" id="a2hs-go"><span>바로 설치</span>${ARR}</button>` : "";
   d.innerHTML = `
@@ -1545,7 +1545,7 @@ function openA2hs() {
       <div class="sb-app"><img src="assets/icon-180-v3.png" alt="" width="180" height="180"><span>서트방</span></div>
       <p class="op-lede">${standalone ? "이미 홈 화면 아이콘으로 열었어요. 이렇게 쓰시면 됩니다." : kakao ? "카카오톡 안에서는 추가가 안 돼요. 먼저 다른 브라우저로 열어 주세요." : "아이콘 한 번이면 빙고와 두근이 앱처럼 열려요."}</p>
       <div class="sb-seg" role="tablist">${Object.entries(A2HS_STEPS).map(([k, [n]]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === dev}">${n.split(" · ")[0]}</button>`).join("")}</div>
-      <div class="sb-stack">${Object.keys(A2HS_STEPS).map(k => `<ol class="op-rows sb-rows" data-k="${k}"${k === dev ? "" : " inert"}>${rows(k)}</ol>`).join("")}</div>
+      <div class="sb-stack">${Object.keys(A2HS_STEPS).map(k => `<div class="sb-rows" data-k="${k}"${k === dev ? "" : " inert"}><img class="sb-shot" src="assets/guide-${k}-v1.webp" alt="" width="880" height="466"><ol class="sb-caps">${rows(k)}</ol></div>`).join("")}</div>
       ${cta}
     </div>
     <div class="op-foot"><button type="button" class="op-today">다시 보지 않기</button><button type="button" class="op-close">닫기</button></div>`;

@@ -939,8 +939,12 @@ dialog.sb-pop .op-eyebrow i { animation-name: sb-ping; }
 .sb-stack { display: grid; } /* 세 기기 안내를 겹쳐 두고 가장 긴 것 높이로 고정 */
 .sb-stack > .sb-rows { grid-area: 1 / 1; align-self: start; transition: opacity .2s; }
 .sb-stack > .sb-rows[inert] { visibility: hidden; opacity: 0; }
-.sb-rows li { grid-template-columns: 2.25rem 1fr; }
-.sb-rows span { color: rgba(242,245,243,.7); }
+.sb-shot { display: block; width: 100%; height: auto; }
+.sb-caps { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.sb-caps li { display: grid; align-content: start; gap: .2rem; font-size: .75rem; line-height: 1.3; }
+.sb-caps b { font: 400 .8125rem/1 var(--display); color: var(--neon); }
+.sb-caps em { font-style: normal; font-weight: 800; color: #fff; }
+.sb-caps small { color: rgba(242,245,243,.55); font-size: .6875rem; }
 dialog.sb-pop .op-go { border: 0; width: 100%; font: inherit; font-weight: 800; font-size: 1.0625rem; cursor: pointer; box-shadow: 0 10px 30px rgba(253,177,42,.25); }
 dialog.sb-pop .op-go svg { stroke: var(--neon); }
 @media (prefers-reduced-motion: reduce) { .sb-app img { animation: none; } }
