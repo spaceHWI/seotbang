@@ -1512,12 +1512,22 @@ const A2HS_STEPS = {
   android: ["안드로이드 · 크롬", [["⋮ 메뉴", "오른쪽 위 점 세 개를 누릅니다."], ["홈 화면에 추가", "'앱 설치'로 보일 수도 있어요."], ["설치", "누르면 끝."]]],
   samsung: ["갤럭시 · 삼성 인터넷", [["≡ 메뉴", "아래쪽 줄 세 개를 누릅니다."], ["현재 페이지 추가", "메뉴에서 고릅니다."], ["홈 화면", "추가할 곳으로 고르면 끝."]]],
 };
+const A2HS_HIDE = "sb_a2hs_hide", A2HS_SEEN = "sb_a2hs_seen";
+const a2hsDay = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// 자동 안내: 오름오름 팝업 다음 차례. 홈 화면 앱으로 열었거나, 오늘 하루 보지 않기, 이번 방문에 이미 봤으면 안 띄움
+function autoA2hs() {
+  try { if (isStandalone() || localStorage.getItem(A2HS_HIDE) === a2hsDay() || sessionStorage.getItem(A2HS_SEEN)) return; } catch { return; }
+  if (document.querySelector("dialog[open]")) return setTimeout(autoA2hs, 4000);
+  openA2hs();
+}
 function openA2hs() {
   if (document.querySelector("dialog.sb-pop[open]")) return;
+  try { sessionStorage.setItem(A2HS_SEEN, "1"); } catch { /* 저장 불가 */ }
   const ua = navigator.userAgent;
   const kakao = /KAKAOTALK/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const samsung = /SamsungBrowser/i.test(ua), android = /Android/i.test(ua);
-  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const standalone = isStandalone();
   let dev = ios ? "ios" : samsung ? "samsung" : "android";
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const ARR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>';
@@ -1539,11 +1549,12 @@ function openA2hs() {
       <div class="sb-stack">${Object.keys(A2HS_STEPS).map(k => `<ol class="op-rows sb-rows" data-k="${k}"${k === dev ? "" : " inert"}>${rows(k)}</ol>`).join("")}</div>
       ${cta}
     </div>
-    <div class="op-foot sb-foot"><button type="button" class="op-close">닫기</button></div>`;
+    <div class="op-foot"><button type="button" class="op-today">오늘 하루 보지 않기</button><button type="button" class="op-close">닫기</button></div>`;
   document.body.appendChild(d);
   const done = () => d.close();
   d.querySelector(".op-x").onclick = done;
   d.querySelector(".op-close").onclick = done;
+  d.querySelector(".op-today").onclick = () => { try { localStorage.setItem(A2HS_HIDE, a2hsDay()); } catch { /* 저장 불가 */ } done(); };
   d.addEventListener("click", e => { if (e.target === d) done(); });
   d.addEventListener("close", () => d.remove());
   d.querySelectorAll(".sb-seg button").forEach(btn => (btn.onclick = () => {
@@ -1557,7 +1568,10 @@ function openA2hs() {
   d.querySelector(".op-x").blur();
 }
 document.addEventListener("click", e => { if (e.target.closest("#a2hs-open")) openA2hs(); });
-if (new URLSearchParams(location.search).has("app")) setTimeout(openA2hs, 300); // 카톡 공지 링크 ?app 으로 바로 안내
+if (new URLSearchParams(location.search).has("app")) { // 공지 링크(?app): 안내를 맨 먼저. 주소에서 ?app 은 지워 새로고침 때 다시 안 뜨게
+  history.replaceState(null, "", location.pathname + location.hash);
+  setTimeout(openA2hs, 300);
+} // 카톡 공지 링크 ?app 으로 바로 안내
 
 /* ---------- 두근 (장터) ---------- */
 const CATS = ["운동화", "운동복", "가방·조끼", "장비·용품", "시계·전자기기", "보급·영양", "기타"];
@@ -2012,7 +2026,7 @@ function route() {
   const HIDE_KEY = "oreum_pop_hide";     // 값: "오늘 하루 보지 않기"를 누른 날짜(한국 시간)
   const SEEN_KEY = "oreum_pop_seen";     // 같은 방문(탭) 안에서는 한 번만
   const END = Date.parse("2026-12-10T00:00:00+09:00"); // 하입소문 투표 마감(12.9 23:59) 뒤로는 안 띄움
-  if (Date.now() >= END) return;
+  if (Date.now() >= END) return void setTimeout(autoA2hs, 1200); // 투표 끝나면 홈 화면 안내만
   const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   const get = (s, k) => { try { return s.getItem(k); } catch { return null; } };
   const set = (s, k, v) => { try { s.setItem(k, v); } catch { /* 저장 불가 */ } };
@@ -2022,7 +2036,7 @@ function route() {
   const tick = "OREUMOREUM × SEOTBANG — 하입소문 공모전 투표 12.9(수)까지 — ";
 
   function openPop() {
-    if (get(localStorage, HIDE_KEY) === today() || get(sessionStorage, SEEN_KEY)) return startBubble();
+    if (get(localStorage, HIDE_KEY) === today() || get(sessionStorage, SEEN_KEY)) { startBubble(); return autoA2hs(); }
     if (document.querySelector("dialog[open]")) return setTimeout(openPop, 4000); // 다른 창이 떠 있으면 닫힐 때까지 기다림 (한 번에 하나만)
     set(sessionStorage, SEEN_KEY, "1");
     const d = document.createElement("dialog");
@@ -2052,7 +2066,7 @@ function route() {
     d.querySelector(".op-today").onclick = () => { set(localStorage, HIDE_KEY, today()); done(); };
     d.querySelector(".op-go").onclick = () => setTimeout(done, 300);
     d.addEventListener("click", e => { if (e.target === d) done(); });
-    d.addEventListener("close", () => { d.remove(); startBubble(); });
+    d.addEventListener("close", () => { d.remove(); startBubble(); setTimeout(autoA2hs, 500); }); // 오름오름 다음에 홈 화면 안내
     d.showModal();
     d.querySelector(".op-x").blur();
   }

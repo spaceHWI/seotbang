@@ -943,6 +943,4 @@ dialog.sb-pop .op-eyebrow i { animation-name: sb-ping; }
 .sb-rows span { color: rgba(242,245,243,.7); }
 dialog.sb-pop .op-go { border: 0; width: 100%; font: inherit; font-weight: 800; font-size: 1.0625rem; cursor: pointer; box-shadow: 0 10px 30px rgba(253,177,42,.25); }
 dialog.sb-pop .op-go svg { stroke: var(--neon); }
-.sb-foot { grid-template-columns: 1fr; }
-.sb-foot button + button, .sb-foot button { color: rgba(242,245,243,.85); }
 @media (prefers-reduced-motion: reduce) { .sb-app img { animation: none; } }
