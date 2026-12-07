@@ -1074,11 +1074,34 @@ function podDance(fig) {
   };
   figRaf.set(fig, requestAnimationFrame(step));
 }
+// 빙고 한 줄마다 강아지 한 마리가 뒤에서 졸졸 따라온다 (많아도 6마리까지, 제가 정한 값)
+const DOG_MAX = 6;
+const DOG = `<svg viewBox="0 0 26 20" aria-hidden="true"><path class="dg-tail" d="M5 10.5C3 9 2.6 6.2 4 4.6"/><g class="dg-legs dg-a"><path d="M7.5 14v3.6M14.5 14v3.6"/></g><g class="dg-legs dg-b"><path d="M10 14v3.6M17 14v3.6"/></g><ellipse class="dg-body" cx="11.5" cy="11.6" rx="7.2" ry="4.3"/><circle class="dg-body" cx="19" cy="7.6" r="4.4"/><ellipse class="dg-body" cx="22.6" cy="9" rx="2.3" ry="1.7"/><ellipse class="dg-ear" cx="17.2" cy="7.6" rx="1.7" ry="3" transform="rotate(18 17.2 7.6)"/><circle class="dg-dot" cx="20.4" cy="6.6" r=".75"/><circle class="dg-dot" cx="24.6" cy="8.4" r=".95"/></svg>`;
+const dogsHtml = n => {
+  const k = Math.min(n, DOG_MAX);
+  if (!k) return "";
+  return `<span class="pod-dogs" aria-label="빙고 ${n}개, 강아지 ${k}마리">${Array.from({ length: k }, (_, i) => `<span class="dog" style="--d:${i}">${DOG}</span>`).join("")}</span>`;
+};
+// 시상대 사람은 늘 제자리에서 달린다 (춤출 때만 멈춤)
+const POSE_RUN_M = [12, -22, -62, 45, -45, -72, 72, 50, 62, 0, 0, 0];
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const STRIDE = 640; // 한 걸음 주기(ms), 제가 정한 값
+  const tick = now => {
+    if (!document.hidden) {
+      const u = (1 - Math.cos(2 * Math.PI * now / STRIDE)) / 2, hop = Math.abs(Math.sin(2 * Math.PI * now / STRIDE)) * 2.5;
+      const pose = POSE_RUN.map((v, n) => v + (POSE_RUN_M[n] - v) * u); pose[10] = hop;
+      document.querySelectorAll(".pod-fig:not(.dance)").forEach(f => figApply(f, pose, 1));
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
 function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   if (!top.length) return "";
   const slot = (r, place) => r ? `<div class="pod pod-${place}">
-      ${PODIUM_FIG(r.p.nickname)}
+      <span class="pod-stage">${PODIUM_FIG(r.p.nickname)}${dogsHtml(r.lines.length)}</span>
       <a class="pod-step" href="#/u/${esc(r.p.id)}">
         <b class="pod-rank">${r.rank}</b>
         <span class="pod-name">${esc(r.p.nickname)}</span>
