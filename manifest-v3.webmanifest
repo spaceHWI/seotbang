@@ -1,0 +1,15 @@
+{
+  "name": "서트방 SEOTBANG",
+  "short_name": "서트방",
+  "start_url": "/seotbang/",
+  "scope": "/seotbang/",
+  "display": "standalone",
+  "background_color": "#fff3dc",
+  "theme_color": "#14573f",
+  "lang": "ko",
+  "icons": [
+    { "src": "/seotbang/assets/icon-180-v3.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/seotbang/assets/icon-192-v3.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/seotbang/assets/icon-512-v3.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

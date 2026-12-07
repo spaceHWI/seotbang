@@ -1543,7 +1543,7 @@ function openA2hs() {
     <button type="button" class="op-x" aria-label="닫기">${X}</button>
     <div class="op-body">
       <h2 id="sb-t" class="op-eyebrow"><i></i>홈 화면에 추가</h2>
-      <div class="sb-app"><img src="assets/icon-180.png" alt="" width="180" height="180"><span>서트방</span></div>
+      <div class="sb-app"><img src="assets/icon-180-v3.png" alt="" width="180" height="180"><span>서트방</span></div>
       <p class="op-lede">${standalone ? "이미 홈 화면 아이콘으로 열었어요. 이렇게 쓰시면 됩니다." : kakao ? "카카오톡 안에서는 추가가 안 돼요. 먼저 다른 브라우저로 열어 주세요." : "아이콘 한 번이면 빙고와 두근이 앱처럼 열려요."}</p>
       <div class="sb-seg" role="tablist">${Object.entries(A2HS_STEPS).map(([k, [n]]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === dev}">${n.split(" · ")[0]}</button>`).join("")}</div>
       <div class="sb-stack">${Object.keys(A2HS_STEPS).map(k => `<ol class="op-rows sb-rows" data-k="${k}"${k === dev ? "" : " inert"}>${rows(k)}</ol>`).join("")}</div>
