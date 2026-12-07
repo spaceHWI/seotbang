@@ -1513,11 +1513,10 @@ const A2HS_STEPS = {
   samsung: ["갤럭시 · 삼성 인터넷", [["≡ 메뉴", "아래쪽 줄 세 개를 누릅니다."], ["현재 페이지 추가", "메뉴에서 고릅니다."], ["홈 화면", "추가할 곳으로 고르면 끝."]]],
 };
 const A2HS_HIDE = "sb_a2hs_hide", A2HS_SEEN = "sb_a2hs_seen";
-const a2hsDay = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-// 자동 안내: 오름오름 팝업 다음 차례. 홈 화면 앱으로 열었거나, 오늘 하루 보지 않기, 이번 방문에 이미 봤으면 안 띄움
+// 자동 안내: 오름오름 팝업 다음 차례. 홈 화면 앱으로 열었거나, 다시 보지 않기를 눌렀거나, 이번 방문에 이미 봤으면 안 띄움
 function autoA2hs() {
-  try { if (isStandalone() || localStorage.getItem(A2HS_HIDE) === a2hsDay() || sessionStorage.getItem(A2HS_SEEN)) return; } catch { return; }
+  try { if (isStandalone() || localStorage.getItem(A2HS_HIDE) || sessionStorage.getItem(A2HS_SEEN)) return; } catch { return; }
   if (document.querySelector("dialog[open]")) return setTimeout(autoA2hs, 4000);
   openA2hs();
 }
@@ -1549,12 +1548,12 @@ function openA2hs() {
       <div class="sb-stack">${Object.keys(A2HS_STEPS).map(k => `<ol class="op-rows sb-rows" data-k="${k}"${k === dev ? "" : " inert"}>${rows(k)}</ol>`).join("")}</div>
       ${cta}
     </div>
-    <div class="op-foot"><button type="button" class="op-today">오늘 하루 보지 않기</button><button type="button" class="op-close">닫기</button></div>`;
+    <div class="op-foot"><button type="button" class="op-today">다시 보지 않기</button><button type="button" class="op-close">닫기</button></div>`;
   document.body.appendChild(d);
   const done = () => d.close();
   d.querySelector(".op-x").onclick = done;
   d.querySelector(".op-close").onclick = done;
-  d.querySelector(".op-today").onclick = () => { try { localStorage.setItem(A2HS_HIDE, a2hsDay()); } catch { /* 저장 불가 */ } done(); };
+  d.querySelector(".op-today").onclick = () => { try { localStorage.setItem(A2HS_HIDE, "1"); } catch { /* 저장 불가 */ } done(); };
   d.addEventListener("click", e => { if (e.target === d) done(); });
   d.addEventListener("close", () => d.remove());
   d.querySelectorAll(".sb-seg button").forEach(btn => (btn.onclick = () => {
