@@ -1525,7 +1525,7 @@ function openA2hs() {
   const d = document.createElement("dialog");
   d.className = "oreum-pop sb-pop";
   d.setAttribute("aria-labelledby", "sb-t");
-  const rows = () => A2HS_STEPS[dev][1].map(([k, t], i) => `<li><b>0${i + 1}</b><span><em>${k}</em>${t}</span></li>`).join("");
+  const rows = k => A2HS_STEPS[k][1].map(([h, t], i) => `<li><b>0${i + 1}</b><span><em>${h}</em>${t}</span></li>`).join("");
   const cta = kakao ? `<a class="op-go" href="kakaotalk://web/openExternal?url=${encodeURIComponent(location.origin + location.pathname + "?app")}"><span>다른 브라우저로 열기</span>${ARR}</a>`
     : a2hsPrompt ? `<button type="button" class="op-go" id="a2hs-go"><span>바로 설치</span>${ARR}</button>` : "";
   d.innerHTML = `
@@ -1536,7 +1536,7 @@ function openA2hs() {
       <div class="sb-app"><img src="assets/icon-180.png" alt="" width="180" height="180"><span>서트방</span></div>
       <p class="op-lede">${standalone ? "이미 홈 화면 아이콘으로 열었어요. 이렇게 쓰시면 됩니다." : kakao ? "카카오톡 안에서는 추가가 안 돼요. 먼저 다른 브라우저로 열어 주세요." : "아이콘 한 번이면 빙고와 두근이 앱처럼 열려요."}</p>
       <div class="sb-seg" role="tablist">${Object.entries(A2HS_STEPS).map(([k, [n]]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === dev}">${n.split(" · ")[0]}</button>`).join("")}</div>
-      <ol class="op-rows sb-rows">${rows()}</ol>
+      <div class="sb-stack">${Object.keys(A2HS_STEPS).map(k => `<ol class="op-rows sb-rows" data-k="${k}"${k === dev ? "" : " inert"}>${rows(k)}</ol>`).join("")}</div>
       ${cta}
     </div>
     <div class="op-foot sb-foot"><button type="button" class="op-close">닫기</button></div>`;
@@ -1549,7 +1549,7 @@ function openA2hs() {
   d.querySelectorAll(".sb-seg button").forEach(btn => (btn.onclick = () => {
     dev = btn.dataset.k;
     d.querySelectorAll(".sb-seg button").forEach(x => x.setAttribute("aria-selected", x === btn));
-    d.querySelector(".sb-rows").innerHTML = rows();
+    d.querySelectorAll(".sb-rows").forEach(o => (o.inert = o.dataset.k !== dev));
   }));
   const go = d.querySelector("#a2hs-go");
   if (go) go.onclick = async () => { a2hsPrompt.prompt(); await a2hsPrompt.userChoice.catch(() => {}); a2hsPrompt = null; done(); };
