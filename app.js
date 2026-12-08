@@ -665,7 +665,10 @@ function renderNav() {
   const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX")
     + `<a href="${OREUM_URL}" class="nav-sec nav-out" target="_blank" rel="noopener" title="새 창으로 열립니다">오름오름${EXT}</a>`;
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
-  $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + bell + admin;
+  const who = state.me ? `<button type="button" class="linkish" id="logout">나가기</button>`
+    : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
+  $("#nav").innerHTML = links + who + bell + admin;
+  const lg = $("#login-btn"); if (lg) lg.onclick = () => openLogin();
   const b = $("#bell"); if (b) b.onclick = openNotis;
   updateBell();
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
@@ -948,11 +951,13 @@ function kakaoDone(r) {
     refresh().catch(() => {}).then(() => { route(); toast(`${r.nickname} 님, 환영합니다`); });
   } else {
     state.kakao = { ticket: r.ticket, name: r.name || "" };
-    location.hash = "#/"; route();
+    route();
+    if (currentSection() !== "home") openLogin();
   }
 }
 const linkDone = async r => {
   state.kakao = null; setMe({ id: r.id, nickname: r.nickname, token: r.token });
+  if ($("#dlg").open) $("#dlg").close();
   await refresh(); route();
 };
 const linkFail = (box, e) => {
@@ -1841,7 +1846,21 @@ const RAISER = '<svg class="runner" viewBox="0 0 32 36" aria-hidden="true"><circ
 const MAX_PRICE = 1000000000; // 서버와 같은 상한
 const TALK = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.800 4 3 7.200 3 11c0 2.400 1.500 4.500 3.900 5.700L6 20.500l4.300-2.700c.600.100 1.100.100 1.700.100 5.200 0 9-3.100 9-6.900S17.200 4 12 4z"/></svg>'.replace(/\.([0-9])00/g, ".$1");
 const SHARE = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>';
-const needLogin = () => { toast("서트방 회원만 할 수 있습니다. 첫 화면에서 카카오로 시작해 주십시오", true); $("#dlg").close(); location.hash = "#/"; };
+const needLogin = () => openLogin("서트방 회원만 쓸 수 있는 기능입니다. 카카오로 로그인해 주십시오.");
+// 로그인 창: 상단 "로그인" 버튼이나 회원 기능을 누르면 뜬다. 카카오에서 돌아오면 보던 화면으로 온다.
+function openLogin(why) {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `
+    <div class="sheet login-sheet">
+      <button type="button" class="close" id="lg-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>서트방 로그인</h2>
+      ${why ? `<p class="small">${esc(why)}</p>` : ""}
+      <section class="enter" id="login-box"></section>
+    </div>`;
+  $("#lg-close").onclick = () => dlg.close();
+  enterBox($("#login-box"));
+  if (!dlg.open) dlg.showModal();
+}
 
 function tokensHtml(q, max, auction) {
   return q.slice(0, max).map(x => `<i class="tok-s${state.me && x.player_id === state.me.id ? " me" : ""}">${auction ? RAISER : RUNNER}</i>`).join("") +
