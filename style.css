@@ -983,9 +983,19 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 .gpx-map { position: relative; display: grid; place-items: center; height: 17rem; border-radius: 4px; overflow: hidden; background: var(--forest); color: var(--cream); }
 .gpx-map .gpx-shape.big { width: 70%; height: 80%; }
 .gpx-map-msg { position: absolute; left: .5rem; right: .5rem; bottom: .5rem; font-size: .8125rem; text-align: center; }
-.gpx-prev { display: grid; place-items: center; height: 10rem; padding: .75rem; border-radius: 4px; background: var(--forest); }
+.gpx-prev { display: grid; place-items: center; height: 10rem; padding: .75rem; border-radius: 4px; background: var(--forest); overflow: hidden; }
 .gpx-prev[hidden] { display: none; }
-.gpx-prev .gpx-shape { width: auto; height: 100%; aspect-ratio: 1; }
+.gpx-prev .gpx-shape { width: 8.5rem; height: 8.5rem; }
+.gpx-overview { position: relative; height: 20rem; margin: 0 0 .75rem; border-radius: 4px; overflow: hidden; background: var(--forest); color: var(--cream); }
+@media (min-width: 40rem) { .gpx-overview { height: 26rem; } }
+.gpx-tools { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .625rem; }
+.gpx-count { font-size: .875rem; font-weight: 700; white-space: nowrap; }
+.gpx-tools .seg { flex: none; gap: 0; border: 2px solid var(--forest); border-radius: 999px; overflow: hidden; }
+.gpx-tools .seg button { flex: none; padding: .35rem .8rem; border: 0; border-radius: 0; font-size: .8125rem; }
+.gpx-swatch { display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border-radius: 50%; background: var(--c, var(--sun)); vertical-align: .05em; }
+.gpx-card { box-shadow: inset 4px 0 0 var(--c, transparent); }
+.km-pin { display: block; width: 14px; height: 14px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--c, var(--sun)); box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: pointer; }
+.gx-dl-note { margin: .375rem 0 0; text-align: center; opacity: .8; }
 .km-dot { display: block; padding: .1rem .45rem; border-radius: 999px; background: var(--forest); color: var(--cream); font: 700 .75rem/1.4 var(--body); box-shadow: 0 1px 4px rgba(0,0,0,.35); white-space: nowrap; }
 .km-dot.end { background: #e64100; }
 .gpx-big { display: flex; align-items: baseline; gap: .75rem; margin: 0; }
