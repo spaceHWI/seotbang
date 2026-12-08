@@ -916,7 +916,7 @@ drop policy if exists "bingo gpx read" on public.bingo_gpx;
 create policy "bingo gpx read" on public.bingo_gpx for select using (true);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('seotbang-gpx', 'seotbang-gpx', true, 2097152, array['application/gpx+xml', 'image/png'])
+values ('seotbang-gpx', 'seotbang-gpx', true, 20971520, array['application/gpx+xml', 'image/png'])
 on conflict (id) do update
   set public = excluded.public,
       file_size_limit = excluded.file_size_limit,
