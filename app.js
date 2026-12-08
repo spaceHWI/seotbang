@@ -2171,6 +2171,7 @@ function viewDugeun() {
           <span class="item-title">${esc(i.title)}</span>
           <span class="item-price">${isAuction(i) ? `<small>시작</small> ` : ""}${won(i.price)}</span>
           <span class="item-meta">${PIN}${esc(i.pickup)}</span>
+          <span class="gpx-who">${esc(nickOf(i.player_id))}</span>
           ${!isAuction(i) && i.sale_rule ? `<span class="item-rule">${SALE_RULES[i.sale_rule][0]}</span>` : ""}
           ${endsText(i, true) ? `<span class="item-ends${isClosed(i) ? " closed" : ""}">${endsText(i, true)}</span>` : ""}
           <span class="item-queue">${q.length ? `${tokensHtml(q, 4, isAuction(i))}<span>${isAuction(i) ? `손든 사람 ${q.length}명` : `줄 ${q.length}명`}</span>${isAuction(i) && topOffer(q) > 0 ? `<span class="offer-top">최고 ${won(topOffer(q))}</span>` : ""}` : `<span>${isAuction(i) ? "아직 손 든 사람이 없습니다" : "아직 줄이 없습니다"}</span>`}</span>
