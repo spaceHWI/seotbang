@@ -665,7 +665,7 @@ function renderNav() {
   const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX")
     + `<a href="${OREUM_URL}" class="nav-sec nav-out" target="_blank" rel="noopener" title="새 창으로 열립니다">오름오름${EXT}</a>`;
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
-  const who = state.me ? `<button type="button" class="linkish" id="logout">나가기</button>`
+  const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
     : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
   $("#nav").innerHTML = links + who + bell + admin;
   const lg = $("#login-btn"); if (lg) lg.onclick = () => openLogin();

@@ -1003,7 +1003,7 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 .modes input[name=source_note] { width: 100%; padding: .7rem .75rem; border: 2px solid var(--forest); border-radius: 4px; font: inherit; font-size: 1rem; }
 .modes input[name=source_note][hidden] { display: none; }
 
-/* 상단 로그인 버튼(카카오 노란색) + 로그인 창 */
-.nav-login { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .875rem; border: 0; border-radius: 999px; background: #fee500; color: #191919; font: inherit; font-weight: 700; cursor: pointer; }
-.nav-login:hover { filter: brightness(.96); }
+/* 상단 로그인 버튼(서트방 주황) + 로그인 창 */
+.nav-login { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .875rem; border: 0; border-radius: 999px; background: var(--track); color: var(--cream); font: inherit; font-weight: 700; cursor: pointer; }
+.nav-login:hover { background: var(--track-deep); }
 .login-sheet .enter { margin: 0; padding: 0; background: none; box-shadow: none; }
