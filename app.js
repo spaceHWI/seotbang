@@ -117,7 +117,7 @@ const LIVE = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase);
 
 function liveApi() {
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
-  const BUCKET = "bingo-proofs";
+  const BUCKET = "bingo-proofs", GPX_BUCKET = "seotbang-gpx";
   async function putThumb(path, blob, token) {
     const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", headers: { "x-bingo-token": token } });
     if (up.error && !/exists|Duplicate/i.test(up.error.message)) throw new Error(up.error.message);
@@ -225,13 +225,59 @@ function liveApi() {
     },
     review: (token, id, status, reason) =>
       rpc("bingo_review", { p_token: token, p_submission: id, p_status: status, p_reason: reason || null }),
+    // 카카오 로그인: 인가 코드는 Edge Function(kakao-login)이 카카오에 확인한다
+    async kakaoEnter(code, redirect) {
+      let r;
+      try {
+        r = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/functions/v1/kakao-login`, {
+          method: "POST", headers: { "content-type": "application/json", apikey: cfg.supabaseKey },
+          body: JSON.stringify({ code, redirect_uri: redirect }),
+        });
+      } catch { throw new Error("카카오 로그인 확인에 실패했습니다. 잠시 뒤 다시 시도해 주십시오"); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "카카오 로그인 확인에 실패했습니다. 잠시 뒤 다시 시도해 주십시오");
+      return j;
+    },
+    kakaoLink: (ticket, nick, pass) => rpc("bingo_kakao_link", { p_ticket: ticket, p_nickname: nick, p_pass: pass }),
+    kakaoLinkCode: (ticket, nick, code) => rpc("bingo_kakao_link_code", { p_ticket: ticket, p_nickname: nick, p_code: code }),
+    kakaoJoin: (ticket, nick, contact) => rpc("bingo_kakao_join", { p_ticket: ticket, p_nickname: nick, p_contact: contact }),
+    adminUnlinked: token => rpc("bingo_admin_unlinked", { p_token: token }),
+    adminLinkCode: (token, id) => rpc("bingo_admin_link_code", { p_token: token, p_player: id }),
+    // GPX: 목록에는 경로(track)를 빼고 받는다. 상세를 열 때 그 GPX 경로만 받는다.
+    async listGpx() {
+      const { data, error } = await sb.from("bingo_gpx")
+        .select("id,player_id,title,area,distance_km,gain_m,surfaces,source,source_note,description,gpx_path,shape,status,removed_reason,removed_at,created_at")
+        .order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return data.map(g => {
+        const gpx_url = sb.storage.from(GPX_BUCKET).getPublicUrl(g.gpx_path).data.publicUrl;
+        return { ...g, distance_km: Number(g.distance_km), gpx_url, thumb_url: gpx_url.replace(/\.gpx$/, ".png") };
+      });
+    },
+    async gpxTrack(id) {
+      const { data, error } = await sb.from("bingo_gpx").select("track").eq("id", id).single();
+      if (error) throw new Error(error.message);
+      return data.track;
+    },
+    async gpxPost(me, d, gpxBlob, png) {
+      const base = `${me.id}/g-${Date.now()}`, opt = type => ({ contentType: type, cacheControl: "31536000", headers: { "x-bingo-token": me.token } });
+      const up = await sb.storage.from(GPX_BUCKET).upload(`${base}.gpx`, gpxBlob, opt("application/gpx+xml"));
+      if (up.error) throw new Error("GPX 파일이 올라가지 않았습니다. " + up.error.message);
+      if (png) await sb.storage.from(GPX_BUCKET).upload(`${base}.png`, png, opt("image/png")).catch(() => {}); // 미리보기 그림은 없어도 된다
+      return rpc("bingo_gpx_post", { p_token: me.token, p_title: d.title, p_area: d.area, p_distance: d.distance, p_gain: d.gain, p_surfaces: d.surfaces,
+        p_source: d.source, p_source_note: d.source_note, p_description: d.description, p_path: `${base}.gpx`, p_shape: d.shape, p_track: d.track });
+    },
+    gpxEdit: (me, id, d) => rpc("bingo_gpx_edit", { p_token: me.token, p_gpx: id, p_title: d.title, p_area: d.area, p_distance: d.distance, p_gain: d.gain,
+      p_surfaces: d.surfaces, p_source: d.source, p_source_note: d.source_note, p_description: d.description }),
+    gpxDelete: (me, id) => rpc("bingo_gpx_delete", { p_token: me.token, p_gpx: id }),
+    gpxRemove: (token, id, reason) => rpc("bingo_gpx_remove", { p_token: token, p_gpx: id, p_reason: reason }),
   };
 }
 
 function demoApi() {
   const KEY = "stb-bingo-demo";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ players: [], subs: [], admin: null, items: [], queue: [], shots: [], votes: [] }, load());
+  const db = Object.assign({ players: [], subs: [], admin: null, items: [], queue: [], shots: [], votes: [], gpx: [], tickets: {}, codes: {} }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 용량 초과 시 화면에만 유지 */ } };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
@@ -364,6 +410,67 @@ function demoApi() {
       if (scope === "all") db.players = [];
       save();
     },
+    // 카카오 로그인 흉내: 이 기기마다 카카오 번호 하나
+    async kakaoEnter() {
+      let kid = localStorage.getItem("stb-demo-kakao");
+      if (!kid) { kid = String(Math.floor(Math.random() * 1e9)); localStorage.setItem("stb-demo-kakao", kid); }
+      const p = db.players.find(p => p.kakao_id === kid);
+      if (p) return { linked: true, id: p.id, nickname: p.nickname, token: p.pass };
+      const t = uid(); db.tickets[t] = kid; save();
+      return { linked: false, ticket: t, name: "미리보기" };
+    },
+    async kakaoLink(t, nick, pass) {
+      if (!db.tickets[t]) throw new Error("카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오");
+      const p = db.players.find(p => p.nickname === nick.trim() && p.pass === pass);
+      if (!p) throw new Error("닉네임이나 비밀번호가 맞지 않습니다");
+      if (p.kakao_id) throw new Error("이 닉네임은 이미 다른 카카오 계정과 연결돼 있습니다. 운영진에게 알려 주십시오");
+      p.kakao_id = db.tickets[t]; delete db.tickets[t]; save();
+      return { id: p.id, nickname: p.nickname, token: p.pass };
+    },
+    async kakaoLinkCode(t, nick, code) {
+      if (!db.tickets[t]) throw new Error("카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오");
+      const p = db.players.find(p => p.nickname === nick.trim());
+      if (!p || db.codes[p.id] !== code) throw new Error("닉네임이나 연결 코드가 맞지 않습니다. 코드는 24시간 동안만 쓸 수 있습니다");
+      p.kakao_id = db.tickets[t]; delete db.tickets[t]; delete db.codes[p.id]; save();
+      return { id: p.id, nickname: p.nickname, token: p.pass };
+    },
+    async kakaoJoin(t, nick, contact) {
+      if (!db.tickets[t]) throw new Error("카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오");
+      nick = nick.trim();
+      if (nick.length < 1 || nick.length > 12) throw new Error("닉네임은 1~12자여야 합니다");
+      if (!okContact(contact)) throw new Error("연락처를 다시 확인해 주십시오. 예: 010-1234-5678");
+      if (db.players.some(p => p.nickname === nick)) throw new Error('이미 있는 닉네임입니다. 내 닉네임이면 "원래 쓰던 닉네임이 있어요"로 연결해 주십시오');
+      const p = { id: uid(), nickname: nick, pass: uid(), contact: contact.trim(), kakao_id: db.tickets[t], created_at: new Date().toISOString() };
+      delete db.tickets[t]; db.players.push(p); save();
+      return { id: p.id, nickname: p.nickname, token: p.pass };
+    },
+    async adminUnlinked(token) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); return db.players.filter(p => !p.kakao_id).map(p => p.id); },
+    async adminLinkCode(token, id) {
+      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
+      const code = String(Math.floor(Math.random() * 1e6)).padStart(6, "0"); db.codes[id] = code; save(); return code;
+    },
+    async listGpx() { return db.gpx.map(({ track, ...g }) => ({ ...g })); },
+    async gpxTrack(id) { return (db.gpx.find(g => g.id === id) || {}).track || null; },
+    async gpxPost(me, d, gpxBlob, png) {
+      auth(me);
+      const text = await gpxBlob.text();
+      const g = { id: uid(), player_id: me.id, title: d.title, area: d.area, distance_km: Math.round(d.distance * 100) / 100, gain_m: d.gain, surfaces: d.surfaces,
+        source: d.source, source_note: d.source === "custom" ? d.source_note : "", description: d.description, shape: d.shape, track: d.track, status: "open",
+        gpx_url: text.length < 400000 ? "data:application/gpx+xml;base64," + btoa(unescape(encodeURIComponent(text))) : null,
+        thumb_url: png ? await toDataUrl(png) : null, created_at: new Date().toISOString() };
+      db.gpx.unshift(g); save(); return g.id;
+    },
+    async gpxEdit(me, id, d) {
+      auth(me); const g = db.gpx.find(g => g.id === id && g.player_id === me.id && g.status === "open");
+      if (!g) throw new Error("내가 올린 GPX만 고칠 수 있습니다");
+      Object.assign(g, { title: d.title, area: d.area, distance_km: Math.round(d.distance * 100) / 100, gain_m: d.gain, surfaces: d.surfaces, source: d.source, source_note: d.source === "custom" ? d.source_note : "", description: d.description }); save();
+    },
+    async gpxDelete(me, id) { auth(me); const n = db.gpx.length; db.gpx = db.gpx.filter(g => !(g.id === id && g.player_id === me.id)); if (db.gpx.length === n) throw new Error("내가 올린 GPX만 지울 수 있습니다"); save(); },
+    async gpxRemove(token, id, reason) {
+      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
+      const g = db.gpx.find(g => g.id === id && g.status === "open"); if (!g) throw new Error("없는 GPX이거나 이미 내려간 GPX입니다");
+      Object.assign(g, { status: "removed", removed_reason: reason, removed_at: new Date().toISOString(), shape: [[0, 0], [0, 0]], track: null }); save();
+    },
     async review(pass, id, status, reason) {
       if (db.admin !== pass) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
       const s = db.subs.find(s => s.id === id); if (!s) return;
@@ -377,7 +484,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], cat: "", myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], cat: "", gpxDist: "", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -393,16 +500,19 @@ function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (!c || !Array.isArray(c.players)) return false;
-    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [] });
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [] });
     lastSig = c.sig || "";
     return true;
   } catch { return false; }
 }
 async function refresh() {
-  const [players, subs, items, queue, shots, votes] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => [])]);
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes;
+  const [players, subs, items, queue, shots, votes, gpx] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || [])]);
+  // 이미 받아 둔 GPX 경로(track)는 그대로 쓴다
+  const tracks = new Map((state.gpx || []).filter(g => g.track).map(g => [g.id, g.track]));
+  gpx.forEach(g => { if (!g.track && tracks.has(g.id)) g.track = tracks.get(g.id); });
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx;
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
-  const data = { players, subs, items, queue, shots, votes }, sig = JSON.stringify(data);
+  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g) }, sig = JSON.stringify(data);
   const changed = sig !== lastSig; lastSig = sig;
   if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
   return changed;
@@ -462,6 +572,7 @@ function currentSection() {
   if (h === "bingo" || h === "all" || h.startsWith("u/")) return "bingo";
   if (h.startsWith("shot")) return "shot";
   if (h.startsWith("dugeun")) return "dugeun";
+  if (h.startsWith("gpx")) return "gpx";
   return "";
 }
 // 첫 목록을 받기 전에 보여 줄 뼈대 화면
@@ -470,7 +581,7 @@ function skeleton() {
   const head = `<div class="sk-card sk-head">${bar("40%")}${bar("70%")}${bar("30%")}</div>`;
   let body;
   if (sec === "bingo") body = `<div class="sk-grid">${'<span class="sk"></span>'.repeat(25)}</div>`;
-  else if (sec === "shot" || sec === "dugeun") body = `<div class="sk-cards">${'<span class="sk-item"><span class="sk sk-photo"></span><span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:50%"></span></span>'.repeat(4)}</div>`;
+  else if (sec === "shot" || sec === "dugeun" || sec === "gpx") body = `<div class="sk-cards">${'<span class="sk-item"><span class="sk sk-photo"></span><span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:50%"></span></span>'.repeat(4)}</div>`;
   else body = `<div class="sk-card sk-bib"><span class="sk sk-num"></span>${bar("55%")}${bar("75%")}</div>${'<div class="sk-card sk-ticket"><span class="sk sk-ic"></span><span class="sk-col">' + bar("45%") + bar("80%") + '</span></div>'.repeat(3)}`;
   $("#app").innerHTML = `<div class="skel" aria-busy="true" aria-label="불러오는 중">${sec === "home" || !sec ? "" : head}${body}</div>`;
 }
@@ -504,12 +615,14 @@ function notis() {
     (state.items || []).filter(i => i.status === "done" && i.buyer_id === me).forEach(i => add(`buy:${i.id}`, i.created_at, `${i.title}을 사게 됐습니다. 판매자 연락처를 확인해 주십시오`, `#/dugeun/${i.id}`));
     const myShots = new Set((state.shots || []).filter(x => x.player_id === me).map(x => x.id));
     (state.votes || []).filter(v => myShots.has(v.shot_id) && v.player_id !== me).forEach(v => add(`v:${v.shot_id}:${v.player_id}`, v.created_at, `${nickOf(v.player_id)} 님이 내 서트샷에 투표했습니다`, `#/shot/${v.shot_id}`));
+    (state.gpx || []).filter(g => g.player_id === me && g.status === "removed").forEach(g => add(`gpx-rm:${g.id}`, g.removed_at, `GPX "${g.title}"를 운영진이 내렸습니다. 사유: ${g.removed_reason || "적지 않음"}`, "#/gpx"));
   }
   if (state.adminToken) {
     (state.subs || []).filter(x => x.status === "pending").forEach(x => add(`a-sub:${x.id}:${x.created_at}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님 ${CELLS[x.cell][0]} 인증이 승인을 기다립니다`, "#/admin"));
     (state.players || []).forEach(p => add(`a-p:${p.id}`, p.created_at, `[운영] ${p.nickname} 님이 가입했습니다`, `#/u/${p.id}`));
     (state.items || []).forEach(i => add(`a-i:${i.id}`, i.created_at, `[운영] ${nickOf(i.player_id)} 님이 두근에 ${i.title}을 올렸습니다`, `#/dugeun/${i.id}`));
     (state.shots || []).forEach(x => add(`a-s:${x.id}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님이 서트샷을 냈습니다`, `#/shot/${x.id}`));
+    (state.gpx || []).filter(g => g.status === "open").forEach(g => add(`a-g:${g.id}`, g.created_at, `[운영] ${nickOf(g.player_id)} 님이 GPX ${g.title}를 올렸습니다`, `#/gpx/${g.id}`));
   }
   return out.sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 60);
 }
@@ -549,18 +662,21 @@ function renderNav() {
   const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
-  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근")
+  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX")
     + `<a href="${OREUM_URL}" class="nav-sec nav-out" target="_blank" rel="noopener" title="새 창으로 열립니다">오름오름${EXT}</a>`;
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
-  $("#nav").innerHTML = links + (state.me ? `<button type="button" class="linkish" id="logout">나가기</button>` : "") + bell + admin;
+  const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
+    : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
+  $("#nav").innerHTML = links + who + bell + admin;
+  const lg = $("#login-btn"); if (lg) lg.onclick = () => openLogin();
   const b = $("#bell"); if (b) b.onclick = openNotis;
   updateBell();
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
   // 탭은 한 번만 그리고, 이동할 때는 표시만 옮겨서 밑판이 미끄러지듯 움직이게 한다.
-  const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun"];
+  const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun", "gpx"];
   if (!bar.firstChild) {
     const tab = (h, k, t, ic) => `<a href="${h}" data-k="${k}">${ic}<span>${t}</span></a>`;
-    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG)
+    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG) + tab("#/gpx", "gpx", "GPX", TAB_GPX)
       + `<a href="${OREUM_URL}" target="_blank" rel="noopener" class="out" aria-label="오름오름 (새 창)">${TAB_OREUM}<span>오름오름</span></a>`;
   }
   const idx = keys.indexOf(sec);
@@ -744,6 +860,12 @@ function doorsHtml() {
       <em>줄 세우기와 경매로 사고팝니다</em></span>
       <span class="stub" aria-hidden="true">${open}<small>물건</small></span>
     </a>
+    <a class="door" href="#/gpx">
+      <span class="door-art gpx-door">${TAB_GPX}</span>
+      <span class="door-body"><b>GPX</b><span>서트방 러너들이 달린 코스 파일</span>
+      <em>보고, 받고, 올립니다</em></span>
+      <span class="stub" aria-hidden="true">${openGpxs().length}<small>코스</small></span>
+    </a>
   </nav>`;
 }
 
@@ -839,60 +961,158 @@ function viewHome() {
     return;
   }
   app.innerHTML = `
-    ${heroBanner(calDay("12월의 서트방", "미션 빙고와 장터 두근, 닉네임 하나로 함께 씁니다."))}
+    ${heroBanner(calDay("12월의 서트방", "미션 빙고, 장터 두근, GPX. 카카오로 시작해 함께 씁니다."))}
     <section class="enter" id="enter-box"></section>
     <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}`;
   initBanner();
-  // 닉네임 → 비밀번호 두 단계. 닉네임 칸이 있는 동안에는 비밀번호 칸을 화면에 두지 않는다.
-  // (아이폰은 비밀번호 칸 바로 위 입력칸을 로그인 아이디로 보고 영문 자판만 띄울 수 있다)
-  const box = $("#enter-box");
-  const stepNick = keep => {
+  enterBox($("#enter-box"));
+}
+
+/* ---------- 카카오 로그인 ---------- */
+// 카카오에서 확인을 마치면 이미 연결된 회원은 바로 들어오고, 아직이면 연결표(ticket)를 받아 아래 셋 중 하나로 잇는다.
+// ① 원래 닉네임 + 비밀번호  ② 원래 닉네임 + 운영진이 준 연결 코드  ③ 처음이면 닉네임 + 연락처로 가입
+const KAKAO_STATE = "stb-kakao-state", KAKAO_BACK = "stb-kakao-back";
+async function kakaoStart(btn) {
+  if (!LIVE) return busy(btn, async () => kakaoDone(await api.kakaoEnter("demo", "")));
+  const K = await kakao();
+  if (!K || !K.Auth) return toast("카카오를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주십시오", true);
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  sessionStorage.setItem(KAKAO_STATE, st);
+  sessionStorage.setItem(KAKAO_BACK, location.hash || "#/");
+  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st });
+}
+// 카카오에서 돌아왔을 때(?code=…&state=…) 한 번 처리한다
+async function kakaoReturn() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  const code = q.get("code"), st = q.get("state"), want = sessionStorage.getItem(KAKAO_STATE);
+  const back = sessionStorage.getItem(KAKAO_BACK) || "#/";
+  sessionStorage.removeItem(KAKAO_STATE); sessionStorage.removeItem(KAKAO_BACK);
+  history.replaceState(null, "", `${location.pathname}${back}`);
+  if (!code) return toast("카카오 로그인을 취소했습니다");
+  if (!want || st !== want) return toast("카카오 로그인 확인이 맞지 않습니다. 다시 시도해 주십시오", true);
+  try { kakaoDone(await api.kakaoEnter(code, `${location.origin}/`)); }
+  catch (e) { toast(e.message || "카카오 로그인에 실패했습니다", true); }
+}
+function kakaoDone(r) {
+  if (r.linked) {
+    state.kakao = null; setMe({ id: r.id, nickname: r.nickname, token: r.token });
+    refresh().catch(() => {}).then(() => { route(); toast(`${r.nickname} 님, 환영합니다`); });
+  } else {
+    state.kakao = { ticket: r.ticket, name: r.name || "" };
+    route();
+    if (currentSection() !== "home") openLogin();
+  }
+}
+const linkDone = async r => {
+  state.kakao = null; setMe({ id: r.id, nickname: r.nickname, token: r.token });
+  if ($("#dlg").open) $("#dlg").close();
+  await refresh(); route();
+};
+const linkFail = (box, e) => {
+  const msg = e.message || "문제가 생겼습니다";
+  if (msg.includes("카카오로 다시 시작")) { state.kakao = null; enterBox(box); }
+  throw e;
+};
+
+function enterBox(box) {
+  if (!box) return;
+  if (state.kakao && state.kakao.ticket) return linkStep(box, "");
+  box.innerHTML = `
+    <div class="enter-step">
+      <button type="button" class="btn kakao-login" id="kakao-go">${TALK}카카오로 시작하기</button>
+      <p class="small">처음이면 가입하고, 원래 쓰던 닉네임이 있으면 카카오와 한 번만 연결하면 됩니다. 빙고, 서트샷, 두근 기록은 그대로 이어집니다.</p>
+    </div>`;
+  const b = $("#kakao-go"); b.onclick = () => kakaoStart(b);
+}
+
+function linkStep(box, mode, keepNick) {
+  const t = state.kakao.ticket, who = esc(state.kakao.name || "카카오");
+  const nickInput = v => `<label>닉네임<input id="nick-in" lang="ko" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="톡방에서 쓰는 이름 (ex. 홍길동)" value="${esc(v || "")}"></label>`;
+  const back = `<button type="button" class="linkish" id="lk-back">처음으로</button>`;
+  if (!mode) {
     box.innerHTML = `
       <div class="enter-step">
-        <label>닉네임<input id="nick-in" lang="ko" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="톡방에서 쓰는 이름 (ex. 홍길동)" value="${esc(keep || "")}"></label>
-        <p class="small">처음이면 가입, 가입한 적 있으면 이어서 하기.</p>
-        <button type="button" class="btn" id="nick-go">다음</button>
+        <p class="who-line"><b>${who}</b> 님, 카카오 확인이 끝났습니다. 서트방에서 쓰던 닉네임이 있나요?</p>
+        <button type="button" class="btn" data-m="link">네, 원래 쓰던 닉네임이 있어요</button>
+        <button type="button" class="btn ghost" data-m="join">아니요, 처음이에요</button>
+        <p class="small">원래 닉네임과 연결하면 기록이 그대로 이어집니다. 15분 안에 마쳐 주십시오.</p>
+        <button type="button" class="linkish" id="lk-cancel">다른 카카오 계정으로 하기</button>
       </div>`;
-    const inp = $("#nick-in"), go = $("#nick-go");
-    const next = () => {
-      const nick = inp.value.trim();
-      if (!nick) return toast("닉네임을 먼저 적어야 합니다", true);
-      busy(go, async () => { await refresh(); stepPass(nick, !state.players.some(p => p.nickname === nick)); });
-    };
-    go.onclick = next;
-    inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); next(); } };
-  };
-  const stepPass = (nick, fresh) => {
+    box.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => linkStep(box, b.dataset.m)));
+    $("#lk-cancel").onclick = () => { state.kakao = null; enterBox(box); };
+    return;
+  }
+  if (mode === "join") {
     box.innerHTML = `
-      <form id="enter-form" novalidate>
-        <p class="who-line"><b>${esc(nick)}</b> 님, ${fresh ? "처음 뵙겠습니다. 비밀번호와 연락처를 적어 주십시오." : "반갑습니다. 비밀번호를 적어 주십시오."}</p>
-        <label>비밀번호${pwField("pass", "4자 이상", fresh ? "new-password" : "current-password")}</label>
-        ${fresh ? `<label>비밀번호 한 번 더${pwField("pass2", "같은 비밀번호", "new-password")}</label>
+      <form id="lk-form" novalidate>
+        <p class="who-line">서트방에서 쓸 닉네임과 연락처를 적어 주십시오.</p>
+        ${nickInput(keepNick)}
         <label>연락처<input name="contact" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-1234-5678"></label>
-        <p class="small">연락처는 두근에서 거래가 성사된 상대에게만 보입니다. 비밀번호는 잊어버리면 운영진도 찾아 줄 수 없습니다.</p>` : ""}
-        <button class="btn" id="enter-go">${fresh ? "가입하기" : "들어가기"}</button>
-        <button type="button" class="linkish" id="nick-back">닉네임 다시 적기</button>
+        <p class="small">연락처는 두근에서 거래가 성사된 상대에게만 보입니다.</p>
+        <button class="btn" id="lk-go">가입하기</button>
+        ${back}
       </form>`;
-    bindPw(box);
-    const f = $("#enter-form");
-    $("#nick-back").onclick = () => stepNick(nick);
-    f.pass.focus();
+    const f = $("#lk-form");
+    $("#lk-back").onclick = () => linkStep(box, "");
     f.onsubmit = e => {
       e.preventDefault();
-      const pass = f.pass.value;
-      if (pass.length < 4) return toast("비밀번호는 4자 이상이어야 합니다", true);
-      if (fresh && f.pass2.value !== pass) { f.pass2.focus(); return toast(f.pass2.value ? "비밀번호 두 개가 서로 다릅니다" : "비밀번호를 한 번 더 적어 주십시오", true); }
-      if (fresh && !okContact(f.contact.value)) { f.contact.focus(); return toast(f.contact.value.trim() ? "연락처를 다시 확인해 주십시오. 예: 010-1234-5678" : "연락처가 비어 있습니다", true); }
-      busy($("#enter-go"), async () => {
-        const r = await (fresh ? api.join(nick, pass, f.contact.value.trim()) : api.login(nick, pass));
-        setMe({ id: r.id, nickname: nick, token: r.token });
-        await refresh(); route();
-        if (fresh) toast("가입 완료. 가고 싶은 곳을 고르면 됩니다");
+      const nick = $("#nick-in").value.trim(), contact = f.contact.value.trim();
+      if (!nick) return toast("닉네임을 먼저 적어야 합니다", true);
+      if (!okContact(contact)) { f.contact.focus(); return toast(contact ? "연락처를 다시 확인해 주십시오. 예: 010-1234-5678" : "연락처가 비어 있습니다", true); }
+      busy($("#lk-go"), async () => {
+        try { await linkDone(await api.kakaoJoin(t, nick, contact)); toast("가입 완료. 가고 싶은 곳을 고르면 됩니다"); }
+        catch (err) { linkFail(box, err); }
       });
     };
+    return;
+  }
+  if (mode === "link") { // 닉네임 먼저(아이폰 자판 문제로 비밀번호 칸과 같이 두지 않는다)
+    box.innerHTML = `
+      <div class="enter-step">
+        <p class="who-line">원래 쓰던 닉네임을 적어 주십시오.</p>
+        ${nickInput(keepNick)}
+        <button type="button" class="btn" id="nick-go">다음</button>
+        ${back}
+      </div>`;
+    const inp = $("#nick-in"), next = () => {
+      const nick = inp.value.trim();
+      if (!nick) return toast("닉네임을 먼저 적어야 합니다", true);
+      linkStep(box, "pass", nick);
+    };
+    $("#nick-go").onclick = next;
+    inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); next(); } };
+    $("#lk-back").onclick = () => linkStep(box, "");
+    inp.focus();
+    return;
+  }
+  const code = mode === "code";
+  box.innerHTML = `
+    <form id="lk-form" novalidate>
+      <p class="who-line"><b>${esc(keepNick)}</b> 님, ${code ? "운영진에게 받은 연결 코드 6자리를 적어 주십시오." : "원래 쓰던 비밀번호를 적어 주십시오. 이번 한 번만 쓰고, 다음부터는 카카오로 들어옵니다."}</p>
+      ${code ? `<label>연결 코드<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6자리 숫자"></label>`
+        : `<label>비밀번호${pwField("pass", "원래 비밀번호", "current-password", 1)}</label>`}
+      <button class="btn" id="lk-go">카카오와 연결하기</button>
+      <button type="button" class="linkish" id="lk-switch">${code ? "비밀번호로 연결하기" : "비밀번호를 잊었어요"}</button>
+      ${code ? "" : `<p class="small" id="lk-help" hidden>운영진에게 닉네임을 알려 주면 연결 코드를 받을 수 있습니다. 서트방 오픈카톡방에서 운영진을 불러 주십시오.</p>`}
+      <button type="button" class="linkish" id="lk-nick">닉네임 다시 적기</button>
+    </form>`;
+  bindPw(box);
+  const f = $("#lk-form");
+  $("#lk-nick").onclick = () => linkStep(box, "link", keepNick);
+  $("#lk-switch").onclick = () => linkStep(box, code ? "pass" : "code", keepNick);
+  (code ? f.code : f.pass).focus();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = code ? f.code.value.replace(/\D/g, "") : f.pass.value;
+    if (code && v.length !== 6) return toast("연결 코드는 6자리 숫자입니다", true);
+    if (!code && !v) return toast("비밀번호를 적어 주십시오", true);
+    busy($("#lk-go"), async () => {
+      try { await linkDone(await (code ? api.kakaoLinkCode(t, keepNick, v) : api.kakaoLink(t, keepNick, v))); toast("카카오와 연결했습니다. 기록은 그대로입니다"); }
+      catch (err) { const h = $("#lk-help"); if (h) h.hidden = false; linkFail(box, err); }
+    });
   };
-  stepNick();
 }
 
 function viewBingo() {
@@ -1239,12 +1459,37 @@ async function viewAdmin() {
     <div class="seg dark" role="tablist" aria-label="운영진 메뉴">
       <button type="button" role="tab" data-tab="review" aria-pressed="${state.adminTab === "review"}">인증샷 확인</button>
       <button type="button" role="tab" data-tab="members" aria-pressed="${state.adminTab === "members"}">가입자 관리</button>
+      <button type="button" role="tab" data-tab="gpx" aria-pressed="${state.adminTab === "gpx"}">GPX</button>
     </div>`;
   const bindHead = () => {
     $("#admin-out").onclick = () => { api.logout(state.adminToken).catch(() => {}); state.adminToken = ""; sessionStorage.removeItem("stb-bingo-admin"); location.hash = "#/"; };
     app.querySelectorAll("[data-tab]").forEach(b => (b.onclick = () => { state.adminTab = b.dataset.tab; viewAdmin(); }));
   };
-  if (state.adminTab === "members") { app.innerHTML = head + membersHtml(); bindHead(); bindMembers(app); return; }
+  if (state.adminTab === "members") {
+    app.innerHTML = head + membersHtml(); bindHead(); bindMembers(app);
+    // 카카오 연결 현황은 운영진만 볼 수 있어 따로 받는다
+    api.adminUnlinked(state.adminToken).then(ids => {
+      const was = state.unlinked && [...state.unlinked].sort().join();
+      state.unlinked = new Set(ids || []);
+      if (was !== [...state.unlinked].sort().join() && state.adminTab === "members" && location.hash === "#/admin") viewAdmin();
+    }).catch(() => {});
+    return;
+  }
+  if (state.adminTab === "gpx") {
+    const list = openGpxs().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    const gone = (state.gpx || []).filter(g => g.status === "removed").sort((a, b) => (a.removed_at < b.removed_at ? 1 : -1));
+    app.innerHTML = `${head}
+      <p class="small adm-note">공개 중인 GPX ${list.length}개. 내리면 목록에서 빠지고, 올린 사람 알림에 사유가 보입니다.</p>
+      ${list.length ? `<ul class="members">${list.map(g => `
+        <li>
+          <div><b>${esc(g.title)}</b><span>${esc(nickOf(g.player_id))} · ${kmText(g.distance_km)} · ${esc(g.area)} · ${new Date(g.created_at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })} 올림</span></div>
+          <span class="adm-btns"><a class="btn ghost small-btn" href="#/gpx/${esc(g.id)}">보기</a><button type="button" class="btn ghost small-btn" data-gpxrm="${esc(g.id)}">내리기</button></span>
+        </li>`).join("")}</ul>` : `<p class="empty">올라온 GPX가 없습니다.</p>`}
+      ${gone.length ? `<details class="danger"><summary>내린 GPX ${gone.length}개</summary><ul class="dz-list">${gone.map(g => `<li>${esc(g.title)} (${esc(nickOf(g.player_id))}) · ${esc(g.removed_reason || "")}</li>`).join("")}</ul></details>` : ""}`;
+    bindHead();
+    app.querySelectorAll("[data-gpxrm]").forEach(b => (b.onclick = () => { const g = openGpxs().find(x => x.id === b.dataset.gpxrm); if (g) openGpxRemove(g); }));
+    return;
+  }
   app.innerHTML = `${head}
     <div class="tabs" role="tablist">
       ${["pending", "approved", "rejected"].map(st => `<button type="button" role="tab" data-f="${st}" aria-selected="${state.adminFilter === st}">${{ pending: "확인할 것", approved: "승인함", rejected: "반려함" }[st]} ${count(st)}</button>`).join("")}
@@ -1306,11 +1551,12 @@ const footprint = pid => ({
 function membersHtml() {
   const rows = [...state.players].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
   return `
-    <p class="small adm-note">가입자 ${rows.length}명. 삭제하면 그 사람 인증샷, 두근 물건, 줄 선 기록이 같이 지워지고 되돌릴 수 없습니다.</p>
-    ${rows.length ? `<ul class="members">${rows.map(p => { const f = footprint(p.id); return `
+    <p class="small adm-note">가입자 ${rows.length}명. 삭제하면 그 사람 인증샷, 두근 물건, 줄 선 기록, GPX가 같이 지워지고 되돌릴 수 없습니다.</p>
+    ${state.unlinked ? `<p class="link-sum${state.unlinked.size ? "" : " done"}">${state.unlinked.size ? `카카오 연결 안 함 <b>${state.unlinked.size}명</b>. 비밀번호를 잊은 회원에게는 "연결 코드"를 만들어 전해 주십시오(24시간).` : "모든 회원이 카카오와 연결했습니다. 옛 비밀번호 연결을 닫아도 됩니다."}</p>` : ""}
+    ${rows.length ? `<ul class="members">${rows.map(p => { const f = footprint(p.id), un = state.unlinked && state.unlinked.has(p.id); return `
       <li>
-        <div><b>${esc(p.nickname)}</b><span>${new Date(p.created_at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })} 가입, 인증샷 ${f.subs}건, 물건 ${f.items}개, 줄 ${f.queues}곳</span></div>
-        <button type="button" class="btn ghost small-btn" data-del="${esc(p.id)}">삭제</button>
+        <div><b>${esc(p.nickname)}</b>${un ? `<em class="unlinked">카카오 연결 안 함</em>` : ""}<span>${new Date(p.created_at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })} 가입, 인증샷 ${f.subs}건, 물건 ${f.items}개, 줄 ${f.queues}곳</span></div>
+        <span class="adm-btns">${un ? `<button type="button" class="btn ghost small-btn" data-code="${esc(p.id)}">연결 코드</button>` : ""}<button type="button" class="btn ghost small-btn" data-del="${esc(p.id)}">삭제</button></span>
       </li>`; }).join("")}</ul>` : `<p class="empty">가입자가 없습니다.</p>`}
     <section class="thumbs-box">
       <p class="small">예전에 올라온 사진은 목록에서도 원본 크기로 불러와 느립니다. 한 번 눌러 두면 작은 미리보기를 만들어 둡니다.</p>
@@ -1399,6 +1645,19 @@ async function makeThumbs(btn) {
 }
 
 function bindMembers(app) {
+  app.querySelectorAll("[data-code]").forEach(b => (b.onclick = () => busy(b, async () => {
+    const p = state.players.find(x => x.id === b.dataset.code); if (!p) return;
+    const code = await api.adminLinkCode(state.adminToken, p.id), dlg = $("#dlg");
+    dlg.innerHTML = `
+      <div class="sheet">
+        <button type="button" class="close" id="lc-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <h2>${esc(p.nickname)} 님 연결 코드</h2>
+        <p class="link-code">${esc(code)}</p>
+        <p class="small">24시간 동안 한 번 쓸 수 있습니다. 본인인지 확인한 뒤 전해 주십시오. 회원은 카카오로 시작 → "원래 쓰던 닉네임이 있어요" → "비밀번호를 잊었어요"에서 이 코드를 넣습니다. 다시 만들면 앞의 코드는 못 씁니다.</p>
+      </div>`;
+    $("#lc-close").onclick = () => dlg.close();
+    dlg.showModal();
+  })));
   const mk = app.querySelector("#mk-thumbs");
   if (mk) mk.onclick = () => (LIVE ? makeThumbs(mk) : toast("미리보기 모드에서는 필요 없습니다"));
   app.querySelectorAll("[data-del]").forEach(b => (b.onclick = () => {
@@ -1637,7 +1896,21 @@ const RAISER = '<svg class="runner" viewBox="0 0 32 36" aria-hidden="true"><circ
 const MAX_PRICE = 1000000000; // 서버와 같은 상한
 const TALK = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.800 4 3 7.200 3 11c0 2.400 1.500 4.500 3.900 5.700L6 20.500l4.300-2.700c.600.100 1.100.100 1.700.100 5.200 0 9-3.100 9-6.900S17.200 4 12 4z"/></svg>'.replace(/\.([0-9])00/g, ".$1");
 const SHARE = '<svg class="ic-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>';
-const needLogin = () => { toast("가입이 먼저 필요합니다. 닉네임 하나로 빙고, 서트샷, 두근을 모두 씁니다", true); location.hash = "#/"; };
+const needLogin = () => openLogin("서트방 회원만 쓸 수 있는 기능입니다. 카카오로 로그인해 주십시오.");
+// 로그인 창: 상단 "로그인" 버튼이나 회원 기능을 누르면 뜬다. 카카오에서 돌아오면 보던 화면으로 온다.
+function openLogin(why) {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `
+    <div class="sheet login-sheet">
+      <button type="button" class="close" id="lg-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>서트방 로그인</h2>
+      ${why ? `<p class="small">${esc(why)}</p>` : ""}
+      <section class="enter" id="login-box"></section>
+    </div>`;
+  $("#lg-close").onclick = () => dlg.close();
+  enterBox($("#login-box"));
+  if (!dlg.open) dlg.showModal();
+}
 
 function tokensHtml(q, max, auction) {
   return q.slice(0, max).map(x => `<i class="tok-s${state.me && x.player_id === state.me.id ? " me" : ""}">${auction ? RAISER : RUNNER}</i>`).join("") +
@@ -1988,6 +2261,392 @@ function openItemForm(item) {
   if (!dlg.open) dlg.showModal();
 }
 
+/* ---------- GPX: 서트방 회원이 올리고 누구나 보고 받는 코스 파일 ---------- */
+// 아이콘: Lucide "route" (ISC)
+const TAB_GPX = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>';
+const SURFACES = ["로드", "트레일", "임도"];
+const GPX_SOURCES = { self: "직접 뛴 기록", race: "대회 공식 코스", custom: "직접 작성" };
+// 거리 구간은 DirtyDirtyTrail과 같다. 경계에 1km 여유(10.8K는 10K 이하).
+const DIST = [["", "전체"], ["10", "10K 이하"], ["30", "10-30K"], ["50", "30-50K"], ["99", "50K+"]];
+const inDist = (km, k) => !k ? true : k === "10" ? km <= 11 : k === "30" ? km > 11 && km <= 31 : k === "50" ? km > 31 && km <= 51 : km > 51;
+const kmText = km => `${Number(km).toFixed(Number(km) >= 100 ? 0 : 1)}km`;
+const gainText = m => `${Number(m).toLocaleString("ko-KR")}m`;
+const gpxSource = g => (g.source === "custom" ? g.source_note : GPX_SOURCES[g.source]) || "";
+const GPX_MAX = 2 * 1024 * 1024;
+const openGpxs = () => (state.gpx || []).filter(g => g.status === "open");
+const gpxUrl = g => `${location.origin}/gpx/?i=${g.id}`;
+const gpxDownload = g => (LIVE ? `${g.gpx_url}?download=${encodeURIComponent(g.title.replace(/[\\/:*?"<>|]/g, " ").trim() || "seotbang")}.gpx` : g.gpx_url);
+
+// GPX 읽기: trkpt(없으면 rtept)의 위도·경도·고도
+function parseGpx(text) {
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("GPX 파일을 읽지 못했습니다");
+  let nodes = [...doc.getElementsByTagNameNS("*", "trkpt")];
+  if (nodes.length < 2) nodes = [...doc.getElementsByTagNameNS("*", "rtept")];
+  const pts = [];
+  for (const n of nodes) {
+    const lat = parseFloat(n.getAttribute("lat")), lon = parseFloat(n.getAttribute("lon"));
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const e = n.getElementsByTagNameNS("*", "ele")[0], ele = e ? parseFloat(e.textContent) : NaN;
+    pts.push([lat, lon, isFinite(ele) ? ele : null]);
+  }
+  if (pts.length < 2) throw new Error("GPX에서 경로를 찾지 못했습니다. 경로(트랙)가 들어 있는 파일인지 확인해 주십시오");
+  const owner = doc.getElementsByTagNameNS("*", "trk")[0] || doc.getElementsByTagNameNS("*", "rte")[0] || doc.getElementsByTagNameNS("*", "metadata")[0];
+  const nameEl = owner && [...owner.children].find(c => c.localName === "name");
+  return { pts, name: nameEl ? nameEl.textContent.trim().slice(0, 40) : "" };
+}
+const toRad = d => d * Math.PI / 180;
+function hav(a, b) {
+  const s = Math.sin(toRad(b[0] - a[0]) / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(toRad(b[1] - a[1]) / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+// 거리와 누적고도. 고도는 앞뒤 2점씩 평균으로 고르게 한 뒤 3m 넘게 오를 때만 더한다(제가 정한 값).
+function gpxStats(pts) {
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) d += hav(pts[i - 1], pts[i]);
+  const raw = pts.map(p => p[2]), hasEle = raw.filter(x => x != null).length > pts.length / 2;
+  let gain = 0;
+  if (hasEle) {
+    let last = raw.find(x => x != null);
+    const e = raw.map(x => (x == null ? last : (last = x)));
+    const sm = e.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(e.length - 1, i + 2); j++) { s += e[j]; n++; } return s / n; });
+    let base = sm[0];
+    for (const x of sm) { if (x > base + 3) { gain += x - base; base = x; } else if (x < base) base = x; }
+  }
+  return { km: d / 1000, gain: Math.round(gain), hasEle };
+}
+// 점 줄이기(Douglas-Peucker): 모양을 지키면서 max 개 이하로
+function simplify(pts, max) {
+  if (pts.length <= max) return pts.slice();
+  const c = Math.cos(toRad(pts[0][0])), xy = pts.map(p => [p[1] * c * 111320, p[0] * 110540]);
+  const keepFor = eps => {
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const st = [[0, pts.length - 1]], e2 = eps * eps;
+    while (st.length) {
+      const [a, b] = st.pop(), [ax, ay] = xy[a], [bx, by] = xy[b], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+      let md = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) {
+        const [px, py] = xy[i];
+        let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = ax + t * dx - px, ey = ay + t * dy - py, dd = ex * ex + ey * ey;
+        if (dd > md) { md = dd; mi = i; }
+      }
+      if (mi >= 0 && md > e2) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return keep;
+  };
+  let lo = 0.1, hi = 20000, best = null;
+  for (let k = 0; k < 24; k++) {
+    const mid = (lo + hi) / 2, keep = keepFor(mid);
+    let n = 0; for (const v of keep) n += v;
+    if (n <= max) { best = keep; hi = mid; } else lo = mid;
+  }
+  let out = best ? pts.filter((_, i) => best[i]) : pts;
+  if (out.length > max) { const step = (out.length - 1) / (max - 1); out = Array.from({ length: max }, (_, i) => out[Math.round(i * step)]); }
+  return out;
+}
+const roundPt = (p, ele) => (ele && p[2] != null ? [+p[0].toFixed(5), +p[1].toFixed(5), Math.round(p[2])] : [+p[0].toFixed(5), +p[1].toFixed(5)]);
+
+// 목록 카드용 코스 모양(지도 없이 선만)
+function shapeSvg(pts, cls = "gpx-shape") {
+  if (!pts || pts.length < 2) return "";
+  const c = Math.cos(toRad(pts.reduce((s, p) => s + p[0], 0) / pts.length));
+  const xy = pts.map(p => [p[1] * c, -p[0]]);
+  const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1e-9, h = Math.max(...ys) - y0 || 1e-9;
+  const s = 84 / Math.max(w, h), ox = (100 - w * s) / 2, oy = (100 - h * s) / 2;
+  const P = xy.map(([x, y]) => [+(ox + (x - x0) * s).toFixed(1), +(oy + (y - y0) * s).toFixed(1)]);
+  const [sx, sy] = P[0], [ex, ey] = P[P.length - 1];
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M${P.map(p => p.join(" ")).join("L")}"/><circle class="gs-end" cx="${ex}" cy="${ey}" r="3.2"/><circle class="gs-start" cx="${sx}" cy="${sy}" r="3.2"/></svg>`;
+}
+
+// 고도 그래프
+function elevSvg(track, km) {
+  if (!track || track.filter(p => p.length > 2).length < track.length / 2) return "";
+  const dist = [0];
+  for (let i = 1; i < track.length; i++) dist.push(dist[i - 1] + hav(track[i - 1], track[i]));
+  const total = dist[dist.length - 1] || 1, k = Number(km) / (total / 1000);
+  let last = (track.find(p => p.length > 2) || [0, 0, 0])[2];
+  const e = track.map(p => (p.length > 2 ? (last = p[2]) : last));
+  const lo = Math.min(...e), hi = Math.max(...e), span = Math.max(hi - lo, 20);
+  const W = 320, H = 90, T = 8, B = 16;
+  const P = e.map((v, i) => [+(dist[i] / total * W).toFixed(1), +(T + (1 - (v - lo) / span) * (H - T - B)).toFixed(1)]);
+  const line = `M${P.map(p => p.join(" ")).join("L")}`;
+  return `<svg class="gpx-elev-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="고도 그래프. 가장 낮은 곳 ${Math.round(lo)}m, 가장 높은 곳 ${Math.round(hi)}m">
+    <path class="ge-area" d="${line}L${W} ${H - B}L0 ${H - B}Z"/><path class="ge-line" d="${line}"/></svg>
+    <p class="gpx-elev-axis"><span>0</span><span>최저 ${Math.round(lo)}m · 최고 ${Math.round(hi)}m</span><span>${kmText(total / 1000 * k)}</span></p>`;
+}
+
+// 카톡 미리보기·공유 카드 그림 (800×400)
+async function gpxThumb(pts, d) {
+  try { await Promise.all([document.fonts.load('40px "Black Han Sans"', d.title), document.fonts.load('700 24px "Pretendard Variable"', "가")]); } catch { /* 기본 글꼴 */ }
+  const W = 800, H = 400, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#14573f"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#0d3f2d"; g.fillRect(430, 24, 346, 352);
+  const c = Math.cos(toRad(pts[0][0])), xy = pts.map(p => [p[1] * c, -p[0]]);
+  const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const w = Math.max(...xs) - x0 || 1e-9, h = Math.max(...ys) - y0 || 1e-9, s = 290 / Math.max(w, h);
+  const ox = 430 + (346 - w * s) / 2, oy = 24 + (352 - h * s) / 2, P = xy.map(([x, y]) => [ox + (x - x0) * s, oy + (y - y0) * s]);
+  g.lineJoin = g.lineCap = "round"; g.strokeStyle = "#fdb12a"; g.lineWidth = 7;
+  g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  g.fillStyle = "#fff3dc"; g.beginPath(); g.arc(P[0][0], P[0][1], 9, 0, 7); g.fill();
+  g.fillStyle = "#fff3dc"; g.font = '700 22px "Pretendard Variable", sans-serif'; g.fillText("SEOTBANG GPX", 40, 62);
+  g.font = '44px "Black Han Sans", "Pretendard Variable", sans-serif';
+  const words = [...d.title], lines = [""];
+  for (const ch of words) { const t = lines[lines.length - 1] + ch; if (g.measureText(t).width > 360 && lines.length < 3) lines.push(ch); else lines[lines.length - 1] = t; }
+  lines.slice(0, 3).forEach((l, i) => g.fillText(l, 40, 130 + i * 52));
+  g.fillStyle = "#fdb12a"; g.font = '700 34px "Pretendard Variable", sans-serif';
+  g.fillText(`${kmText(d.distance)} · ↑${gainText(d.gain)}`, 40, 310);
+  g.fillStyle = "#fff3dc"; g.font = '600 22px "Pretendard Variable", sans-serif';
+  g.fillText(`${d.area} · ${d.surfaces.join("·")}`.slice(0, 26), 40, 350);
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+
+function viewGpx() {
+  const app = $("#app"), k = state.gpxDist || "";
+  const all = openGpxs().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const list = all.filter(g => inDist(Number(g.distance_km), k));
+  const count = v => all.filter(g => inDist(Number(g.distance_km), v)).length;
+  app.innerHTML = `
+    <section class="dg-head bib bib-mini">${PINS}
+      <div>
+        <h1>${TAB_GPX}GPX</h1>
+        <p class="lede">서트방 러너들이 달린 코스 파일. 누구나 보고 받을 수 있습니다.</p>
+      </div>
+      <button type="button" class="btn" id="gpx-new">GPX 올리기</button>
+    </section>
+    <div class="chips" role="tablist" aria-label="거리">
+      ${DIST.map(([v, t]) => `<button type="button" role="tab" data-dist="${v}" aria-selected="${k === v}"${count(v) ? "" : ' class="zero"'}>${t} ${count(v)}</button>`).join("")}
+    </div>
+    ${list.length ? `<ul class="gpx-list">${list.map(g => `
+      <li><button type="button" class="gpx-card" data-gpx="${esc(g.id)}">
+        <span class="gpx-art">${shapeSvg(g.shape)}</span>
+        <span class="gpx-body">
+          <span class="item-title">${esc(g.title)}</span>
+          <span class="gpx-stat"><b>${kmText(g.distance_km)}</b><span>↑${gainText(g.gain_m)}</span></span>
+          <span class="item-meta">${PIN}${esc(g.area)}</span>
+          <span class="gpx-tags">${(g.surfaces || []).map(s => `<span class="tagc">${esc(s)}</span>`).join("")}</span>
+          <span class="gpx-who">${esc(nickOf(g.player_id))}</span>
+        </span>
+      </button></li>`).join("")}</ul>`
+    : `<p class="empty">${k ? "이 거리에는 아직 올라온 GPX가 없습니다." : "아직 올라온 GPX가 없습니다. 첫 코스를 기다립니다."}</p>`}`;
+  app.querySelectorAll("[data-dist]").forEach(b => (b.onclick = () => { state.gpxDist = b.dataset.dist; viewGpx(); }));
+  app.querySelectorAll("[data-gpx]").forEach(b => (b.onclick = () => openGpx(b.dataset.gpx)));
+  $("#gpx-new").onclick = () => (state.me ? openGpxForm() : needLogin());
+}
+
+// 카카오맵: 상세를 열 때만 불러온다
+let kmapLoad = null;
+function kakaoMap() {
+  if (!cfg.kakaoKey) return Promise.resolve(null);
+  if (!kmapLoad) kmapLoad = new Promise(res => {
+    const s = document.createElement("script");
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(cfg.kakaoKey)}&autoload=false`;
+    s.onload = () => { try { window.kakao.maps.load(() => res(window.kakao)); } catch { res(null); } };
+    s.onerror = () => { kmapLoad = null; res(null); };
+    document.head.appendChild(s);
+    setTimeout(() => res(null), 12000);
+  });
+  return kmapLoad;
+}
+async function drawMap(el, track) {
+  const k = await kakaoMap();
+  if (!el.isConnected) return;
+  if (!k || !k.maps || !k.maps.Map) { el.innerHTML = `${shapeSvg(track, "gpx-shape big")}<span class="gpx-map-msg">지도를 불러오지 못해 코스 모양만 보여 드립니다.</span>`; return; }
+  el.innerHTML = "";
+  const path = track.map(p => new k.maps.LatLng(p[0], p[1]));
+  const map = new k.maps.Map(el, { center: path[0], level: 7 });
+  map.addOverlayMapTypeId(k.maps.MapTypeId.TERRAIN);
+  map.addControl(new k.maps.ZoomControl(), k.maps.ControlPosition.RIGHT);
+  new k.maps.Polyline({ map, path, strokeWeight: 5, strokeColor: "#e64100", strokeOpacity: 0.9 });
+  const dot = (pos, t, cls) => new k.maps.CustomOverlay({ map, position: pos, content: `<span class="km-dot ${cls}">${t}</span>`, yAnchor: 1.3 });
+  dot(path[path.length - 1], "도착", "end"); dot(path[0], "출발", "start");
+  const b = new k.maps.LatLngBounds(); path.forEach(p => b.extend(p));
+  const fit = () => { map.relayout(); map.setBounds(b, 24, 24, 24, 24); };
+  fit(); setTimeout(fit, 250);
+}
+
+async function openGpx(id) {
+  const dlg = $("#dlg"), g = openGpxs().find(x => x.id === id);
+  if (!g) return;
+  const mine = !!state.me && g.player_id === state.me.id;
+  dlg.innerHTML = `
+    <div class="sheet dg-sheet gpx-sheet">
+      <button type="button" class="close" id="gx-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="gpx-map" id="gpx-map"><span class="gpx-map-msg">지도를 불러오는 중…</span></div>
+      <p class="it-tags">${(g.surfaces || []).map(s => `<span class="tagc st-open">${esc(s)}</span>`).join("")}<span class="tagc">${esc(gpxSource(g))}</span></p>
+      <h2>${esc(g.title)}</h2>
+      <p class="gpx-big"><b>${kmText(g.distance_km)}</b><span>누적고도 ${gainText(g.gain_m)}</span></p>
+      <div class="gpx-elev" id="gpx-elev"></div>
+      ${g.description ? `<p class="it-desc">${esc(g.description)}</p>` : ""}
+      <dl class="it-info"><dt>지역</dt><dd>${esc(g.area)}</dd><dt>출처</dt><dd>${esc(gpxSource(g))}</dd><dt>올린 사람</dt><dd>${esc(nickOf(g.player_id))}</dd><dt>올린 날</dt><dd>${new Date(g.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "numeric", day: "numeric" })}</dd></dl>
+      ${g.gpx_url ? `<a class="btn gpx-dl" href="${esc(gpxDownload(g))}" download="${esc(g.title)}.gpx">GPX 내려받기</a>` : ""}
+      ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="gx-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
+      <button type="button" class="btn ghost" id="gx-share">${SHARE}${cfg.kakaoKey ? "다른 곳에 공유하기" : "이 GPX 공유하기"}</button>
+      ${mine ? `<button type="button" class="btn ghost" id="gx-edit">GPX 정보 고치기</button><button type="button" class="linkish" id="gx-del">이 GPX 지우기</button>` : ""}
+      ${!mine && state.adminToken ? `<button type="button" class="linkish" id="gx-rm">운영진 권한으로 내리기</button>` : ""}
+    </div>`;
+  $("#gx-close").onclick = () => dlg.close();
+  if (location.hash !== `#/gpx/${id}`) history.replaceState(null, "", `#/gpx/${id}`);
+  $("#gx-share").onclick = () => shareGpx(g);
+  if (cfg.kakaoKey) { kakao(); $("#gx-kakao").onclick = () => sendKakaoGpx(g); }
+  const ed = $("#gx-edit", dlg); if (ed) ed.onclick = () => openGpxForm(g);
+  const del = $("#gx-del", dlg);
+  if (del) del.onclick = () => {
+    if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "한 번 더 누르면 지워집니다. 되돌릴 수 없습니다."; return; }
+    busy(del, async () => { await api.gpxDelete(state.me, id); await refresh(); dlg.close(); viewGpx(); toast("GPX를 지웠습니다"); });
+  };
+  const rm = $("#gx-rm", dlg); if (rm) rm.onclick = () => openGpxRemove(g);
+  if (!dlg.open) dlg.showModal();
+  let track = g.track;
+  if (!track) { try { track = g.track = await api.gpxTrack(id); } catch { track = null; } }
+  const mapEl = $("#gpx-map");
+  if (!mapEl || !mapEl.isConnected) return;
+  if (!track) { mapEl.innerHTML = `${shapeSvg(g.shape, "gpx-shape big")}<span class="gpx-map-msg">경로를 불러오지 못했습니다.</span>`; return; }
+  $("#gpx-elev").innerHTML = elevSvg(track, g.distance_km);
+  drawMap(mapEl, track);
+}
+
+// 운영진: 사유를 적고 내리기 (올린 사람 알림에 사유가 보인다)
+function openGpxRemove(g) {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `
+    <form class="sheet" id="gr-form">
+      <button type="button" class="close" id="gr-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>GPX 내리기</h2>
+      <p>${esc(g.title)} · ${esc(nickOf(g.player_id))}</p>
+      <label class="field">삭제 사유<input name="reason" maxlength="200" placeholder="올린 사람 알림에 그대로 보입니다" autocomplete="off" required></label>
+      <button class="btn" id="gr-go">내리기</button>
+    </form>`;
+  $("#gr-close").onclick = () => dlg.close();
+  $("#gr-form").onsubmit = e => {
+    e.preventDefault();
+    const reason = e.target.reason.value.trim();
+    if (!reason) return toast("삭제 사유를 적어 주십시오", true);
+    busy($("#gr-go"), async () => {
+      await api.gpxRemove(state.adminToken, g.id, reason); await refresh(); dlg.close(); route();
+      toast("GPX를 내렸습니다. 올린 사람에게 사유가 알림으로 갑니다");
+    });
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
+function sendKakaoGpx(g) {
+  const K = window.Kakao;
+  if (!K || !K.isInitialized || !K.isInitialized()) { kakao(); toast("카카오톡을 불러오는 중입니다. 다시 눌러 주십시오"); return; }
+  const url = gpxUrl(g);
+  try {
+    K.Share.sendDefault({
+      objectType: "feed",
+      content: {
+        title: `[GPX] ${g.title}`,
+        description: `${kmText(g.distance_km)} · 누적고도 ${gainText(g.gain_m)} · ${g.area}`,
+        imageUrl: g.thumb_url, imageWidth: 800, imageHeight: 400,
+        link: { mobileWebUrl: url, webUrl: url },
+      },
+      buttons: [{ title: "GPX 보기", link: { mobileWebUrl: url, webUrl: url } }],
+    });
+  } catch { toast("카카오톡 공유가 열리지 않습니다. 링크 공유를 쓰면 됩니다"); }
+}
+async function shareGpx(g) {
+  const url = gpxUrl(g), text = `[GPX] ${g.title}, ${kmText(g.distance_km)} · 누적고도 ${gainText(g.gain_m)}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: g.title, text, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("링크를 복사했습니다. 톡방에 붙여 넣으면 됩니다"); }
+  catch { window.prompt("이 링크를 복사해 주십시오", url); }
+}
+
+// GPX 올리기 / 고치기(g를 넘기면 고치기: 파일과 경로는 그대로)
+function openGpxForm(g) {
+  const dlg = $("#dlg"), ed = !!g;
+  dlg.innerHTML = `
+    <form class="sheet dg-sheet" id="gx-form" novalidate>
+      <button type="button" class="close" id="gf-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>${ed ? "GPX 정보 고치기" : "GPX 올리기"}</h2>
+      ${ed ? `<div class="gpx-prev">${shapeSvg(g.shape, "gpx-shape big")}</div>` : `<label class="pick"><input type="file" accept=".gpx,application/gpx+xml" id="gf-file"><span>GPX 파일 고르기 (2MB까지)</span></label>
+      <div class="gpx-prev" id="gf-prev" hidden></div>`}
+      <label class="field">제목<input name="title" maxlength="40" placeholder="예: 협재 선셋 7K" autocomplete="off"></label>
+      <label class="field">지역<input name="area" maxlength="20" placeholder="예: 한림읍" autocomplete="off"></label>
+      <div class="gpx-nums">
+        <label class="field">거리<span class="price-in"><input name="distance" inputmode="decimal" maxlength="7" autocomplete="off"><span>km</span></span></label>
+        <label class="field">누적고도<span class="price-in"><input name="gain" inputmode="numeric" maxlength="5" autocomplete="off"><span>m</span></span></label>
+      </div>
+      <p class="small gf-hint">${ed ? "대회 공식 거리·고도로 바꿔도 됩니다." : "파일을 고르면 GPX로 계산해 채웁니다. 대회 공식값으로 고쳐도 됩니다."}</p>
+      <fieldset class="modes surf">
+        <legend>노면 (여러 개 고를 수 있음)</legend>
+        ${SURFACES.map(s => `<label class="mode-opt"><input type="checkbox" name="surf" value="${s}"><span><b>${s}</b></span></label>`).join("")}
+      </fieldset>
+      <fieldset class="modes">
+        <legend>출처</legend>
+        ${Object.entries(GPX_SOURCES).map(([k, t]) => `<label class="mode-opt"><input type="radio" name="source" value="${k}"><span><b>${t}</b></span></label>`).join("")}
+        <input name="source_note" maxlength="40" placeholder="출처를 직접 적어 주십시오" autocomplete="off" hidden>
+      </fieldset>
+      <label class="field">한 줄 설명<textarea name="description" maxlength="200" rows="2" placeholder="코스 특징, 주의할 점 (선택)"></textarea></label>
+      <button class="btn" id="gf-go">${ed ? "고치기" : "올리기"}</button>
+      ${ed ? `<button type="button" class="btn ghost" id="gf-back">고치지 않고 돌아가기</button>` : ""}
+    </form>`;
+  const f = $("#gx-form");
+  let file = null;
+  $("#gf-close").onclick = () => dlg.close();
+  const srcNote = () => { f.source_note.hidden = f.source.value !== "custom"; };
+  f.querySelectorAll("input[name=source]").forEach(r => (r.onchange = srcNote));
+  f.distance.oninput = () => { f.distance.value = f.distance.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"); };
+  f.gain.oninput = () => { f.gain.value = f.gain.value.replace(/\D/g, ""); };
+  if (ed) {
+    f.title.value = g.title; f.area.value = g.area; f.distance.value = Number(g.distance_km); f.gain.value = g.gain_m;
+    f.description.value = g.description || ""; f.source.value = g.source; f.source_note.value = g.source_note || "";
+    f.querySelectorAll("input[name=surf]").forEach(c => (c.checked = (g.surfaces || []).includes(c.value)));
+    srcNote();
+    $("#gf-back").onclick = () => openGpx(g.id);
+  } else {
+    const inp = $("#gf-file"), prev = $("#gf-prev");
+    inp.onchange = async () => {
+      const fl = inp.files[0]; if (!fl) return;
+      if (fl.size > GPX_MAX) { inp.value = ""; return toast("GPX 파일은 2MB까지 올릴 수 있습니다", true); }
+      try {
+        const text = await fl.text(), { pts, name } = parseGpx(text), st = gpxStats(pts);
+        file = { text, pts, st };
+        prev.innerHTML = shapeSvg(simplify(pts, 200), "gpx-shape big"); prev.hidden = false;
+        inp.nextElementSibling.textContent = "다른 GPX 고르기";
+        f.distance.value = st.km.toFixed(2); f.gain.value = st.gain;
+        if (!f.title.value && name) f.title.value = name;
+        if (!st.hasEle) toast("이 파일에는 고도 정보가 없습니다. 누적고도를 직접 적어 주십시오");
+      } catch (e) { file = null; inp.value = ""; prev.hidden = true; toast(e.message, true); }
+    };
+  }
+  f.onsubmit = e => {
+    e.preventDefault();
+    const title = f.title.value.trim(), area = f.area.value.trim(), distance = parseFloat(f.distance.value), gain = parseInt(f.gain.value, 10);
+    const surfaces = [...f.querySelectorAll("input[name=surf]:checked")].map(c => c.value), source = f.source.value, source_note = f.source_note.value.trim();
+    if (!ed && !file) return toast("GPX 파일을 먼저 골라 주십시오", true);
+    if (!title) { f.title.focus(); return toast("제목이 비어 있습니다", true); }
+    if (!area) { f.area.focus(); return toast("지역이 비어 있습니다", true); }
+    if (!(distance > 0) || distance > 1000) { f.distance.focus(); return toast("거리를 다시 확인해 주십시오", true); }
+    if (!(gain >= 0) || gain > 30000) { f.gain.focus(); return toast("누적고도를 다시 확인해 주십시오", true); }
+    if (!surfaces.length) return toast("노면을 하나 이상 골라 주십시오", true);
+    if (!source) return toast("출처를 골라 주십시오", true);
+    if (source === "custom" && !source_note) { f.source_note.focus(); return toast("출처를 직접 적어 주십시오", true); }
+    const d = { title, area, distance, gain, surfaces, source, source_note, description: f.description.value.trim() };
+    busy($("#gf-go"), async () => {
+      if (ed) {
+        await api.gpxEdit(state.me, g.id, d);
+        await refresh(); viewGpx(); openGpx(g.id); toast("GPX 정보를 고쳤습니다");
+        return;
+      }
+      const hasEle = file.st.hasEle;
+      const shape = simplify(file.pts, 80).map(p => roundPt(p, false)), track = simplify(file.pts, 800).map(p => roundPt(p, hasEle));
+      const png = await gpxThumb(simplify(file.pts, 400), d);
+      const id = await api.gpxPost(state.me, { ...d, shape, track }, new Blob([file.text], { type: "application/gpx+xml" }), png);
+      await refresh(); state.gpxDist = ""; history.replaceState(null, "", "#/gpx"); viewGpx(); if (id) openGpx(id);
+      toast("GPX를 올렸습니다");
+    });
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
 /* ---------- 라우터 ---------- */
 function route() {
   renderNav();
@@ -2008,6 +2667,13 @@ function route() {
     const id = h.slice(7);
     if (state.items.some(i => i.id === id)) openItem(id);
     else { history.replaceState(null, "", "#/dugeun"); toast("없는 물건입니다. 지워진 것 같습니다", true); }
+  }
+  else if (h === "gpx") viewGpx();
+  else if (h.startsWith("gpx/")) {
+    viewGpx();
+    const id = h.slice(4);
+    if (openGpxs().some(g => g.id === id)) openGpx(id);
+    else { history.replaceState(null, "", "#/gpx"); toast("없는 GPX입니다. 지워진 것 같습니다", true); }
   }
   else if (h.startsWith("u/")) viewUser(h.slice(2));
   else if (h === "admin") viewAdmin();
@@ -2143,6 +2809,7 @@ window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
 (async () => {
   if (!LIVE) document.body.insertAdjacentHTML("afterbegin", `<p class="demo-bar">미리보기 모드. 올린 내용은 이 기기에만 저장됩니다.</p>`);
+  kakaoReturn(); // 카카오에서 돌아왔으면 주소를 정리하고 확인을 시작한다
   if (loadCache()) { route(); refreshQuietly(); return; }
   skeleton(); renderNav();
   try { await refresh(); route(); }

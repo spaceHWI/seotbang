@@ -1,0 +1,9 @@
+# 배포: cd worker && npx wrangler deploy
+# 조건: seotbang.com 루트 A 레코드의 프록시(주황 구름)가 켜져 있어야 라우트가 동작한다.
+name = "seotbang-gpx-preview"
+main = "gpx-preview.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [
+  { pattern = "seotbang.com/gpx/*", zone_name = "seotbang.com" },
+]

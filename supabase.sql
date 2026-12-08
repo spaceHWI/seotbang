@@ -691,3 +691,356 @@ grant execute on function
   public.bingo_shot_vote(text, uuid, boolean)
 to anon, authenticated;
 
+
+-- 8) 비밀번호 시도 제한 보완 -----------------------------------------------
+-- 접속 주소(x-forwarded-for 첫 값)는 요청하는 쪽이 꾸밀 수 있다. 주소별 제한에 더해
+-- 주소와 상관없는 전체 제한을 둔다: 운영진 비밀번호는 15분에 전체 30번 틀리면 잠긴다.
+create or replace function public.bingo_admin_login(p_pass text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if bingo__too_many('admin', bingo__ip(), 5, 15) or bingo__too_many('admin-all', 'all', 30, 15) then
+    raise exception '여러 번 틀렸습니다. 15분 뒤에 다시 시도해 주십시오';
+  end if;
+  if not exists (select 1 from bingo_settings
+                 where key = 'admin_hash' and value = crypt(p_pass, value)) then
+    perform bingo__note('admin', bingo__ip());
+    perform bingo__note('admin-all', 'all');
+    return null;
+  end if;
+  return bingo__new_session(null, interval '12 hours');
+end $$;
+
+create or replace function public.bingo__admin_recheck(p_token text, p_pass text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if bingo__too_many('admin', bingo__ip(), 5, 15) or bingo__too_many('admin-all', 'all', 30, 15) then
+    raise exception '여러 번 틀렸습니다. 15분 뒤에 다시 시도해 주십시오';
+  end if;
+  if not exists (select 1 from bingo_settings where key = 'admin_hash' and value = crypt(p_pass, value)) then
+    perform bingo__note('admin', bingo__ip());
+    perform bingo__note('admin-all', 'all');
+    return 'bad_pass';
+  end if;
+  return 'ok';
+end $$;
+revoke execute on function public.bingo__admin_recheck(text, text) from public, anon, authenticated;
+
+-- 9) 카카오 로그인 ---------------------------------------------------------
+-- 카카오 확인은 Edge Function(kakao-login)이 하고, 그 함수만 bingo__kakao_enter 를 부를 수 있다.
+-- 이미 연결된 회원이면 지금 쓰는 로그인 토큰을 그대로 준다(빙고·서트샷·두근 함수는 그대로).
+-- 아직 연결 전이면 15분짜리 연결표(ticket)를 주고, 화면에서 다음 셋 중 하나로 연결한다.
+--   ① 원래 닉네임 + 비밀번호  ② 원래 닉네임 + 운영진이 준 연결 코드  ③ 새로 가입(닉네임 + 연락처)
+alter table public.bingo_players add column if not exists kakao_id text unique;
+alter table public.bingo_players alter column pass_hash drop not null;
+
+create table if not exists public.bingo_kakao_tickets (
+  ticket_hash text primary key,
+  kakao_id text not null,
+  kakao_name text,
+  expires_at timestamptz not null
+);
+create table if not exists public.bingo_link_codes (
+  player_id uuid primary key references public.bingo_players(id) on delete cascade,
+  code_hash text not null,
+  expires_at timestamptz not null
+);
+alter table public.bingo_kakao_tickets enable row level security;
+alter table public.bingo_link_codes enable row level security;
+revoke all on public.bingo_kakao_tickets, public.bingo_link_codes from anon, authenticated;
+
+create or replace function public.bingo__kakao_enter(p_kakao_id text, p_name text)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_p bingo_players; v_ticket text := encode(gen_random_bytes(24), 'hex');
+begin
+  if coalesce(p_kakao_id, '') !~ '^[0-9]{1,20}$' then raise exception '카카오 계정을 확인하지 못했습니다'; end if;
+  select * into v_p from bingo_players where kakao_id = p_kakao_id;
+  if found then
+    return json_build_object('linked', true, 'id', v_p.id, 'nickname', v_p.nickname,
+                             'token', bingo__new_session(v_p.id, interval '60 days'));
+  end if;
+  delete from bingo_kakao_tickets where expires_at < now();
+  insert into bingo_kakao_tickets (ticket_hash, kakao_id, kakao_name, expires_at)
+  values (bingo__hash(v_ticket), p_kakao_id, left(p_name, 30), now() + interval '15 minutes');
+  return json_build_object('linked', false, 'ticket', v_ticket, 'name', left(p_name, 30));
+end $$;
+revoke execute on function public.bingo__kakao_enter(text, text) from public, anon, authenticated;
+grant execute on function public.bingo__kakao_enter(text, text) to service_role;
+
+-- 연결표를 쓰고 카카오 id 를 돌려준다(한 번 쓰면 없어진다)
+create or replace function public.bingo__kakao_take(p_ticket text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_kakao text;
+begin
+  delete from bingo_kakao_tickets where ticket_hash = bingo__hash(coalesce(p_ticket, '')) and expires_at > now()
+  returning kakao_id into v_kakao;
+  if v_kakao is null then raise exception '카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오'; end if;
+  if exists (select 1 from bingo_players where kakao_id = v_kakao) then raise exception '이미 연결된 카카오 계정입니다. 카카오로 다시 시작해 주십시오'; end if;
+  return v_kakao;
+end $$;
+revoke execute on function public.bingo__kakao_take(text) from public, anon, authenticated;
+
+-- 연결표가 살아 있는지만 본다(쓰지 않음)
+create or replace function public.bingo__kakao_peek(p_ticket text)
+returns boolean language sql security definer set search_path = public, extensions as $$
+  select exists (select 1 from bingo_kakao_tickets where ticket_hash = bingo__hash(coalesce(p_ticket, '')) and expires_at > now());
+$$;
+revoke execute on function public.bingo__kakao_peek(text) from public, anon, authenticated;
+
+-- ① 원래 닉네임 + 비밀번호로 연결. 닉네임마다 15분에 8번, 접속 주소마다 15분에 20번까지 틀릴 수 있다.
+create or replace function public.bingo_kakao_link(p_ticket text, p_nickname text, p_pass text)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid; v_nick text := btrim(coalesce(p_nickname, '')); v_kakao text;
+begin
+  if not bingo__kakao_peek(p_ticket) then raise exception '카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오'; end if;
+  if bingo__too_many('link', v_nick, 8, 15) or bingo__too_many('link-ip', bingo__ip(), 20, 15) then
+    raise exception '여러 번 틀렸습니다. 15분 뒤에 다시 시도해 주십시오';
+  end if;
+  select id into v_id from bingo_players
+  where nickname = v_nick and pass_hash is not null and pass_hash = crypt(coalesce(p_pass, ''), pass_hash);
+  if v_id is null then
+    perform bingo__note('link', v_nick); perform bingo__note('link-ip', bingo__ip());
+    raise exception '닉네임이나 비밀번호가 맞지 않습니다';
+  end if;
+  if exists (select 1 from bingo_players where id = v_id and kakao_id is not null) then
+    raise exception '이 닉네임은 이미 다른 카카오 계정과 연결돼 있습니다. 운영진에게 알려 주십시오';
+  end if;
+  v_kakao := bingo__kakao_take(p_ticket);
+  update bingo_players set kakao_id = v_kakao where id = v_id;
+  delete from bingo_link_codes where player_id = v_id;
+  return json_build_object('id', v_id, 'nickname', v_nick, 'token', bingo__new_session(v_id, interval '60 days'));
+end $$;
+
+-- ② 원래 닉네임 + 운영진이 준 연결 코드(6자리, 24시간)로 연결
+create or replace function public.bingo_kakao_link_code(p_ticket text, p_nickname text, p_code text)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid; v_nick text := btrim(coalesce(p_nickname, '')); v_kakao text;
+begin
+  if not bingo__kakao_peek(p_ticket) then raise exception '카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오'; end if;
+  if bingo__too_many('link', v_nick, 8, 15) or bingo__too_many('link-ip', bingo__ip(), 20, 15) then
+    raise exception '여러 번 틀렸습니다. 15분 뒤에 다시 시도해 주십시오';
+  end if;
+  select p.id into v_id from bingo_players p join bingo_link_codes c on c.player_id = p.id
+  where p.nickname = v_nick and c.expires_at > now() and c.code_hash = bingo__hash(btrim(coalesce(p_code, '')));
+  if v_id is null then
+    perform bingo__note('link', v_nick); perform bingo__note('link-ip', bingo__ip());
+    raise exception '닉네임이나 연결 코드가 맞지 않습니다. 코드는 24시간 동안만 쓸 수 있습니다';
+  end if;
+  if exists (select 1 from bingo_players where id = v_id and kakao_id is not null) then
+    raise exception '이 닉네임은 이미 다른 카카오 계정과 연결돼 있습니다. 운영진에게 알려 주십시오';
+  end if;
+  v_kakao := bingo__kakao_take(p_ticket);
+  update bingo_players set kakao_id = v_kakao where id = v_id;
+  delete from bingo_link_codes where player_id = v_id;
+  return json_build_object('id', v_id, 'nickname', v_nick, 'token', bingo__new_session(v_id, interval '60 days'));
+end $$;
+
+-- ③ 새로 가입: 카카오 계정 + 닉네임 + 연락처
+create or replace function public.bingo_kakao_join(p_ticket text, p_nickname text, p_contact text)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid; v_nick text := btrim(coalesce(p_nickname, '')); v_contact text := bingo__contact(p_contact); v_kakao text;
+begin
+  if not bingo__kakao_peek(p_ticket) then raise exception '카카오 로그인 시간이 지났습니다. 카카오로 다시 시작해 주십시오'; end if;
+  if char_length(v_nick) < 1 or char_length(v_nick) > 12 then raise exception '닉네임은 1~12자여야 합니다'; end if;
+  if v_contact is null then raise exception '연락처가 비어 있습니다'; end if;
+  if exists (select 1 from bingo_players where nickname = v_nick) then
+    raise exception '이미 있는 닉네임입니다. 내 닉네임이면 "원래 쓰던 닉네임이 있어요"로 연결해 주십시오';
+  end if;
+  v_kakao := bingo__kakao_take(p_ticket);
+  insert into bingo_players (nickname, pass_hash, contact, kakao_id)
+  values (v_nick, null, v_contact, v_kakao)
+  returning id into v_id;
+  return json_build_object('id', v_id, 'nickname', v_nick, 'token', bingo__new_session(v_id, interval '60 days'));
+end $$;
+
+-- 운영진: 카카오 연결 현황(연결 안 된 회원 id 목록)
+create or replace function public.bingo_admin_unlinked(p_token text)
+returns uuid[] language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  return coalesce((select array_agg(id) from bingo_players where kakao_id is null), '{}');
+end $$;
+
+-- 운영진: 비밀번호를 잊은 회원에게 줄 연결 코드(6자리 숫자, 24시간) 만들기
+create or replace function public.bingo_admin_link_code(p_token text, p_player uuid)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_code text;
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if not exists (select 1 from bingo_players where id = p_player and kakao_id is null) then
+    raise exception '없는 회원이거나 이미 카카오와 연결된 회원입니다';
+  end if;
+  v_code := lpad((('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+  insert into bingo_link_codes (player_id, code_hash, expires_at)
+  values (p_player, bingo__hash(v_code), now() + interval '24 hours')
+  on conflict (player_id) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at;
+  return v_code;
+end $$;
+
+grant execute on function
+  public.bingo_kakao_link(text, text, text),
+  public.bingo_kakao_link_code(text, text, text),
+  public.bingo_kakao_join(text, text, text),
+  public.bingo_admin_unlinked(text),
+  public.bingo_admin_link_code(text, uuid)
+to anon, authenticated;
+
+-- 10) GPX ------------------------------------------------------------------
+-- 서트방 회원이 GPX를 올리고 누구나 보고 받는다. 올리면 바로 공개, 운영진은 사유를 적고 내린다.
+-- 파일: Storage 'seotbang-gpx' 버킷에 <회원 id>/g-<시각>.gpx(원본)와 같은 이름의 .png(미리보기 그림).
+-- 표에는 목록용 모양(shape, 80점 이하)과 상세용 경로(track, 800점 이하 [위도, 경도, 고도])만 둔다.
+create table if not exists public.bingo_gpx (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid not null references public.bingo_players(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 40),
+  area text not null check (char_length(area) between 1 and 20),
+  distance_km numeric(6,2) not null check (distance_km > 0 and distance_km <= 1000),
+  gain_m integer not null check (gain_m between 0 and 30000),
+  surfaces text[] not null check (cardinality(surfaces) between 1 and 3 and surfaces <@ array['로드','트레일','임도']),
+  source text not null check (source in ('self','race','custom')),
+  source_note text not null default '' check (char_length(source_note) <= 40),
+  description text not null default '' check (char_length(description) <= 200),
+  gpx_path text not null,
+  shape jsonb not null,
+  track jsonb not null,
+  status text not null default 'open' check (status in ('open','removed')),
+  removed_reason text,
+  removed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists bingo_gpx_player on public.bingo_gpx (player_id);
+alter table public.bingo_gpx enable row level security;
+revoke all on public.bingo_gpx from anon, authenticated;
+grant select on public.bingo_gpx to anon, authenticated;
+drop policy if exists "bingo gpx read" on public.bingo_gpx;
+create policy "bingo gpx read" on public.bingo_gpx for select using (true);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('seotbang-gpx', 'seotbang-gpx', true, 2097152, array['application/gpx+xml', 'image/png'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- 로그인한 회원만, 자기 폴더에만, g-<시각>.gpx / .png 이름으로, 한 사람당 파일 120개까지
+create or replace function public.bingo_gpx_upload_ok(p_name text)
+returns boolean language plpgsql stable security definer set search_path = public, extensions as $$
+declare
+  v_token text := nullif(current_setting('request.headers', true), '')::json ->> 'x-bingo-token';
+  v_player uuid;
+begin
+  if v_token is null then return false; end if;
+  v_player := bingo__player(v_token);
+  if v_player is null then return false; end if;
+  if p_name !~ ('^' || v_player::text || '/g-[0-9]{10,16}\.(gpx|png)$') then return false; end if;
+  return (select count(*) from storage.objects
+          where bucket_id = 'seotbang-gpx' and name like v_player::text || '/%') < 120;
+end $$;
+grant execute on function public.bingo_gpx_upload_ok(text) to anon, authenticated;
+
+drop policy if exists "seotbang gpx upload" on storage.objects;
+create policy "seotbang gpx upload" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'seotbang-gpx' and public.bingo_gpx_upload_ok(name));
+
+-- 경로 점 검사: [[위도, 경도(, 고도)], ...] 꼴, 점 개수 상한
+create or replace function public.bingo__gpx_pts_ok(p jsonb, p_max int)
+returns boolean language sql immutable set search_path = public as $$
+  select jsonb_typeof(p) = 'array' and jsonb_array_length(p) between 2 and p_max
+     and not exists (select 1 from jsonb_array_elements(p) e
+                     where jsonb_typeof(e) <> 'array' or jsonb_array_length(e) not between 2 and 3
+                        or jsonb_typeof(e -> 0) <> 'number' or jsonb_typeof(e -> 1) <> 'number'
+                        or (e ->> 0)::numeric not between -90 and 90 or (e ->> 1)::numeric not between -180 and 180);
+$$;
+revoke execute on function public.bingo__gpx_pts_ok(jsonb, int) from public, anon, authenticated;
+
+create or replace function public.bingo__gpx_check(
+  p_title text, p_area text, p_distance numeric, p_gain int, p_surfaces text[], p_source text, p_source_note text, p_description text)
+returns void language plpgsql set search_path = public as $$
+begin
+  if char_length(btrim(coalesce(p_title, ''))) not between 1 and 40 then raise exception '제목은 1~40자여야 합니다'; end if;
+  if char_length(btrim(coalesce(p_area, ''))) not between 1 and 20 then raise exception '지역은 1~20자여야 합니다'; end if;
+  if p_distance is null or p_distance <= 0 or p_distance > 1000 then raise exception '거리를 다시 확인해 주십시오'; end if;
+  if p_gain is null or p_gain < 0 or p_gain > 30000 then raise exception '누적고도를 다시 확인해 주십시오'; end if;
+  if p_surfaces is null or cardinality(p_surfaces) < 1 or not (p_surfaces <@ array['로드','트레일','임도']) then raise exception '노면을 하나 이상 골라 주십시오'; end if;
+  if p_source not in ('self','race','custom') then raise exception '출처를 골라 주십시오'; end if;
+  if p_source = 'custom' and char_length(btrim(coalesce(p_source_note, ''))) not between 1 and 40 then raise exception '출처를 1~40자로 적어 주십시오'; end if;
+  if char_length(coalesce(p_description, '')) > 200 then raise exception '설명은 200자까지입니다'; end if;
+end $$;
+revoke execute on function public.bingo__gpx_check(text, text, numeric, int, text[], text, text, text) from public, anon, authenticated;
+
+create or replace function public.bingo_gpx_post(
+  p_token text, p_title text, p_area text, p_distance numeric, p_gain int, p_surfaces text[],
+  p_source text, p_source_note text, p_description text, p_path text, p_shape jsonb, p_track jsonb)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token); v_id uuid;
+begin
+  if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  perform bingo__gpx_check(p_title, p_area, p_distance, p_gain, p_surfaces, p_source, p_source_note, p_description);
+  if p_path !~ ('^' || v_player::text || '/g-[0-9]{10,16}\.gpx$') then raise exception 'GPX 파일 경로가 맞지 않습니다'; end if;
+  if not exists (select 1 from storage.objects where bucket_id = 'seotbang-gpx' and name = p_path) then
+    raise exception 'GPX 파일이 올라가지 않았습니다. 다시 시도해 주십시오';
+  end if;
+  if not bingo__gpx_pts_ok(p_shape, 80) or not bingo__gpx_pts_ok(p_track, 800) then raise exception '경로를 읽지 못했습니다'; end if;
+  if (select count(*) from bingo_gpx where player_id = v_player and status = 'open') >= 30 then
+    raise exception 'GPX는 한 사람당 30개까지 올릴 수 있습니다';
+  end if;
+  insert into bingo_gpx (player_id, title, area, distance_km, gain_m, surfaces, source, source_note, description, gpx_path, shape, track)
+  values (v_player, btrim(p_title), btrim(p_area), round(p_distance, 2), p_gain, p_surfaces, p_source,
+          case when p_source = 'custom' then btrim(p_source_note) else '' end, btrim(coalesce(p_description, '')), p_path, p_shape, p_track)
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- 올린 사람이 고치기(파일과 경로는 그대로)
+create or replace function public.bingo_gpx_edit(
+  p_token text, p_gpx uuid, p_title text, p_area text, p_distance numeric, p_gain int, p_surfaces text[],
+  p_source text, p_source_note text, p_description text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token);
+begin
+  if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  perform bingo__gpx_check(p_title, p_area, p_distance, p_gain, p_surfaces, p_source, p_source_note, p_description);
+  update bingo_gpx set title = btrim(p_title), area = btrim(p_area), distance_km = round(p_distance, 2), gain_m = p_gain,
+    surfaces = p_surfaces, source = p_source, source_note = case when p_source = 'custom' then btrim(p_source_note) else '' end,
+    description = btrim(coalesce(p_description, ''))
+  where id = p_gpx and player_id = v_player and status = 'open';
+  if not found then raise exception '내가 올린 GPX만 고칠 수 있습니다'; end if;
+end $$;
+
+-- 올린 사람이 지우기(표에서 없앤다)
+create or replace function public.bingo_gpx_delete(p_token text, p_gpx uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_player uuid := bingo__player(p_token);
+begin
+  if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  delete from bingo_gpx where id = p_gpx and player_id = v_player;
+  if not found then raise exception '내가 올린 GPX만 지울 수 있습니다'; end if;
+end $$;
+
+-- 운영진이 내리기: 사유를 남겨 올린 사람 알림에 보인다. 경로는 지운다.
+create or replace function public.bingo_gpx_remove(p_token text, p_gpx uuid, p_reason text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_reason text := left(btrim(coalesce(p_reason, '')), 200);
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if v_reason = '' then raise exception '삭제 사유를 적어 주십시오'; end if;
+  update bingo_gpx set status = 'removed', removed_reason = v_reason, removed_at = now(),
+    shape = '[[0,0],[0,0]]'::jsonb, track = '[[0,0],[0,0]]'::jsonb
+  where id = p_gpx and status = 'open';
+  if not found then raise exception '없는 GPX이거나 이미 내려간 GPX입니다'; end if;
+end $$;
+
+grant execute on function
+  public.bingo_gpx_post(text, text, text, numeric, int, text[], text, text, text, text, jsonb, jsonb),
+  public.bingo_gpx_edit(text, uuid, text, text, numeric, int, text[], text, text, text),
+  public.bingo_gpx_delete(text, uuid),
+  public.bingo_gpx_remove(text, uuid, text)
+to anon, authenticated;
+
+-- 11) 옛 로그인 닫기 -------------------------------------------------------
+-- 새 가입과 들어오기는 카카오로만 한다. 옛 닉네임·비밀번호는 위 ① 연결에서만 쓴다.
+revoke execute on function public.bingo_join(text, text, text) from public, anon, authenticated;
+revoke execute on function public.bingo_login(text, text) from public, anon, authenticated;
+-- 모든 회원이 카카오로 옮긴 뒤(운영진 화면 "카카오 연결 안 함 0명") 아래 줄을 실행하면 ①도 닫힌다.
+-- revoke execute on function public.bingo_kakao_link(text, text, text) from public, anon, authenticated;
