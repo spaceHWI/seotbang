@@ -761,7 +761,7 @@ function boardHtml(pid, mine) {
 function tallyHtml(pid) {
   const { done, lines } = score(pid);
   const waiting = Object.values(subsOf(pid)).filter(s => s.status === "pending").length;
-  return `<p class="tally"><b>${lines.length}</b>빙고<span>채운 칸 ${done.size}/25</span>${waiting ? `<span>확인 중 ${waiting}</span>` : ""}</p>`;
+  return `<p class="tally"><span>채운 칸 ${done.size}/25</span>${waiting ? `<span>확인 중 ${waiting}</span>` : ""}<span class="tally-n"><b>${lines.length}</b>빙고</span></p>`;
 }
 
 function bindBoard(root) {
@@ -990,7 +990,6 @@ function initBanner() {
 // id = 유튜브 주소의 v= 뒤 11자, t = 카드 제목, by = 채널, len = 길이
 const FILMS = [
   { id: "zy1as6CTYXI", t: "언브레이커블: 웨스턴 스테이츠 100", by: "journeyfilm", len: "1시간 45분" },
-  { id: "Ccf38K_Nv8w", t: "울트라 트레일러너 이빈, 다큐에세이 그 사람", by: "안동MBC", len: "45분" },
   { id: "NDZdsqbcGTU", t: "꿈이 죽으러 가는 곳, 바클리 마라톤", by: "TheGingerRunner", len: "1시간 16분" },
   { id: "PgTEsybXw-4", t: "더 피니셔: 재스민 패리스와 바클리", by: "Singletrack", len: "46분" },
   { id: "iC7Lh4opLsc", t: "100마일을 달리는 법", by: "REI", len: "28분" },
@@ -1953,8 +1952,8 @@ function viewShot() {
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
     </section>
     ${state.shots.length ? "" : SHOT_HOWTO}
-    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 내도 됩니다.</p>` : ""}
-    ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 누르면 투표하거나 취소할 수 있습니다.</p>` : ""}
+    ${state.me && phase === "submit" ? `<p class="hint head-note">내 출품작 ${mineCount}/2장</p>` : ""}
+    ${state.me && phase === "vote" ? `<p class="hint head-note">내가 투표한 사진 ${myVotes.size}장. 사진을 누르면 투표하거나 취소할 수 있습니다.</p>` : ""}
     ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
       <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
         <span class="item-photo">${photoTag(x.photo_url)}${phase === "done" && n ? `<span class="badge rank">${i + 1}위</span>` : ""}${myVotes.has(x.id) ? `<span class="badge mine-vote">투표함</span>` : ""}</span>
@@ -2159,7 +2158,7 @@ function viewDugeun() {
       </div>
       <button type="button" class="btn" id="dg-new">물건 올리기</button>
     </section>
-    ${state.me ? `<p class="contact-line" id="contact-line"></p>` : ""}
+    ${state.me ? `<p class="contact-line head-note" id="contact-line"></p>` : ""}
     <div class="chips" role="tablist" aria-label="카테고리">
       <button type="button" role="tab" data-cat="" aria-selected="${!cat}">전체 ${all.length}</button>
       ${CATS.map(c => `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${cat === c}"${count(c) ? "" : ' class="zero"'}>${esc(c)} ${count(c)}</button>`).join("")}
@@ -2191,7 +2190,7 @@ async function showContactLine() {
   const el = $("#contact-line"); if (!el || state.myContact === undefined) return;
   el.innerHTML = state.myContact
     ? `내 연락처 ${esc(state.myContact)} <button type="button" class="linkish" id="contact-edit">바꾸기</button>`
-    : `연락처가 아직 없습니다. 거래가 성사되면 상대에게만 보입니다. <button type="button" class="linkish" id="contact-edit">연락처 등록</button>`;
+    : `<button type="button" class="linkish" id="contact-edit">상대방에게 공유할 연락처 등록</button>`;
   $("#contact-edit").onclick = openContactForm;
 }
 
