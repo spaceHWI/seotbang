@@ -3123,3 +3123,27 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
   catch (e) { $("#app").innerHTML = `<p class="empty">빙고판을 불러오지 못했습니다. 새로고침해 주십시오.<br><small>${esc(e.message)}</small></p>`; }
 })();
 })();
+
+/* ---------- 홈 가로 줄(영상, 서트샷): 마우스로 끌어서 넘기기 ---------- */
+// 터치는 원래 넘어가므로 마우스만 처리한다. 끌었으면 그 끝의 클릭(영상 열기, 사진 이동)은 막는다.
+(() => {
+  let tr = null, x0 = 0, left0 = 0, moved = false;
+  document.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const t = e.target.closest && e.target.closest(".films-track");
+    if (!t) return;
+    tr = t; x0 = e.clientX; left0 = t.scrollLeft; moved = false;
+  });
+  document.addEventListener("pointermove", e => {
+    if (!tr) return;
+    const dx = e.clientX - x0;
+    if (!moved && Math.abs(dx) < 5) return;
+    moved = true; tr.classList.add("dragging");
+    tr.scrollLeft = left0 - dx;
+  });
+  const end = () => { if (!tr) return; const t = tr; tr = null; setTimeout(() => t.classList.remove("dragging"), 0); };
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", end);
+  document.addEventListener("click", e => { if (moved && e.target.closest && e.target.closest(".films-track")) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest(".films-track")) e.preventDefault(); });
+})();
