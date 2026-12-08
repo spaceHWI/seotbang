@@ -980,9 +980,10 @@ function kakaoListen() {
   if (kakaoChan) return;
   kakaoChan = new BroadcastChannel(KAKAO_BC);
   kakaoChan.onmessage = e => {
-    const d = e.data || {}, want = localStorage.getItem(KAKAO_STATE);
+    // 서트방 탭이 여러 개 열려 있어도 로그인 버튼을 누른 탭(sessionStorage)만 처리한다
+    const d = e.data || {}, want = sessionStorage.getItem(KAKAO_STATE);
     if (d.type !== "code" || !want || d.state !== want) return;
-    localStorage.removeItem(KAKAO_STATE);
+    sessionStorage.removeItem(KAKAO_STATE); localStorage.removeItem(KAKAO_STATE);
     kakaoChan.postMessage({ type: "ack", state: d.state });
     kakaoFinish(d.code);
   };
@@ -993,11 +994,11 @@ async function kakaoStart(btn) {
     // 클릭 바로 그 순간에 창을 열어야 브라우저가 막지 않는다
     const st = "p" + newState(), w = 480, h = 700;
     const x = Math.max(0, Math.round(screenX + (outerWidth - w) / 2)), y = Math.max(0, Math.round(screenY + (outerHeight - h) / 2));
-    localStorage.setItem(KAKAO_STATE, st);
+    localStorage.setItem(KAKAO_STATE, st); sessionStorage.setItem(KAKAO_STATE, st);
     kakaoListen();
     const pop = window.open(`${location.origin}/?kakao=${st}`, "stb-kakao", `popup,width=${w},height=${h},left=${x},top=${y}`);
     if (pop) { try { pop.focus(); } catch { /* 이미 앞에 있음 */ } toast("카카오 로그인 창을 열었습니다"); return; }
-    localStorage.removeItem(KAKAO_STATE);
+    localStorage.removeItem(KAKAO_STATE); sessionStorage.removeItem(KAKAO_STATE);
   }
   if (btn) { btn.disabled = true; btn.lastChild.textContent = "카카오로 이동하는 중…"; }
   const K = await kakao();
