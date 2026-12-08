@@ -845,7 +845,10 @@ function openCell(pid, cell, mine) {
   dlg.showModal();
 }
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
-$("#dlg").addEventListener("close", () => { if (location.hash.startsWith("#/dugeun/")) history.replaceState(null, "", "#/dugeun"); });
+// 상세 창을 닫으면 주소에서 그 id를 뗀다(안 떼면 새 소식을 받아 다시 그릴 때 닫은 창이 또 열린다)
+$("#dlg").addEventListener("close", () => { const m = /^#\/(dugeun|gpx|shot)\//.exec(location.hash); if (m) history.replaceState(null, "", `#/${m[1]}`); });
+// 로그인을 마치고 창을 닫을 때는 보던 상세 주소를 그대로 둔다(로그인 뒤 그 상세가 다시 열리게)
+const closeKeepHash = () => { const d = $("#dlg"), h = location.hash; if (!d.open) return; d.addEventListener("close", () => { if (location.hash !== h) history.replaceState(null, "", h); }, { once: true }); d.close(); };
 
 /* ---------- 화면: 시작 / 내 빙고판 ---------- */
 const HOWTO = `
@@ -1127,9 +1130,10 @@ function kakaoListen() {
     kakaoFinish(d.code);
   };
 }
-async function kakaoStart(btn) {
+// web=true면 카카오톡 앱을 거치지 않고 카카오 계정(웹)으로 로그인한다
+async function kakaoStart(btn, web) {
   if (!LIVE) return busy(btn, async () => kakaoDone(await api.kakaoEnter("demo", "")));
-  if (kakaoPopOk()) {
+  if (!web && kakaoPopOk()) {
     // 클릭 바로 그 순간에 창을 열어야 브라우저가 막지 않는다
     const st = "p" + newState(), w = 480, h = 700;
     const x = Math.max(0, Math.round(screenX + (outerWidth - w) / 2)), y = Math.max(0, Math.round(screenY + (outerHeight - h) / 2));
@@ -1150,7 +1154,7 @@ async function kakaoStart(btn) {
   sessionStorage.setItem(KAKAO_BACK, location.hash || "#/");
   // 아이폰 크롬 등 사파리가 아닌 브라우저와 홈 화면 앱은 카카오톡 앱을 거치면 돌아올 때 사파리로 열려 로그인이 이어지지 않는다
   // → 그때는 카카오톡 앱을 거치지 않고 이 창 안에서 카카오 계정으로 로그인한다
-  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st, throughTalk: talkOk() });
+  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st, throughTalk: !web && talkOk() });
 }
 const talkOk = () => {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -1169,7 +1173,8 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // 팝업 창 안에서만 도는 부분. 처리했으면 true(사이트 화면은 그리지 않는다)
 async function kakaoPopup() {
   const q = new URLSearchParams(location.search), go = q.get("kakao"), st = q.get("state") || "";
-  const say = t => { document.body.innerHTML = `<p class="kakao-wait">${t}</p>`; };
+  // 사이트 화면을 지우지 않고 위에 덮는다(원래 창이 닫혀 이 창에서 이어 갈 때 화면이 남아 있어야 한다)
+  const say = t => { let p = $(".kakao-wait"); if (!p) { p = document.createElement("p"); p.className = "kakao-wait"; document.body.appendChild(p); } p.textContent = t; };
   if (go && /^p[0-9a-f]{24}$/.test(go)) {
     say("카카오로 이동하는 중입니다…");
     const K = await kakao();
@@ -1185,7 +1190,7 @@ async function kakaoPopup() {
     ch.onmessage = e => { if (e.data && e.data.type === "ack" && e.data.state === st) { clearTimeout(t); ch.close(); res(true); } };
     ch.postMessage({ type: "code", state: st, code: q.get("code") });
   });
-  if (!got) return false; // 원래 창이 닫혔으면 이 창에서 그대로 로그인한다
+  if (!got) { $(".kakao-wait").remove(); return false; } // 원래 창이 닫혔으면 이 창에서 그대로 로그인한다
   history.replaceState(null, "", "/");
   window.close();
   say("로그인 창을 닫아도 됩니다.");
@@ -1212,7 +1217,7 @@ async function kakaoFinish(code) {
 function kakaoDone(r) {
   if (r.linked) {
     state.kakao = null; setMe({ id: r.id, nickname: r.nickname, token: r.token });
-    if ($("#dlg").open) $("#dlg").close();
+    closeKeepHash();
     refresh().catch(() => {}).then(() => { route(); toast(`${r.nickname} 님, 환영합니다`); });
   } else {
     state.kakao = { ticket: r.ticket, name: r.name || "" };
@@ -1222,7 +1227,7 @@ function kakaoDone(r) {
 }
 const linkDone = async r => {
   state.kakao = null; setMe({ id: r.id, nickname: r.nickname, token: r.token });
-  if ($("#dlg").open) $("#dlg").close();
+  closeKeepHash();
   await refresh(); route();
 };
 const linkFail = (box, e) => {
@@ -1237,9 +1242,11 @@ function enterBox(box) {
   box.innerHTML = `
     <div class="enter-step">
       <button type="button" class="btn kakao-login" id="kakao-go">${TALK}카카오로 시작하기</button>
+      ${LIVE && !kakaoPopOk() && talkOk() ? `<button type="button" class="linkish" id="kakao-web">카카오톡이 안 열리면 카카오 계정으로 로그인</button>` : ""}
       <p class="small">처음이면 가입하고, 원래 쓰던 닉네임이 있으면 카카오와 한 번만 연결하면 됩니다. 빙고, 서트샷, 두근 기록은 그대로 이어집니다.</p>
     </div>`;
   const b = $("#kakao-go"); b.onclick = () => kakaoStart(b);
+  const w = $("#kakao-web"); if (w) w.onclick = () => kakaoStart(b, true);
 }
 
 function linkStep(box, mode, keepNick) {
@@ -2041,6 +2048,7 @@ const A2HS_HIDE = "sb_a2hs_hide", A2HS_SEEN = "sb_a2hs_seen";
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 // 자동 안내: 오름오름 팝업 다음 차례. 홈 화면 앱으로 열었거나, 다시 보지 않기를 눌렀거나, 이번 방문에 이미 봤으면 안 띄움
 function autoA2hs() {
+  if (document.querySelector(".kakao-wait")) return; // 카카오 로그인 팝업 창
   try { if (isStandalone() || localStorage.getItem(A2HS_HIDE) || sessionStorage.getItem(A2HS_SEEN)) return; } catch { return; }
   if (document.querySelector("dialog[open]")) return setTimeout(autoA2hs, 4000);
   openA2hs();
@@ -3057,6 +3065,7 @@ function route() {
   const tick = "OREUMOREUM × SEOTBANG — 하입소문 공모전 투표 12.9(수)까지 — ";
 
   function openPop() {
+    if (document.querySelector(".kakao-wait")) return; // 카카오 로그인 팝업 창
     if (get(localStorage, HIDE_KEY) === today() || get(sessionStorage, SEEN_KEY)) { startBubble(); return autoA2hs(); }
     if (document.querySelector("dialog[open]")) return setTimeout(openPop, 4000); // 다른 창이 떠 있으면 닫힐 때까지 기다림 (한 번에 하나만)
     set(sessionStorage, SEEN_KEY, "1");
