@@ -1505,9 +1505,10 @@ const footY = (p, L = 1) => L * Math.max(...[[p[1], p[2]], [p[3], p[4]]].map(([t
 const FIG_GROUND = footY(POSE_RUN) + FIG.cap;
 const r1 = n => Math.round(n * 10) / 10;
 // 자세를 관절별 transform 값으로
-function figJoints(p, spin = 1, k = 1, L = 1) { // L: 다리 길이 배수
+function figJoints(p, spin = 1, k = 1, L = 1) { // L: 다리 길이 배수. p[12]가 있으면 엉덩이 높이를 그 값으로 고정(달리기)
+  const fy = p[12] ? p[12] * L : footY(p, L);
   return {
-    root: `translate(${r1(p[11])} ${r1(FIG_GROUND - FIG.cap * k - footY(p, L) * k - p[10])}) scale(${r1(spin * 100) / 100} 1)`,
+    root: `translate(${r1(p[11])} ${r1(FIG_GROUND - FIG.cap * k - fy * k - p[10])}) scale(${r1(spin * 100) / 100} 1)`,
     lean: `rotate(${r1(p[0])})`,
     tA: `rotate(${r1(-p[1])})`, kA: `translate(0 ${r1(FIG.thigh * L)}) rotate(${r1(-p[2])})`,
     tB: `rotate(${r1(-p[3])})`, kB: `translate(0 ${r1(FIG.thigh * L)}) rotate(${r1(-p[4])})`,
@@ -1590,15 +1591,31 @@ const dogsHtml = n => {
   return `<span class="pod-dogs${crowd ? " crowd" : ""}" aria-label="빙고 ${n}개, 강아지 ${k}마리">${Array.from({ length: k }, (_, i) => dog(i)).join("")}</span>`;
 };
 // 시상대 사람은 늘 제자리에서 달린다 (춤출 때만 멈춤)
-const POSE_RUN_M = [12, -22, -62, 45, -45, -72, 72, 50, 62, 0, 0, 0];
+// 한 다리의 달리기 한 주기: [시점(0~1), 허벅지, 무릎]. 착지 → 버팀 → 밀기 → 차올리기 → 접어서 앞으로 → 뻗기 (제가 정한 값)
+// 다른 다리는 반 주기 늦게, 팔은 반대쪽 다리와 같이 흔든다. 두 발이 다 뜨는 순간에 몸이 가장 높다.
+const RUN_LEG = [[0, 32, -12], [.125, 6, -44], [.25, -20, -18], [.375, -38, -46], [.5, -30, -104], [.625, 12, -122], [.75, 50, -96], [.875, 48, -32]];
+const RUN_HOP = 5, RUN_LEAN = 14, RUN_REACH = 35.6; // RUN_REACH: 달릴 때 엉덩이~발 높이(고정)
+const runLeg = ph => { // 주기가 도는 캣멀롬 보간으로 부드럽게
+  ph = ((ph % 1) + 1) % 1;
+  const n = RUN_LEG.length, i = Math.floor(ph * n), u = ph * n - i, at = k => RUN_LEG[((k % n) + n) % n];
+  const cr = c => { const [a, b, d, e] = [at(i - 1)[c], at(i)[c], at(i + 1)[c], at(i + 2)[c]]; return .5 * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u); };
+  return [cr(1), cr(2)];
+};
+function runPose(ph) {
+  const w = 2 * Math.PI * ph, [tA, kA] = runLeg(ph), [tB, kB] = runLeg(ph + .5);
+  const swing = Math.cos(w - 2 * Math.PI * .375); // 팔 A는 다리 A가 가장 뒤로 갔을 때 가장 앞으로
+  // 엉덩이 높이는 다리 모양 대신 따로 정한다: 버틸 때 가장 낮고, 두 발이 뜬 사이(걸음마다 한 번) 솟는다
+  const s = (((2 * ph - .2) % 1) + 1) % 1, up = Math.sin(Math.PI * Math.min(1, Math.max(0, (s - .15) / .7))) ** 2;
+  return [RUN_LEAN + 2 * Math.cos(2 * w), tA, kA, tB, kB, 6 + 58 * swing, 78 + 14 * swing, 6 - 58 * swing, 78 - 14 * swing, -3 + 2 * Math.cos(2 * w), RUN_HOP * up, 0, RUN_REACH];
+}
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const STRIDE = 640; // 한 걸음 주기(ms), 제가 정한 값
+  const STRIDE = 620; // 두 걸음(한 주기) 시간(ms), 제가 정한 값
   const tick = now => {
     if (!document.hidden) {
-      const u = (1 - Math.cos(2 * Math.PI * now / STRIDE)) / 2, hop = Math.abs(Math.sin(2 * Math.PI * now / STRIDE)) * 2.5;
-      const pose = POSE_RUN.map((v, n) => v + (POSE_RUN_M[n] - v) * u); pose[10] = hop;
-      document.querySelectorAll(".pod-fig:not(.dance)").forEach(f => figApply(f, pose, 1));
+      const figs = document.querySelectorAll(".pod-fig:not(.dance)");
+      // 세 사람이 똑같이 움직이지 않게 자리마다 박자를 조금 어긋나게
+      figs.forEach((f, i) => figApply(f, runPose(now / STRIDE + i * .37), 1));
     }
     requestAnimationFrame(tick);
   };
