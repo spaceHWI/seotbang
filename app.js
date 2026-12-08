@@ -2688,8 +2688,8 @@ function viewGpx() {
       </div>
       <button type="button" class="btn" id="gpx-new">GPX 올리기</button>
     </section>
-    <div class="chips" role="tablist" aria-label="거리">
-      ${DIST.map(([v, t]) => `<button type="button" role="tab" data-dist="${v}" aria-selected="${k === v}"${count(v) ? "" : ' class="zero"'}>${t} ${count(v)}</button>`).join("")}
+    <div class="chips gpx-dist" role="tablist" aria-label="거리">
+      ${DIST.map(([v, t]) => `<button type="button" role="tab" data-dist="${v}" aria-selected="${k === v}"${count(v) ? "" : ' class="zero"'}><span>${t}</span><b>${count(v)}</b></button>`).join("")}
     </div>
     ${list.length ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div>
     <div class="gpx-tools"><span class="gpx-count">코스 ${list.length}개</span>
@@ -2721,6 +2721,17 @@ async function drawOverview(el, rows) {
   el.innerHTML = "";
   const map = new k.maps.Map(el, { center: new k.maps.LatLng(33.37, 126.55), level: 10 });
   map.addControl(new k.maps.ZoomControl(), k.maps.ControlPosition.RIGHT);
+  map.setZoomable(false); // 휠은 페이지 스크롤에 쓰고, 확대는 오른쪽 버튼으로
+  // 휴대폰: 지도가 손가락 스크롤을 잡지 않게 덮개를 씌워 두고, 누르면 그때부터 지도를 움직인다. 다시 "고정"을 누르면 덮는다.
+  if (matchMedia("(pointer: coarse)").matches) {
+    const cover = document.createElement("button");
+    cover.type = "button"; cover.className = "gpx-cover"; cover.innerHTML = "<span>눌러서 지도 움직이기</span>";
+    const lock = document.createElement("button");
+    lock.type = "button"; lock.className = "gpx-lock"; lock.textContent = "지도 고정"; lock.hidden = true;
+    cover.onclick = () => { cover.hidden = true; lock.hidden = false; };
+    lock.onclick = () => { cover.hidden = false; lock.hidden = true; };
+    el.append(cover, lock);
+  }
   const all = new k.maps.LatLngBounds(), lines = {};
   let any = false;
   rows.forEach(({ g, c }) => {
