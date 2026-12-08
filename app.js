@@ -933,21 +933,32 @@ let bannerTimer = 0, bannerAt = 0, bannerRest = 0;
 function initBanner() {
   clearInterval(bannerTimer);
   const car = $(".hero-car"); if (!car) return;
-  const track = $(".hc-track", car), dots = [...car.querySelectorAll(".hc-dots button")];
+  const track = $(".hc-track", car), dots = [...car.querySelectorAll(".hc-dots button")], n = dots.length;
+  // 끝없이 한 방향으로 돌도록 맨 뒤에 첫 장의 복사본을 붙인다. 복사본에 닿으면 소리 없이 진짜 첫 장으로 옮긴다.
+  const ghost = track.firstElementChild.cloneNode(true);
+  ghost.setAttribute("aria-hidden", "true"); ghost.inert = true; ghost.classList.add("hc-ghost");
+  track.appendChild(ghost);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const at = () => Math.round(track.scrollLeft / track.clientWidth);
   const go = (i, smooth = !calm) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
-  const mark = () => { bannerAt = at(); dots.forEach((d, k) => k === bannerAt ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")); };
+  const mark = () => { bannerAt = at() % n; dots.forEach((d, k) => k === bannerAt ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")); };
+  const wrap = () => { if (at() >= n) go(0, false); };
   const rest = () => { bannerRest = Date.now() + 8000; };
-  track.addEventListener("scroll", () => { cancelAnimationFrame(track._r); track._r = requestAnimationFrame(mark); }, { passive: true });
+  track.addEventListener("scroll", () => {
+    cancelAnimationFrame(track._r); track._r = requestAnimationFrame(mark);
+    clearTimeout(track._w); track._w = setTimeout(wrap, 160); // scrollend가 없는 브라우저용
+  }, { passive: true });
+  track.addEventListener("scrollend", wrap);
   ["pointerdown", "touchstart", "wheel"].forEach(e => track.addEventListener(e, rest, { passive: true }));
   dots.forEach((d, k) => d.onclick = () => { rest(); go(k); });
-  if (bannerAt >= dots.length) bannerAt = 0;
+  if (bannerAt >= n) bannerAt = 0;
   go(bannerAt, false); mark();
   bannerTimer = setInterval(() => {
     if (!document.body.contains(track)) return clearInterval(bannerTimer);
     if (document.hidden || Date.now() < bannerRest) return;
-    go((at() + 1) % dots.length);
+    // 마지막 장 다음은 복사본(=첫 장). 도착하면 wrap이 진짜 첫 장으로 옮기고, 혹시 못 옮겼으면 여기서 옮긴 뒤 넘긴다
+    let i = at(); if (i >= n) { go(0, false); i = 0; }
+    go(i + 1);
   }, 4000);
 }
 
