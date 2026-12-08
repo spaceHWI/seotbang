@@ -2,8 +2,8 @@
 // 서트방 회원과 이어 준다. JWT 검사는 끈다(verify_jwt=false). 입력은 code 와 redirect_uri 뿐이다.
 // 비밀값(Supabase 대시보드 > Edge Functions > Secrets):
 //   KAKAO_REST_KEY      카카오 앱의 REST API 키
-//   KAKAO_CLIENT_SECRET 카카오 로그인 > 보안에서 Client Secret을 켰을 때만
-// SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 넣어 준다.
+//   KAKAO_CLIENT_SECRET REST API 키의 클라이언트 시크릿(카카오 로그인)이 켜져 있으면 필수
+// SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY(또는 SUPABASE_SECRET_KEYS)는 Supabase가 넣어 준다.
 
 const ORIGINS = ["https://seotbang.com", "https://www.seotbang.com", "http://localhost:8080"];
 const REDIRECTS = ["https://seotbang.com/", "https://www.seotbang.com/", "http://localhost:8080/"];
@@ -49,10 +49,17 @@ Deno.serve(async (req) => {
   // 서트방에는 카카오 토큰을 남기지 않는다. 바로 연결을 끊어 둔다(로그아웃).
   fetch("https://kapi.kakao.com/v1/user/logout", { method: "POST", headers: { Authorization: `Bearer ${tj.access_token}` } }).catch(() => {});
 
-  const url = Deno.env.get("SUPABASE_URL")!, svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL")!;
+  // 옛 service_role 키가 있으면 쓰고, 없으면 새 secret 키(SUPABASE_SECRET_KEYS의 default)를 쓴다.
+  let svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!svc) {
+    try { const ks = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); svc = ks.default ?? Object.values(ks)[0] ?? ""; } catch { /* 아래에서 거른다 */ }
+  }
+  if (!svc) return out(500, { error: "서버 설정이 끝나지 않았습니다. 운영진에게 알려 주십시오" });
+  const auth: Record<string, string> = svc.startsWith("eyJ") ? { Authorization: `Bearer ${svc}` } : {};
   const r = await fetch(`${url}/rest/v1/rpc/bingo__kakao_enter`, {
     method: "POST",
-    headers: { apikey: svc, Authorization: `Bearer ${svc}`, "content-type": "application/json" },
+    headers: { apikey: svc, ...auth, "content-type": "application/json" },
     body: JSON.stringify({ p_kakao_id: String(mj.id), p_name: name }),
   });
   const rj = await r.json().catch(() => ({}));
