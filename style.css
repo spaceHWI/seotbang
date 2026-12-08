@@ -1049,3 +1049,32 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 @media (min-width: 40.01rem) { .ad-copy b { font-size: 2.75rem; } .ad-logo { width: 7rem; } }
 /* 카카오 로그인 팝업 창 안내 */
 .kakao-wait { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; text-align: center; font-weight: 700; }
+
+/* 홈: 트레일러닝 영상 (옆으로 넘기는 카드, 누르면 창에서 재생) */
+.films { margin-top: 2.25rem; }
+.films-h { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: .875rem; }
+.films-h h2 { margin: 0; }
+.films-h span { font-size: .8125rem; color: var(--cream); opacity: .7; white-space: nowrap; }
+.films-track { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--films-bleed, 1rem)); padding: 0 var(--films-bleed, 1rem) .25rem; scroll-padding: 0 var(--films-bleed, 1rem); }
+.films-track::-webkit-scrollbar { display: none; }
+.film { flex: 0 0 min(72%, 17rem); scroll-snap-align: start; display: grid; gap: .3rem; padding: 0; border: 0; background: none; color: var(--cream); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .08s ease-out; }
+.film:active { transform: scale(.98); }
+.film-thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--r-l); overflow: hidden; background: var(--forest-deep); margin-bottom: .3rem; }
+.film-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.film-thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(6,30,21,.55), transparent 55%); }
+.film-play { position: absolute; z-index: 1; left: .625rem; bottom: .625rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--track); }
+.film-play svg { width: 1.125rem; height: 1.125rem; fill: var(--cream); margin-left: 1px; }
+.film-thumb em { position: absolute; z-index: 1; right: .5rem; bottom: .5rem; padding: .1rem .4rem; border-radius: var(--r-m); background: rgba(6,30,21,.78); color: var(--cream); font: 600 .75rem/1.5 var(--body); font-style: normal; }
+.film b { font: 700 .9375rem/1.35 var(--body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.film-by { font-size: .8125rem; line-height: 1.3; opacity: .7; }
+@media (hover: hover) { .film:hover .film-thumb img { transform: scale(1.03); } .film-thumb img { transition: transform .25s ease-out; } }
+dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--forest-deep); color: var(--cream); overflow: hidden; }
+.film-sheet { display: grid; }
+.film-frame { aspect-ratio: 16 / 9; background: #000; }
+.film-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.film-meta { display: grid; gap: .15rem; padding: .875rem 1rem 0; }
+.film-meta b { font: 700 1rem/1.35 var(--body); }
+.film-meta span { font-size: .8125rem; opacity: .7; }
+.film-acts { display: flex; gap: .5rem; justify-content: flex-end; padding: .875rem 1rem 1rem; }
+.film-acts .btn { text-decoration: none; }
+.film-acts .btn.ghost { color: var(--cream); box-shadow: inset 0 0 0 2px var(--cream); }
