@@ -578,14 +578,14 @@ async function busy(btn, fn) {
 
 const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home&section=hype";
 // 오름오름 앱 아이콘(외계인 얼굴 귤)을 줄여 그린 것
-const TAB_OREUM = '<svg class="oreum-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="o-leaf" d="M12.6 5.2c1.4-2.2 3.9-3 6.2-2.7-.9 2.1-3.1 3.3-6.2 2.7z"/><circle class="o-body" cx="12" cy="13.5" r="8.2"/><ellipse class="o-eye" cx="8.6" cy="12.9" rx="2.3" ry="1.45" transform="rotate(24 8.6 12.9)"/><ellipse class="o-eye" cx="15.4" cy="12.9" rx="2.3" ry="1.45" transform="rotate(-24 15.4 12.9)"/><circle class="o-hi" cx="8" cy="12.4" r=".55"/><circle class="o-hi" cx="14.8" cy="12.4" r=".55"/><circle class="o-eye" cx="11.4" cy="15.4" r=".3"/><circle class="o-eye" cx="12.6" cy="15.4" r=".3"/><ellipse class="o-eye" cx="12" cy="17.4" rx=".6" ry=".8"/></svg>';
+const TAB_OREUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 19.500 9 8.500l4 6 2.500-3.500 6 8.500z"/><path d="M17.500 4.500v.01"/></svg>';
 // 그 밖의 선 아이콘도 Lucide (external-link, key-round, eye, camera, map-pin, share), ISC 라이선스
 const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 // 탭 아이콘: Lucide (house, grid-3x3, camera, heart), ISC 라이선스
-const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>';
-const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>';
-const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>';
+const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V15a2.5 2.5 0 0 1 5 0v5.500"/></svg>';
+const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><g class="dots"><circle cx="8.500" cy="8.500" r="1"/><circle cx="12" cy="8.500" r="1"/><circle cx="15.500" cy="8.500" r="1"/><circle cx="8.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="15.500" cy="12" r="1"/><circle cx="8.500" cy="15.500" r="1"/><circle cx="12" cy="15.500" r="1"/><circle cx="15.500" cy="15.500" r="1"/></g></svg>';
+const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500V7a3 3 0 0 1 3-3h1.500M15.500 4H17a3 3 0 0 1 3 3v1.500M20 15.500V17a3 3 0 0 1-3 3h-1.500M8.500 20H7a3 3 0 0 1-3-3v-1.500"/><circle cx="12" cy="12" r="3.500"/></svg>';
+const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500 4.800 13.400a4.900 4.900 0 0 1 7-6.900l.2.2.2-.2a4.900 4.900 0 0 1 7 6.900z"/><path d="M7.500 12h2.300l1.400-2.300 1.800 4.300 1.300-2h2.200"/></svg>';
 function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
   if (!h) return "home";
@@ -679,7 +679,7 @@ function openNotis() {
 
 function renderNav() {
   const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
-  const admin = `<a class="nav-key" href="#/admin" aria-label="운영진" title="운영진">${KEY}</a>`;
+  const admin = "";
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
   const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX")
@@ -861,32 +861,30 @@ const HOWTO = `
 function doorsHtml() {
   const open = state.items.filter(i => i.status !== "done").length;
   const mine = state.me ? score(state.me.id) : null;
-  return `<nav class="doors" aria-label="둘러볼 곳">
-    <a class="door" href="#/bingo">
-      <span class="door-art"><span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span></span>
-      <span class="door-body"><b>미션 빙고</b><span>12월 1일 ~ 30일. 달리고, 찍고, 줄 긋기.</span>
-      <em>${mine ? `${mine.lines.length}빙고, 채운 칸 ${mine.done.size}/25` : `참가자 ${state.players.length}명`}</em></span>
-      <span class="stub" aria-hidden="true">${mine ? mine.done.size : 25}<small>${mine ? "칸" : "미션"}</small></span>
-    </a>
-    <a class="door" href="#/shot">
-      <span class="door-art">${CAM}</span>
-      <span class="door-body"><b>올해의 서트샷</b><span>사진을 내고, 다 같이 투표합니다.</span>
-      <em>${SHOT_PHASE_LINE[shotPhase()]}</em></span>
-      <span class="stub" aria-hidden="true">${state.shots.length}<small>출품</small></span>
-    </a>
-    <a class="door" href="#/dugeun">
-      <span class="door-art">${BEAT}</span>
-      <span class="door-body"><b>두근</b><span>두 번째 주인을 만나는 근사한 물건들</span>
-      <em>줄 세우기와 경매로 사고팝니다</em></span>
-      <span class="stub" aria-hidden="true">${open}<small>물건</small></span>
-    </a>
-    <a class="door" href="#/gpx">
-      <span class="door-art gpx-door">${TAB_GPX}</span>
-      <span class="door-body"><b>GPX</b><span>서트방 러너들이 달린 코스 파일</span>
-      <em>보고, 받고, 올립니다</em></span>
-      <span class="stub" aria-hidden="true">${openGpxs().length}<small>코스</small></span>
-    </a>
-  </nav>`;
+  const SHOT_SUB = { submit: "출품 접수 중, 12/24 마감", wait: "접수 마감, 12/26 투표 시작", vote: "투표 중, 12/30 마감", done: "투표 종료" };
+  const door = (href, art, n, unit, title, sub) => `<a class="door" href="${href}">
+      <span class="door-art">${art}</span>
+      <span class="door-n">${n}<small>${unit}</small></span>
+      <b>${title}</b>
+      <span class="door-sub">${sub}</span>
+    </a>`;
+  const mini = `<span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span>`;
+  return `<h2 class="home-h">이번 달</h2>
+  <nav class="doors" aria-label="둘러볼 곳">
+    ${door("#/bingo", mini, mine ? mine.done.size : 25, "칸", "미션 빙고", `참가자 ${state.players.length}명`)}
+    ${door("#/shot", CAM, state.shots.length, "장", "올해의 서트샷", SHOT_SUB[shotPhase()])}
+    ${door("#/dugeun", BEAT, open, "개", "두근", "두 번째 주인을 만나는 근사한 물건")}
+    ${door("#/gpx", `<span class="gpx-door">${TAB_GPX}</span>`, openGpxs().length, "개", "GPX", "서트방 러너들의 코스")}
+  </nav>${shotStripHtml()}`;
+}
+// 홈: 서트샷 사진 줄 (최근 출품작)
+function shotStripHtml() {
+  const list = [...state.shots].sort((x, y) => (y.created_at || "").localeCompare(x.created_at || "")).slice(0, 8);
+  if (!list.length) return "";
+  return `<section class="strip" aria-label="서트샷">
+    <div class="films-h"><h2>서트샷</h2><a class="more" href="#/shot">전체 보기</a></div>
+    <div class="films-track">${list.map(x => `<a class="strip-ph" href="#/shot/${esc(x.id)}"><img src="${esc(thumbOf(x.photo_url))}" alt="" loading="lazy" decoding="async"></a>`).join("")}</div>
+  </section>`;
 }
 
 // ---------- 달력 ----------
@@ -1009,11 +1007,11 @@ const filmList = () => {
 function filmsHtml() {
   const list = filmList();
   return `<section class="films" aria-label="트레일러닝 영상">
-    <div class="films-h"><h2>달리기 전에 한 편</h2><button type="button" class="film-add" id="film-add">영상 제보</button></div>
+    <div class="films-h"><h2>영상</h2><button type="button" class="more" id="film-add">제보하기</button></div>
     <div class="films-track">${list.map(f => `
       <button type="button" class="film" data-film="${esc(f.id)}">
         <span class="film-thumb"><img src="https://i.ytimg.com/vi/${esc(f.id)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><i class="film-play">${PLAY}</i>${f.len ? `<em>${esc(f.len)}</em>` : ""}${f.wait ? `<em class="film-wait">승인 대기</em>` : ""}</span>
-        <b>${esc(f.t)}</b><span class="film-by">${esc(f.by)}</span>
+        <b>${esc(f.t)}</b>
       </button>`).join("")}
     </div>
   </section>`;
@@ -1103,7 +1101,6 @@ function viewHome() {
   }
   app.innerHTML = `
     ${heroBanner(calDay("12월의 서트방", "미션 빙고, 사진 공모전 서트샷, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
-    <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}
     ${filmsHtml()}`;
   initBanner();
@@ -2482,7 +2479,7 @@ function openItemForm(item) {
 
 /* ---------- GPX: 서트방 회원이 올리고 누구나 보고 받는 코스 파일 ---------- */
 // 아이콘: Lucide "route" (ISC)
-const TAB_GPX = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>';
+const TAB_GPX = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="18.500" r="2"/><path d="M7.500 18.500H15a3 3 0 0 0 0-6H9.500a3 3 0 0 1-.6-5.940"/><path d="M17 3.500a3 3 0 0 1 3 3c0 2.200-3 4.500-3 4.500s-3-2.300-3-4.500a3 3 0 0 1 3-3z"/></svg>';
 const SURFACES = ["로드", "트레일", "임도"];
 const GPX_SOURCES = { self: "직접 뛴 기록", race: "대회 공식 코스", custom: "직접 작성" };
 // 거리 구간은 DirtyDirtyTrail과 같다. 경계에 1km 여유(10.8K는 10K 이하).
