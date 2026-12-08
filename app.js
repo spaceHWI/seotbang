@@ -2819,7 +2819,7 @@ async function openGpx(id) {
       ${g.description ? `<p class="it-desc">${esc(g.description)}</p>` : ""}
       <dl class="it-info"><dt>지역</dt><dd>${esc(g.area)}</dd><dt>출처</dt><dd>${esc(gpxSource(g))}</dd><dt>올린 사람</dt><dd>${esc(nickOf(g.player_id))}</dd><dt>올린 날</dt><dd>${new Date(g.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "numeric", day: "numeric" })}</dd></dl>
       ${g.gpx_url ? (state.me ? `<a class="btn gpx-dl" href="${esc(gpxDownload(g))}" download="${esc(g.title)}.gpx">GPX 내려받기</a>`
-        : `<button type="button" class="btn gpx-dl" id="gx-dl-login">GPX 내려받기</button><p class="small gx-dl-note">GPX 파일은 서트방 회원만 받을 수 있습니다. 카카오로 로그인해 주십시오.</p>`) : ""}
+        : `<button type="button" class="btn gpx-dl" id="gx-dl-login">GPX 내려받기</button><p class="small gx-dl-note">카카오 로그인이 필요합니다.</p>`) : ""}
       ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="gx-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
       <button type="button" class="btn ghost" id="gx-share">${SHARE}${cfg.kakaoKey ? "다른 곳에 공유하기" : "이 GPX 공유하기"}</button>
       ${mine ? `<button type="button" class="btn ghost" id="gx-edit">GPX 정보 고치기</button><button type="button" class="linkish" id="gx-del">이 GPX 지우기</button>` : ""}
@@ -2828,7 +2828,7 @@ async function openGpx(id) {
   $("#gx-close").onclick = () => dlg.close();
   if (location.hash !== `#/gpx/${id}`) history.replaceState(null, "", `#/gpx/${id}`);
   $("#gx-share").onclick = () => shareGpx(g);
-  const dlLogin = $("#gx-dl-login", dlg); if (dlLogin) dlLogin.onclick = () => openLogin("GPX 파일은 서트방 회원만 받을 수 있습니다. 카카오로 로그인해 주십시오.");
+  const dlLogin = $("#gx-dl-login", dlg); if (dlLogin) dlLogin.onclick = () => openLogin("카카오 로그인이 필요합니다.");
   if (cfg.kakaoKey) { kakao(); $("#gx-kakao").onclick = () => sendKakaoGpx(g); }
   const ed = $("#gx-edit", dlg); if (ed) ed.onclick = () => openGpxForm(g);
   const del = $("#gx-del", dlg);
