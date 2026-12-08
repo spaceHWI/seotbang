@@ -1020,8 +1020,24 @@ async function kakaoStart(btn) {
   const st = newState();
   sessionStorage.setItem(KAKAO_STATE, st);
   sessionStorage.setItem(KAKAO_BACK, location.hash || "#/");
-  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st });
+  // 아이폰 크롬 등 사파리가 아닌 브라우저와 홈 화면 앱은 카카오톡 앱을 거치면 돌아올 때 사파리로 열려 로그인이 이어지지 않는다
+  // → 그때는 카카오톡 앱을 거치지 않고 이 창 안에서 카카오 계정으로 로그인한다
+  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st, throughTalk: talkOk() });
 }
+const talkOk = () => {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) return false;
+  if (ios && !/KAKAOTALK/i.test(ua) && /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|Whale|NAVER|DaumApps|Instagram|FBAN|FBAV|Line\//.test(ua)) return false;
+  return true;
+};
+// 카카오 쪽에서 돌아오기만 하고(뒤로 가기·앱 전환) 로그인이 안 됐으면 버튼을 다시 누를 수 있게 되돌린다
+function kakaoBtnReset() {
+  document.querySelectorAll("button[disabled]").forEach(b => {
+    if (b.lastChild && b.lastChild.textContent === "카카오로 이동하는 중…") { b.disabled = false; b.lastChild.textContent = "카카오로 시작하기"; }
+  });
+}
+addEventListener("pageshow", kakaoBtnReset);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(kakaoBtnReset, 1500); });
 // 팝업 창 안에서만 도는 부분. 처리했으면 true(사이트 화면은 그리지 않는다)
 async function kakaoPopup() {
   const q = new URLSearchParams(location.search), go = q.get("kakao"), st = q.get("state") || "";
