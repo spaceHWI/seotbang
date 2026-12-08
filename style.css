@@ -844,9 +844,10 @@ dialog.oreum-pop[open] .op-body { flex: 1; align-content: center; }
 .op-tick { overflow: hidden; white-space: nowrap; border-bottom: 1px solid rgba(0,255,163,.22); background: rgba(0,255,163,.06); font: 600 .6875rem/1 var(--body); letter-spacing: .08em; color: var(--neon); padding: .55rem 0; }
 .op-tick span { display: inline-block; padding-left: 100%; animation: op-tick 22s linear infinite; }
 @keyframes op-tick { to { transform: translateX(-100%); } }
-.op-x { position: absolute; top: 2.35rem; right: .75rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: rgba(242,245,243,.75); cursor: pointer; transition: background .2s, transform .3s; }
-.op-x:hover { background: rgba(255,255,255,.12); transform: rotate(90deg); }
-.op-x svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.op-x { position: absolute; top: 2.35rem; right: .75rem; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink); cursor: pointer; transition: background .2s, transform .3s; }
+.op-x:hover { background: var(--peach); }
+.op-x::after { content: ""; position: absolute; inset: -.375rem; }
+.op-x svg { width: .875rem; height: .875rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
 .op-body { padding: 1rem 1.375rem 1.25rem; display: grid; gap: .625rem; }
 .op-logo { width: 60%; height: auto; margin: 0 0 .25rem -.25rem; filter: drop-shadow(0 0 18px rgba(0,255,163,.35)); animation: op-float 5s ease-in-out infinite; }
 @keyframes op-float { 50% { transform: translateY(-3px); } }
@@ -1072,8 +1073,11 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .film-sheet { display: grid; }
 .film-frame { aspect-ratio: 16 / 9; background: #000; }
 .film-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-.film-meta { display: grid; gap: .15rem; padding: .875rem 1rem 0; }
-.film-meta b { font: 700 1rem/1.35 var(--body); }
+.film-meta { display: grid; gap: .15rem; padding: .75rem 1rem 0; }
+.film-top { display: block; min-height: 2.75rem; padding: .7rem 3rem .7rem 1rem; font: 700 1rem/1.35 var(--body); }
+/* 어두운 창에서는 닫기 버튼 색을 뒤집는다(크기·자리는 같다) */
+.film-dlg .close, .op-x { background: var(--cream); color: var(--ink); }
+.film-dlg .close:hover { background: var(--peach); }
 .film-meta span { font-size: .8125rem; opacity: .7; }
 .film-acts { display: flex; gap: .5rem; justify-content: flex-end; padding: .875rem 1rem 1rem; }
 .film-acts .btn { text-decoration: none; }
