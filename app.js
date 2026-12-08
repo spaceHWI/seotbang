@@ -484,7 +484,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], cat: "", gpxDist: "", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -2386,6 +2386,20 @@ function gpxStats(pts) {
   }
   return { km: d / 1000, gain: Math.round(gain), hasEle };
 }
+// 같은 길을 여러 번 돈 기록(트랙·짧은 루프 반복)은 처음 지나간 길만 남긴다.
+// 80점짜리 목록 그림이 겹친 바퀴 사이를 가로질러 뾰족하게 그려지는 것을 막는다.
+function firstPass(pts) {
+  if (pts.length < 3) return pts;
+  const c = Math.cos(toRad(pts[0][0]));
+  let a = Infinity, b = -Infinity, x = Infinity, y = -Infinity;
+  for (const p of pts) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[1] < x) x = p[1]; if (p[1] > y) y = p[1]; }
+  const cell = Math.max((y - x) * c, b - a) / 150 || 1e-9, seen = new Set(), out = [];
+  for (const p of pts) {
+    const key = Math.floor(p[0] / cell) + ":" + Math.floor(p[1] * c / cell);
+    if (!seen.has(key)) { seen.add(key); out.push(p); }
+  }
+  return out.length >= 2 ? out : pts;
+}
 // 점 줄이기(Douglas-Peucker): 모양을 지키면서 max 개 이하로
 function simplify(pts, max) {
   if (pts.length <= max) return pts.slice();
@@ -2474,27 +2488,40 @@ async function gpxThumb(pts, d) {
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
 
+const GPX_SORTS = [["new", "최신순"], ["name", "이름순"], ["dist", "거리순"]];
+const GPX_SORT_FN = {
+  new: (a, b) => (a.created_at < b.created_at ? 1 : -1),
+  name: (a, b) => a.title.localeCompare(b.title, "ko"),
+  dist: (a, b) => Number(a.distance_km) - Number(b.distance_km),
+};
+// 지도와 목록이 같은 색을 쓴다(목록 순서대로)
+const GPX_COLORS = ["#e64100", "#fdb12a", "#2f80ed", "#9b51e0", "#d81b60", "#00a383", "#8d5a2b", "#5c6bc0", "#43a047", "#ff7aa8"];
 function viewGpx() {
-  const app = $("#app"), k = state.gpxDist || "";
-  const all = openGpxs().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-  const list = all.filter(g => inDist(Number(g.distance_km), k));
+  const app = $("#app"), k = state.gpxDist || "", so = GPX_SORT_FN[state.gpxSort] ? state.gpxSort : "new";
+  const all = openGpxs();
+  const list = all.filter(g => inDist(Number(g.distance_km), k)).sort(GPX_SORT_FN[so]);
   const count = v => all.filter(g => inDist(Number(g.distance_km), v)).length;
+  const color = i => GPX_COLORS[i % GPX_COLORS.length];
   app.innerHTML = `
     <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>${TAB_GPX}GPX</h1>
-        <p class="lede">서트방 러너들이 달린 코스 파일. 누구나 보고 받을 수 있습니다.</p>
+        <p class="lede">서트방 러너들의 코스 파일</p>
       </div>
       <button type="button" class="btn" id="gpx-new">GPX 올리기</button>
     </section>
     <div class="chips" role="tablist" aria-label="거리">
       ${DIST.map(([v, t]) => `<button type="button" role="tab" data-dist="${v}" aria-selected="${k === v}"${count(v) ? "" : ' class="zero"'}>${t} ${count(v)}</button>`).join("")}
     </div>
-    ${list.length ? `<ul class="gpx-list">${list.map(g => `
-      <li><button type="button" class="gpx-card" data-gpx="${esc(g.id)}">
+    ${list.length ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div>
+    <div class="gpx-tools"><span class="gpx-count">코스 ${list.length}개</span>
+      <div class="seg" role="group" aria-label="정렬">${GPX_SORTS.map(([v, t]) => `<button type="button" data-sort="${v}" aria-pressed="${so === v}">${t}</button>`).join("")}</div>
+    </div>
+    <ul class="gpx-list">${list.map((g, i) => `
+      <li><button type="button" class="gpx-card" data-gpx="${esc(g.id)}" style="--c:${color(i)}">
         <span class="gpx-art">${shapeSvg(g.shape)}</span>
         <span class="gpx-body">
-          <span class="item-title">${esc(g.title)}</span>
+          <span class="item-title"><i class="gpx-swatch" aria-hidden="true"></i>${esc(g.title)}</span>
           <span class="gpx-stat"><b>${kmText(g.distance_km)}</b><span>↑${gainText(g.gain_m)}</span></span>
           <span class="item-meta">${PIN}${esc(g.area)}</span>
           <span class="gpx-tags">${(g.surfaces || []).map(s => `<span class="tagc">${esc(s)}</span>`).join("")}</span>
@@ -2503,8 +2530,44 @@ function viewGpx() {
       </button></li>`).join("")}</ul>`
     : `<p class="empty">${k ? "이 거리에는 아직 올라온 GPX가 없습니다." : "아직 올라온 GPX가 없습니다. 첫 코스를 기다립니다."}</p>`}`;
   app.querySelectorAll("[data-dist]").forEach(b => (b.onclick = () => { state.gpxDist = b.dataset.dist; viewGpx(); }));
+  app.querySelectorAll("[data-sort]").forEach(b => (b.onclick = () => { state.gpxSort = b.dataset.sort; viewGpx(); }));
   app.querySelectorAll("[data-gpx]").forEach(b => (b.onclick = () => openGpx(b.dataset.gpx)));
   $("#gpx-new").onclick = () => (state.me ? openGpxForm() : needLogin());
+  if (list.length) drawOverview($("#gpx-overview"), list.map((g, i) => ({ g, c: color(i) })));
+}
+// 전체 지도: 보이는 코스를 한 지도에 모두 그린다. 선이나 출발점을 누르면 그 코스를 연다.
+async function drawOverview(el, rows) {
+  const k = await kakaoMap();
+  if (!el || !el.isConnected) return;
+  if (!k || !k.maps || !k.maps.Map) { el.remove(); return; }
+  el.innerHTML = "";
+  const map = new k.maps.Map(el, { center: new k.maps.LatLng(33.37, 126.55), level: 10 });
+  map.addControl(new k.maps.ZoomControl(), k.maps.ControlPosition.RIGHT);
+  const all = new k.maps.LatLngBounds(), lines = {};
+  let any = false;
+  rows.forEach(({ g, c }) => {
+    const path = (g.shape || []).map(p => new k.maps.LatLng(p[0], p[1]));
+    if (path.length < 2) return;
+    any = true; path.forEach(p => all.extend(p));
+    const line = new k.maps.Polyline({ map, path, strokeWeight: 4, strokeColor: c, strokeOpacity: 0.9 });
+    const hit = new k.maps.Polyline({ map, path, strokeWeight: 16, strokeColor: c, strokeOpacity: 0.01 }); // 손가락으로 누르기 쉽게
+    lines[g.id] = line;
+    const pin = document.createElement("button");
+    pin.type = "button"; pin.className = "km-pin"; pin.style.setProperty("--c", c);
+    pin.title = g.title; pin.setAttribute("aria-label", `${g.title} 열기`);
+    pin.onclick = () => openGpx(g.id);
+    new k.maps.CustomOverlay({ map, position: path[0], content: pin, xAnchor: 0.5, yAnchor: 0.5, clickable: true });
+    const open = () => openGpx(g.id), on = () => line.setOptions({ strokeWeight: 7 }), off = () => line.setOptions({ strokeWeight: 4 });
+    [line, hit].forEach(l => { k.maps.event.addListener(l, "click", open); k.maps.event.addListener(l, "mouseover", on); k.maps.event.addListener(l, "mouseout", off); });
+  });
+  // 목록 카드에 마우스를 올리면 지도에서 그 코스를 굵게
+  document.querySelectorAll(".gpx-card[data-gpx]").forEach(b => {
+    const l = lines[b.dataset.gpx]; if (!l) return;
+    b.onmouseenter = () => l.setOptions({ strokeWeight: 7 }); b.onmouseleave = () => l.setOptions({ strokeWeight: 4 });
+  });
+  if (!any) { el.remove(); return; }
+  const fit = () => { map.relayout(); map.setBounds(all, 32, 32, 32, 32); };
+  fit(); setTimeout(fit, 250);
 }
 
 // 카카오맵: 상세를 열 때만 불러온다
@@ -2552,7 +2615,8 @@ async function openGpx(id) {
       <div class="gpx-elev" id="gpx-elev"></div>
       ${g.description ? `<p class="it-desc">${esc(g.description)}</p>` : ""}
       <dl class="it-info"><dt>지역</dt><dd>${esc(g.area)}</dd><dt>출처</dt><dd>${esc(gpxSource(g))}</dd><dt>올린 사람</dt><dd>${esc(nickOf(g.player_id))}</dd><dt>올린 날</dt><dd>${new Date(g.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "numeric", day: "numeric" })}</dd></dl>
-      ${g.gpx_url ? `<a class="btn gpx-dl" href="${esc(gpxDownload(g))}" download="${esc(g.title)}.gpx">GPX 내려받기</a>` : ""}
+      ${g.gpx_url ? (state.me ? `<a class="btn gpx-dl" href="${esc(gpxDownload(g))}" download="${esc(g.title)}.gpx">GPX 내려받기</a>`
+        : `<button type="button" class="btn gpx-dl" id="gx-dl-login">GPX 내려받기</button><p class="small gx-dl-note">GPX 파일은 서트방 회원만 받을 수 있습니다. 카카오로 로그인해 주십시오.</p>`) : ""}
       ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="gx-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
       <button type="button" class="btn ghost" id="gx-share">${SHARE}${cfg.kakaoKey ? "다른 곳에 공유하기" : "이 GPX 공유하기"}</button>
       ${mine ? `<button type="button" class="btn ghost" id="gx-edit">GPX 정보 고치기</button><button type="button" class="linkish" id="gx-del">이 GPX 지우기</button>` : ""}
@@ -2561,6 +2625,7 @@ async function openGpx(id) {
   $("#gx-close").onclick = () => dlg.close();
   if (location.hash !== `#/gpx/${id}`) history.replaceState(null, "", `#/gpx/${id}`);
   $("#gx-share").onclick = () => shareGpx(g);
+  const dlLogin = $("#gx-dl-login", dlg); if (dlLogin) dlLogin.onclick = () => openLogin("GPX 파일은 서트방 회원만 받을 수 있습니다. 카카오로 로그인해 주십시오.");
   if (cfg.kakaoKey) { kakao(); $("#gx-kakao").onclick = () => sendKakaoGpx(g); }
   const ed = $("#gx-edit", dlg); if (ed) ed.onclick = () => openGpxForm(g);
   const del = $("#gx-del", dlg);
@@ -2680,7 +2745,7 @@ function openGpxForm(g) {
       try {
         const text = await fl.text(), { pts, name } = parseGpx(text), st = gpxStats(pts);
         file = { text, pts, st };
-        prev.innerHTML = shapeSvg(simplify(pts, 200), "gpx-shape big"); prev.hidden = false;
+        prev.innerHTML = shapeSvg(simplify(firstPass(pts), 200), "gpx-shape big"); prev.hidden = false;
         inp.nextElementSibling.textContent = "다른 GPX 고르기";
         f.distance.value = st.km.toFixed(2); f.gain.value = st.gain;
         if (!f.title.value && name) f.title.value = name;
@@ -2708,8 +2773,8 @@ function openGpxForm(g) {
         return;
       }
       const hasEle = file.st.hasEle;
-      const shape = simplify(file.pts, 80).map(p => roundPt(p, false)), track = simplify(file.pts, 800).map(p => roundPt(p, hasEle));
-      const png = await gpxThumb(simplify(file.pts, 400), d);
+      const shape = simplify(firstPass(file.pts), 80).map(p => roundPt(p, false)), track = simplify(file.pts, 800).map(p => roundPt(p, hasEle));
+      const png = await gpxThumb(simplify(firstPass(file.pts), 400), d);
       const id = await api.gpxPost(state.me, { ...d, shape, track }, new Blob([file.text], { type: "application/gpx+xml" }), png);
       await refresh(); state.gpxDist = ""; history.replaceState(null, "", "#/gpx"); viewGpx(); if (id) openGpx(id);
       toast("GPX를 올렸습니다");
