@@ -1126,3 +1126,7 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 /* 카드 제목 아래 한 줄 설명. 두 줄 자리를 잡아 두어 카드끼리 제목 높이가 맞는다 */
 .door { grid-template-rows: auto 1fr auto; min-height: 9.75rem; }
 .door-sub { grid-column: 1 / -1; margin-top: .25rem; min-height: 2.7em; font: 500 .8125rem/1.35 var(--body); color: rgba(15,53,38,.7); word-break: keep-all; }
+/* 가로 줄을 마우스로 끌 때 */
+@media (hover: hover) and (pointer: fine) { .films-track { cursor: grab; } .films-track .film, .films-track .strip-ph { cursor: inherit; } }
+.films-track.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.films-track img { -webkit-user-drag: none; user-select: none; }
