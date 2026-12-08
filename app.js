@@ -861,18 +861,20 @@ const HOWTO = `
 function doorsHtml() {
   const open = state.items.filter(i => i.status !== "done").length;
   const mine = state.me ? score(state.me.id) : null;
-  const door = (href, art, n, unit, title) => `<a class="door" href="${href}">
+  const SHOT_SUB = { submit: "출품 접수 중, 12/24 마감", wait: "접수 마감, 12/26 투표 시작", vote: "투표 중, 12/30 마감", done: "투표 종료" };
+  const door = (href, art, n, unit, title, sub) => `<a class="door" href="${href}">
       <span class="door-art">${art}</span>
       <span class="door-n">${n}<small>${unit}</small></span>
       <b>${title}</b>
+      <span class="door-sub">${sub}</span>
     </a>`;
   const mini = `<span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span>`;
   return `<h2 class="home-h">이번 달</h2>
   <nav class="doors" aria-label="둘러볼 곳">
-    ${door("#/bingo", mini, mine ? mine.done.size : 25, "칸", "미션 빙고")}
-    ${door("#/shot", CAM, state.shots.length, "장", "올해의 서트샷")}
-    ${door("#/dugeun", BEAT, open, "개", "두근")}
-    ${door("#/gpx", `<span class="gpx-door">${TAB_GPX}</span>`, openGpxs().length, "개", "GPX")}
+    ${door("#/bingo", mini, mine ? mine.done.size : 25, "칸", "미션 빙고", `참가자 ${state.players.length}명`)}
+    ${door("#/shot", CAM, state.shots.length, "장", "올해의 서트샷", SHOT_SUB[shotPhase()])}
+    ${door("#/dugeun", BEAT, open, "개", "두근", "두 번째 주인을 만나는 근사한 물건")}
+    ${door("#/gpx", `<span class="gpx-door">${TAB_GPX}</span>`, openGpxs().length, "개", "GPX", "서트방 러너들의 코스")}
   </nav>${shotStripHtml()}`;
 }
 // 홈: 서트샷 사진 줄 (최근 출품작)

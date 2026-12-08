@@ -1123,3 +1123,6 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .tabbar svg .dots { fill: currentColor; stroke: none; }
 /* 재생 버튼: 삼각형 무게 중심(x 12.4/24)이 원 가운데에 오게, 밀어 두었던 여백은 뺀다 */
 .film-play svg { margin-left: 0; transform: translateX(-.02rem); }
+/* 카드 제목 아래 한 줄 설명. 두 줄 자리를 잡아 두어 카드끼리 제목 높이가 맞는다 */
+.door { grid-template-rows: auto 1fr auto; min-height: 9.75rem; }
+.door-sub { grid-column: 1 / -1; margin-top: .25rem; min-height: 2.7em; font: 500 .8125rem/1.35 var(--body); color: rgba(15,53,38,.7); word-break: keep-all; }
