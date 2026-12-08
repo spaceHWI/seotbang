@@ -1023,9 +1023,9 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 .ad-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ad-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30,18,28,.42), rgba(30,18,28,0) 42%, rgba(10,20,15,0) 62%, rgba(10,20,15,.6)); pointer-events: none; }
 .ad-slide > span { position: absolute; z-index: 1; }
-.ad-meta { top: .75rem; right: .75rem; display: grid; justify-items: end; gap: .25rem; }
-.ad-tag { padding: .3rem .45rem; border-radius: 3px; background: var(--sun); color: var(--ink); font: 800 .6875rem/1 var(--body); letter-spacing: .04em; }
-.ad-period { font: 700 .6875rem/1 var(--body); color: var(--cream); opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+.ad-meta { top: .75rem; right: .75rem; display: grid; justify-items: stretch; gap: 3px; text-align: center; }
+.ad-tag { padding: .3rem .5rem; border-radius: 3px; background: var(--sun); color: var(--ink); font: 800 .6875rem/1 var(--body); letter-spacing: .04em; white-space: nowrap; }
+.ad-period { padding: .25rem .5rem; border-radius: 3px; background: rgba(13,63,45,.62); color: var(--cream); font: 700 .625rem/1 var(--body); letter-spacing: .02em; white-space: nowrap; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .ad-copy { top: 1.4rem; left: 1.25rem; right: 1.25rem; display: grid; gap: .15rem; text-shadow: 0 2px 14px rgba(60,20,0,.3); }
 .ad-copy b { font: 400 clamp(1.75rem, 8.4vw, 2.5rem)/1.1 var(--display); white-space: nowrap; }
 .ad-foot { left: 1rem; right: 1rem; bottom: 1rem; display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; }
