@@ -1176,3 +1176,11 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .bib-mini h1 svg, .bib-mini h1 .cam, .bib-mini h1 .beat { width: 1.75rem; height: 1.75rem; flex: none; color: var(--track-deep); stroke: var(--track-deep); stroke-width: 2.2; }
 .bib-mini h1 .beat-heart { fill: var(--track-deep); stroke: var(--track-deep); stroke-width: 2.2; }
 .bib-mini h1 .beat-leg { stroke: var(--track-deep); stroke-width: 4.6; }
+/* 홈 카드 아이콘: 머리 아이콘과 같은 짙은 주황 한 색 */
+.door-art { background: rgba(201,56,0,.1); background: color-mix(in srgb, var(--track-deep) 10%, transparent); }
+.door-art .cam, .door-art .gpx-door svg, .door-art.gpx-door svg { color: var(--track-deep); stroke: var(--track-deep); }
+.door-art .beat-heart { fill: var(--track-deep); stroke: var(--track-deep); }
+.door-art .beat-leg { stroke: var(--track-deep); }
+.door-art .mini i { background: color-mix(in srgb, var(--track-deep) 22%, transparent); }
+.door-art .mini i.on { background: var(--track-deep); }
+.door-art .beat { width: 1.5rem; }
