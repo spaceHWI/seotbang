@@ -845,6 +845,8 @@ function openCell(pid, cell, mine) {
   dlg.showModal();
 }
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
+// 창이 열릴 때 닫기 버튼에 초점 테두리가 생겨 크게 보이지 않게 한다(자판으로 옮겨 가면 테두리는 그대로 보인다)
+{ const d = $("#dlg"), show = d.showModal.bind(d); d.showModal = () => { show(); const c = d.querySelector(".close"); if (c && document.activeElement === c) c.blur(); }; }
 // 상세 창을 닫으면 주소에서 그 id를 뗀다(안 떼면 새 소식을 받아 다시 그릴 때 닫은 창이 또 열린다)
 $("#dlg").addEventListener("close", () => { const m = /^#\/(dugeun|gpx|shot)\//.exec(location.hash); if (m) history.replaceState(null, "", `#/${m[1]}`); });
 // 로그인을 마치고 창을 닫을 때는 보던 상세 주소를 그대로 둔다(로그인 뒤 그 상세가 다시 열리게)
