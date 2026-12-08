@@ -1102,7 +1102,7 @@ function viewHome() {
     return;
   }
   app.innerHTML = `
-    ${heroBanner(calDay("12월의 서트방", "미션 빙고, 장터 두근, GPX. 카카오로 시작해 함께 씁니다."))}
+    ${heroBanner(calDay("12월의 서트방", "미션 빙고, 사진 공모전 서트샷, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
     <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}
     ${filmsHtml()}`;
