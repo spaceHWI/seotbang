@@ -1362,10 +1362,9 @@ function viewBingo() {
     <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>12월 서트방 미션 빙고</h1>
-        <p class="lede">달리고, 찍고, 줄 긋기.</p>
-        <p class="bib-note">${calNote(kstToday())}</p>
+        <p class="lede">${calNote(kstToday())}</p>
       </div>
-      <a class="btn" href="#/">가입하고 시작</a>
+      <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
     </section>
     <details class="fold"><summary>참여 방법 보기</summary>${HOWTO}</details>
     <section>
@@ -1373,6 +1372,7 @@ function viewBingo() {
       ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title${t.length > 11 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}`;
+  $("#bingo-join").onclick = () => openLogin();
 }
 
 // 새 빙고 줄이 생기면 빙고판 위에서 축하 영상을 한 번 틀어 준다.

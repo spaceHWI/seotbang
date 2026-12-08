@@ -1154,3 +1154,11 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .gpx-cover span, .gpx-lock { padding: .5rem .875rem; border-radius: 999px; background: rgba(13,63,45,.86); color: var(--cream); font: 700 .8125rem/1 var(--body); }
 .gpx-lock { position: absolute; z-index: 5; left: 50%; bottom: .75rem; transform: translateX(-50%); border: 0; cursor: pointer; }
 .gpx-cover[hidden], .gpx-lock[hidden] { display: none; }
+
+/* 페이지 머리(빙고·서트샷·두근·GPX): 가운데 정렬, 같은 간격, 같은 높이 */
+.bib-mini { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: .625rem; min-height: 12rem; margin: .5rem 0 1rem; padding: 2rem 1.5rem 1.5rem; text-align: center; }
+.bib-mini > div { display: contents; }
+.bib-mini h1, .bib-mini .lede, .bib-mini .tally, .bib-mini .bib-note { margin: 0; }
+.bib-mini h1 { justify-content: center; font-size: clamp(1.75rem, 7.5vw, 2.5rem); }
+.bib-mini .tally { justify-content: center; }
+.bib-mini .btn { margin-top: .25rem; }
