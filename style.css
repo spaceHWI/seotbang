@@ -104,9 +104,6 @@ main > .tabs button[aria-selected=true] { background: var(--cream); color: var(-
 /* 내 판 머리 */
 .mine-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1rem; }
 .mine-head h1 { font-size: clamp(1.625rem, 6.5vw, 2.5rem); -webkit-text-stroke-width: 3px; }
-.tally { margin: 0; display: flex; align-items: baseline; gap: .25rem .875rem; flex-wrap: wrap; font-weight: 600; }
-.tally b { font: 400 2rem/1 var(--display); color: var(--sun); margin-right: -.6rem; }
-.tally span { font-size: .875rem; font-weight: 400; }
 .hint { margin: .75rem 0 0; font-size: .875rem; text-align: center; }
 .fold { margin-top: 2rem; }
 .fold summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
@@ -475,8 +472,6 @@ textarea { resize: vertical; }
 .bib-mini { margin: .5rem 0 1rem; padding: 1.75rem 2.25rem 1.25rem; text-align: left; }
 .bib-mini h1 { color: var(--track-deep); -webkit-text-stroke-width: 0; }
 .bib-mini .lede { color: var(--forest); font-weight: 600; }
-.bib-mini .tally b { color: var(--track); }
-.bib-mini .tally span { color: var(--ink); }
 .bib-mini .beat-leg { stroke: var(--ink); }
 .bib-mini .bib-pin:nth-of-type(1), .bib-mini .bib-pin:nth-of-type(2) { top: 22px; }
 .bib-mini .bib-pin:nth-of-type(3), .bib-mini .bib-pin:nth-of-type(4) { bottom: 12px; }
@@ -1156,14 +1151,9 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .gpx-cover[hidden], .gpx-lock[hidden] { display: none; }
 
 /* 페이지 머리(빙고·서트샷·두근·GPX): 왼쪽 제목, 버튼은 오른쪽(좁으면 아래), 같은 높이 */
-.bib-mini { align-items: flex-end; min-height: 9rem; }
+.bib-mini { align-items: flex-end; align-content: space-between; min-height: 9rem; }
 .bib-mini h1 { min-height: 2.5rem; margin: 0; font-size: clamp(1.75rem, 7.5vw, 2.5rem); line-height: 1.15; }
 .bib-mini .lede { margin: .375rem 0 0; font-size: clamp(.875rem, 4vw, 1rem); }
-.bib-mini .tally { margin: 0; }
-.mine-head.bib-mini { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; }
-.bib-mini .tally { justify-content: flex-end; align-items: baseline; }
-.bib-mini .tally .tally-n { font-size: 1rem; font-weight: 600; color: var(--ink); }
-.bib-mini .tally .tally-n b { margin-right: .125rem; }
 /* 머리 버튼: 얇게, 오른쪽 */
 .bib-mini .btn { margin-left: auto; padding: .5rem 1rem; min-height: 2.25rem; font-size: .875rem; font-weight: 700; line-height: 1.2; border-radius: 999px; }
 @media (max-width: 40rem) { .bib-mini { min-height: 10.5rem; } }
@@ -1176,6 +1166,8 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .bib-mini h1 svg, .bib-mini h1 .cam, .bib-mini h1 .beat { width: 1.75rem; height: 1.75rem; flex: none; color: var(--track-deep); stroke: var(--track-deep); stroke-width: 2.2; }
 .bib-mini h1 .beat-heart { fill: var(--track-deep); stroke: var(--track-deep); stroke-width: 2.2; }
 .bib-mini h1 .beat-leg { stroke: var(--track-deep); stroke-width: 4.6; }
+.bib-mini h1 svg .dots { fill: var(--track-deep); stroke: none; }
+.tally b { font: inherit; font-weight: 800; color: var(--track-deep); margin: 0; }
 /* 홈 카드 아이콘: 머리 아이콘과 같은 짙은 주황 한 색 */
 .door-art { background: rgba(201,56,0,.1); background: color-mix(in srgb, var(--track-deep) 10%, transparent); }
 .door-art .cam, .door-art .gpx-door svg, .door-art.gpx-door svg { color: var(--track-deep); stroke: var(--track-deep); }

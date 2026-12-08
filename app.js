@@ -761,7 +761,7 @@ function boardHtml(pid, mine) {
 function tallyHtml(pid) {
   const { done, lines } = score(pid);
   const waiting = Object.values(subsOf(pid)).filter(s => s.status === "pending").length;
-  return `<p class="tally"><span>채운 칸 ${done.size}/25</span>${waiting ? `<span>확인 중 ${waiting}</span>` : ""}<span class="tally-n"><b>${lines.length}</b>빙고</span></p>`;
+  return `<p class="lede tally">채운 칸 ${done.size}/25${waiting ? ` · 확인 중 ${waiting}` : ""} · <b>${lines.length}</b>빙고</p>`;
 }
 
 function bindBoard(root) {
@@ -1345,9 +1345,11 @@ function viewBingo() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      <section class="mine-head bib bib-mini">${PINS}
-        <h1>${esc(state.me.nickname)} 님의 빙고판</h1>
-        ${tallyHtml(state.me.id)}
+      <section class="dg-head bib bib-mini">${PINS}
+        <div>
+          <h1>${TAB_BINGO}${esc(state.me.nickname)} 님의 빙고판</h1>
+          ${tallyHtml(state.me.id)}
+        </div>
       </section>
       ${boardHtml(state.me.id, true)}
       <p class="hint">칸을 누르면 인증샷을 올릴 수 있습니다.</p>
@@ -1360,7 +1362,7 @@ function viewBingo() {
   app.innerHTML = `
     <section class="dg-head bib bib-mini">${PINS}
       <div>
-        <h1>12월 서트방 미션 빙고</h1>
+        <h1>${TAB_BINGO}12월 미션 빙고</h1>
         <p class="lede">${calNote(kstToday())}</p>
       </div>
       <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
@@ -1644,7 +1646,12 @@ function viewUser(pid) {
   if (!p) { $("#app").innerHTML = `<p class="empty">없는 참가자입니다. <a href="#/all">참가자 목록으로</a></p>`; return; }
   const mine = !!state.me && state.me.id === pid;
   $("#app").innerHTML = `
-    <section class="mine-head"><h1>${esc(p.nickname)} 님의 빙고판</h1>${tallyHtml(pid)}</section>
+    <section class="dg-head bib bib-mini">${PINS}
+      <div>
+        <h1>${TAB_BINGO}${esc(p.nickname)} 님의 빙고판</h1>
+        ${tallyHtml(pid)}
+      </div>
+    </section>
     ${boardHtml(pid, mine)}
     <p class="hint">칸을 누르면 인증샷을 볼 수 있습니다.</p>
     ${rankingHtml()}`;
