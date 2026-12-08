@@ -2253,12 +2253,14 @@ function laneHtml(item, q, picked) {
     ${q.map((x, n) => {
       const me = state.me && x.player_id === state.me.id, buyer = item.buyer_id === x.player_id;
       const cls = `tok${me ? " me" : ""}${buyer ? " buyer" : ""}${picked === x.player_id ? " picked" : ""}`;
+      // 말풍선이 옆 사람과 겹치면 높은 가격이 앞에 오도록(경매 줄은 높은 가격 순서)
+      const zs = auction ? ` style="--z:${q.length - n}"` : "";
       const bubble = buyer ? `<span class="bubble sold">구매</span>`
         : auction && x.offer != null ? `<span class="bubble${x.offer === top ? " top" : ""}">${x.offer.toLocaleString("ko-KR")}</span>`
         : auction ? `<span class="bubble none" aria-hidden="true"></span>` : "";
       const inner = `<em>${n + 1}</em>${bubble}${PIC}<b>${me ? "나" : esc(nickOf(x.player_id))}</b>`;
-      return canPick ? `<button type="button" class="${cls} pick-b" data-pick="${esc(x.player_id)}" aria-pressed="${picked === x.player_id}" role="listitem">${inner}</button>`
-        : `<span class="${cls}" role="listitem">${inner}</span>`; }).join("")}
+      return canPick ? `<button type="button" class="${cls} pick-b"${zs} data-pick="${esc(x.player_id)}" aria-pressed="${picked === x.player_id}" role="listitem">${inner}</button>`
+        : `<span class="${cls}"${zs} role="listitem">${inner}</span>`; }).join("")}
     ${canJoin ? `<button type="button" class="tok join" id="q-join" role="listitem"><em>${auction ? "+" : q.length + 1}</em>${auction ? `<span class="bubble none" aria-hidden="true"></span>` : ""}${PIC}<b>${auction ? "손들기" : "여기 서기"}</b></button>` : ""}
     ${!q.length && !canJoin ? `<span class="lane-empty">${auction ? "아직 손 든 사람이 없습니다" : "아직 줄 선 사람이 없습니다"}</span>` : ""}
   </div>`;

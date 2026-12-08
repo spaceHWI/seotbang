@@ -363,6 +363,9 @@ textarea { resize: vertical; }
 .bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--cream); }
 .bubble.top { background: var(--sun); }
 .bubble.top::after { border-top-color: var(--sun); }
+/* 경매 줄: 금액이 길면 그 사람 칸을 넓혀 숫자가 가려지지 않게, 그래도 겹치면 높은 가격이 앞 */
+.lane.auction .tok { width: auto; min-width: 4.5rem; }
+.lane.auction .bubble { z-index: var(--z, 0); box-shadow: 0 0 0 2px var(--track-deep); }
 .bubble.none { visibility: hidden; }
 .offer-top { font-weight: 700; color: var(--track-deep); }
 .tok em { order: 0; }
