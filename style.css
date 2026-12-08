@@ -967,9 +967,8 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 .ad-meta { top: .75rem; right: .75rem; display: grid; justify-items: end; gap: .25rem; }
 .ad-tag { padding: .3rem .45rem; border-radius: 3px; background: var(--sun); color: var(--ink); font: 800 .6875rem/1 var(--body); letter-spacing: .04em; }
 .ad-period { font: 700 .6875rem/1 var(--body); color: var(--cream); opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
-.ad-copy { top: 1.4rem; left: 1.25rem; right: 5.5rem; display: grid; gap: .15rem; text-shadow: 0 2px 14px rgba(60,20,0,.3); }
-.ad-copy b { font: 400 clamp(1.75rem, 8.4vw, 2.5rem)/1.1 var(--display); font-weight: 400; }
-.ad-copy em { margin-top: .4rem; font: 800 .9375rem/1 var(--body); font-style: normal; letter-spacing: .02em; color: var(--peach); }
+.ad-copy { top: 1.4rem; left: 1.25rem; right: 1.25rem; display: grid; gap: .15rem; text-shadow: 0 2px 14px rgba(60,20,0,.3); }
+.ad-copy b { font: 400 clamp(1.75rem, 8.4vw, 2.5rem)/1.1 var(--display); white-space: nowrap; }
 .ad-foot { left: 1rem; right: 1rem; bottom: 1rem; display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; }
 .ad-logo { width: 5.75rem; height: auto; filter: drop-shadow(0 1px 6px rgba(0,0,0,.45)); }
 .ad-go { display: inline-flex; align-items: center; gap: .3rem; padding: .55rem .85rem; border-radius: 999px; background: var(--track); color: var(--cream); font: 800 .875rem/1 var(--body); box-shadow: 0 6px 16px rgba(0,0,0,.3); }
