@@ -962,47 +962,106 @@ function viewHome() {
   }
   app.innerHTML = `
     ${heroBanner(calDay("12월의 서트방", "미션 빙고, 장터 두근, GPX. 카카오로 시작해 함께 씁니다."))}
-    <section class="enter" id="enter-box"></section>
     <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}`;
   initBanner();
-  enterBox($("#enter-box"));
 }
 
 /* ---------- 카카오 로그인 ---------- */
 // 카카오에서 확인을 마치면 이미 연결된 회원은 바로 들어오고, 아직이면 연결표(ticket)를 받아 아래 셋 중 하나로 잇는다.
 // ① 원래 닉네임 + 비밀번호  ② 원래 닉네임 + 운영진이 준 연결 코드  ③ 처음이면 닉네임 + 연락처로 가입
-const KAKAO_STATE = "stb-kakao-state", KAKAO_BACK = "stb-kakao-back";
+const KAKAO_STATE = "stb-kakao-state", KAKAO_BACK = "stb-kakao-back", KAKAO_BC = "stb-kakao";
+// PC에서는 카카오 로그인을 작은 새 창(팝업)으로 띄운다. 팝업 창이 막히거나 휴대폰이면 지금 창에서 카카오로 넘어간다.
+// 팝업 상태값은 "p"로 시작하고 localStorage에 둔다(새 창과 같이 봐야 해서). 새 창은 결과를 BroadcastChannel로 이 창에 넘기고 닫힌다.
+const kakaoPopOk = () => LIVE && "BroadcastChannel" in window && matchMedia("(hover: hover) and (pointer: fine)").matches;
+const newState = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+let kakaoChan = null;
+function kakaoListen() {
+  if (kakaoChan) return;
+  kakaoChan = new BroadcastChannel(KAKAO_BC);
+  kakaoChan.onmessage = e => {
+    const d = e.data || {}, want = localStorage.getItem(KAKAO_STATE);
+    if (d.type !== "code" || !want || d.state !== want) return;
+    localStorage.removeItem(KAKAO_STATE);
+    kakaoChan.postMessage({ type: "ack", state: d.state });
+    kakaoFinish(d.code);
+  };
+}
 async function kakaoStart(btn) {
   if (!LIVE) return busy(btn, async () => kakaoDone(await api.kakaoEnter("demo", "")));
+  if (kakaoPopOk()) {
+    // 클릭 바로 그 순간에 창을 열어야 브라우저가 막지 않는다
+    const st = "p" + newState(), w = 480, h = 700;
+    const x = Math.max(0, Math.round(screenX + (outerWidth - w) / 2)), y = Math.max(0, Math.round(screenY + (outerHeight - h) / 2));
+    localStorage.setItem(KAKAO_STATE, st);
+    kakaoListen();
+    const pop = window.open(`${location.origin}/?kakao=${st}`, "stb-kakao", `popup,width=${w},height=${h},left=${x},top=${y}`);
+    if (pop) { try { pop.focus(); } catch { /* 이미 앞에 있음 */ } toast("카카오 로그인 창을 열었습니다"); return; }
+    localStorage.removeItem(KAKAO_STATE);
+  }
+  if (btn) { btn.disabled = true; btn.lastChild.textContent = "카카오로 이동하는 중…"; }
   const K = await kakao();
-  if (!K || !K.Auth) return toast("카카오를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주십시오", true);
-  const st = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  if (!K || !K.Auth) {
+    if (btn) { btn.disabled = false; btn.lastChild.textContent = "카카오로 시작하기"; }
+    return toast("카카오를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주십시오", true);
+  }
+  const st = newState();
   sessionStorage.setItem(KAKAO_STATE, st);
   sessionStorage.setItem(KAKAO_BACK, location.hash || "#/");
   K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st });
+}
+// 팝업 창 안에서만 도는 부분. 처리했으면 true(사이트 화면은 그리지 않는다)
+async function kakaoPopup() {
+  const q = new URLSearchParams(location.search), go = q.get("kakao"), st = q.get("state") || "";
+  const say = t => { document.body.innerHTML = `<p class="kakao-wait">${t}</p>`; };
+  if (go && /^p[0-9a-f]{24}$/.test(go)) {
+    say("카카오로 이동하는 중입니다…");
+    const K = await kakao();
+    if (!K || !K.Auth) { say("카카오를 불러오지 못했습니다. 이 창을 닫고 다시 눌러 주십시오."); return true; }
+    K.Auth.authorize({ redirectUri: `${location.origin}/`, state: go });
+    return true;
+  }
+  if (!st.startsWith("p") || !(q.has("code") || q.has("error")) || !("BroadcastChannel" in window)) return false;
+  say("로그인을 마무리하는 중입니다…");
+  const got = await new Promise(res => {
+    const ch = new BroadcastChannel(KAKAO_BC);
+    const t = setTimeout(() => { ch.close(); res(false); }, 2500);
+    ch.onmessage = e => { if (e.data && e.data.type === "ack" && e.data.state === st) { clearTimeout(t); ch.close(); res(true); } };
+    ch.postMessage({ type: "code", state: st, code: q.get("code") });
+  });
+  if (!got) return false; // 원래 창이 닫혔으면 이 창에서 그대로 로그인한다
+  history.replaceState(null, "", "/");
+  window.close();
+  say("로그인 창을 닫아도 됩니다.");
+  return true;
 }
 // 카카오에서 돌아왔을 때(?code=…&state=…) 한 번 처리한다
 async function kakaoReturn() {
   const q = new URLSearchParams(location.search);
   if (!q.has("code") && !q.has("error")) return;
-  const code = q.get("code"), st = q.get("state"), want = sessionStorage.getItem(KAKAO_STATE);
-  const back = sessionStorage.getItem(KAKAO_BACK) || "#/";
+  const code = q.get("code"), st = q.get("state") || "";
+  const pop = st.startsWith("p"), want = pop ? localStorage.getItem(KAKAO_STATE) : sessionStorage.getItem(KAKAO_STATE);
+  const back = pop ? "#/" : sessionStorage.getItem(KAKAO_BACK) || "#/";
+  if (pop) localStorage.removeItem(KAKAO_STATE);
   sessionStorage.removeItem(KAKAO_STATE); sessionStorage.removeItem(KAKAO_BACK);
   history.replaceState(null, "", `${location.pathname}${back}`);
+  if (code && (!want || st !== want)) return toast("카카오 로그인 확인이 맞지 않습니다. 다시 시도해 주십시오", true);
+  kakaoFinish(code);
+}
+async function kakaoFinish(code) {
   if (!code) return toast("카카오 로그인을 취소했습니다");
-  if (!want || st !== want) return toast("카카오 로그인 확인이 맞지 않습니다. 다시 시도해 주십시오", true);
   try { kakaoDone(await api.kakaoEnter(code, `${location.origin}/`)); }
   catch (e) { toast(e.message || "카카오 로그인에 실패했습니다", true); }
 }
 function kakaoDone(r) {
   if (r.linked) {
     state.kakao = null; setMe({ id: r.id, nickname: r.nickname, token: r.token });
+    if ($("#dlg").open) $("#dlg").close();
     refresh().catch(() => {}).then(() => { route(); toast(`${r.nickname} 님, 환영합니다`); });
   } else {
     state.kakao = { ticket: r.ticket, name: r.name || "" };
     route();
-    if (currentSection() !== "home") openLogin();
+    openLogin();
   }
 }
 const linkDone = async r => {
@@ -2809,6 +2868,7 @@ window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
 (async () => {
   if (!LIVE) document.body.insertAdjacentHTML("afterbegin", `<p class="demo-bar">미리보기 모드. 올린 내용은 이 기기에만 저장됩니다.</p>`);
+  if (await kakaoPopup()) return; // 카카오 로그인 팝업 창이면 여기서 끝
   kakaoReturn(); // 카카오에서 돌아왔으면 주소를 정리하고 확인을 시작한다
   if (loadCache()) { route(); refreshQuietly(); return; }
   skeleton(); renderNav();
