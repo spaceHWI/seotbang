@@ -273,12 +273,13 @@ function liveApi() {
     gpxRemove: (token, id, reason) => rpc("bingo_gpx_remove", { p_token: token, p_gpx: id, p_reason: reason }),
     // 영상 제보: 유튜브 영상 id와 제목만 둔다
     async listFilms() {
-      const { data, error } = await sb.from("bingo_films").select("id,player_id,video_id,title,created_at").order("created_at", { ascending: false });
+      const { data, error } = await sb.from("bingo_films").select("id,player_id,video_id,title,status,created_at").order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
       return data;
     },
     filmPost: (me, video, title) => rpc("bingo_film_post", { p_token: me.token, p_video: video, p_title: title }),
     filmDelete: (me, id) => rpc("bingo_film_delete", { p_token: me.token, p_film: id }),
+    filmApprove: (token, id) => rpc("bingo_film_approve", { p_token: token, p_film: id }),
     filmRemove: (token, id) => rpc("bingo_film_remove", { p_token: token, p_film: id }),
   };
 }
@@ -479,10 +480,11 @@ function demoApi() {
     async filmPost(me, video, title) {
       auth(me);
       if (db.films.some(f => f.video_id === video)) throw new Error("이미 올라온 영상입니다");
-      const f = { id: uid(), player_id: me.id, video_id: video, title, created_at: new Date().toISOString() };
+      const f = { id: uid(), player_id: me.id, video_id: video, title, status: "pending", created_at: new Date().toISOString() };
       db.films.unshift(f); save(); return f.id;
     },
     async filmDelete(me, id) { auth(me); const n = db.films.length; db.films = db.films.filter(f => !(f.id === id && f.player_id === me.id)); if (db.films.length === n) throw new Error("내가 제보한 영상만 지울 수 있습니다"); save(); },
+    async filmApprove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); const f = db.films.find(f => f.id === id); if (f) f.status = "approved"; save(); },
     async filmRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.films = db.films.filter(f => f.id !== id); save(); },
     async gpxRemove(token, id, reason) {
       if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
@@ -995,18 +997,22 @@ const FILMS = [
   { id: "zmhvAN5qvK4", t: "길 위를 달리는 사람들, 장수 100마일", by: "락앤런 ROCKNRUN", len: "36분" },
 ];
 const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z"/></svg>`;
-// 홈에 보이는 순서: 회원이 제보한 영상(새것 먼저) 다음에 기본 모음
-const filmList = () => [
-  ...(state.films || []).map(f => ({ id: f.video_id, t: f.title, by: nickOf(f.player_id) + " 님 제보", row: f })),
-  ...FILMS.filter(f => !(state.films || []).some(x => x.video_id === f.id)),
-];
+// 홈에 보이는 순서: 회원이 제보한 영상(새것 먼저) 다음에 기본 모음.
+// 제보는 운영진이 승인해야 모두에게 보인다. 승인 전에는 올린 사람과 운영진에게만 "승인 대기"로 보인다.
+const filmList = () => {
+  const rows = (state.films || []).filter(f => f.status === "approved" || state.adminToken || (state.me && f.player_id === state.me.id));
+  return [
+    ...rows.map(f => ({ id: f.video_id, t: f.title, by: f.status === "approved" ? nickOf(f.player_id) + " 님 제보" : "승인 대기 · " + nickOf(f.player_id), wait: f.status !== "approved", row: f })),
+    ...FILMS.filter(f => !rows.some(x => x.video_id === f.id)),
+  ];
+};
 function filmsHtml() {
   const list = filmList();
   return `<section class="films" aria-label="트레일러닝 영상">
     <div class="films-h"><h2>달리기 전에 한 편</h2><button type="button" class="film-add" id="film-add">영상 제보</button></div>
     <div class="films-track">${list.map(f => `
       <button type="button" class="film" data-film="${esc(f.id)}">
-        <span class="film-thumb"><img src="https://i.ytimg.com/vi/${esc(f.id)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><i class="film-play">${PLAY}</i>${f.len ? `<em>${esc(f.len)}</em>` : ""}</span>
+        <span class="film-thumb"><img src="https://i.ytimg.com/vi/${esc(f.id)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><i class="film-play">${PLAY}</i>${f.len ? `<em>${esc(f.len)}</em>` : ""}${f.wait ? `<em class="film-wait">승인 대기</em>` : ""}</span>
         <b>${esc(f.t)}</b><span class="film-by">${esc(f.by)}</span>
       </button>`).join("")}
     </div>
@@ -1015,22 +1021,27 @@ function filmsHtml() {
 function openFilm(id) {
   const f = filmList().find(x => x.id === id); if (!f) return;
   const dlg = $("#dlg"), row = f.row;
-  const mine = row && state.me && row.player_id === state.me.id, adm = row && !mine && state.adminToken;
+  const mine = row && state.me && row.player_id === state.me.id, adm = row && state.adminToken;
   dlg.className = "film-dlg";
   dlg.innerHTML = `
     <form method="dialog" class="film-sheet">
       <div class="film-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(f.id)}?autoplay=1&playsinline=1&rel=0" title="${esc(f.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       <div class="film-meta"><b>${esc(f.t)}</b><span>${esc(f.by)}${f.len ? " · " + esc(f.len) : ""}</span></div>
-      <div class="film-acts">${mine || adm ? `<button type="button" class="linkish" id="film-del">${mine ? "지우기" : "내리기"}</button>` : ""}<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(f.id)}" target="_blank" rel="noopener">유튜브에서 보기</a><button class="btn">닫기</button></div>
+      <div class="film-acts">${mine || adm ? `<button type="button" class="linkish" id="film-del">${adm ? (f.wait ? "반려" : "내리기") : "지우기"}</button>` : ""}${adm && f.wait ? `<button type="button" class="btn" id="film-ok">승인</button>` : ""}<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(f.id)}" target="_blank" rel="noopener">유튜브에서 보기</a><button class="btn">닫기</button></div>
     </form>`;
   const del = $("#film-del", dlg);
   if (del) del.onclick = () => {
-    if (!confirm(mine ? "제보한 영상을 지우시겠습니까?" : "이 영상을 내리시겠습니까?")) return;
+    if (!confirm(adm ? "이 영상을 내리시겠습니까?" : "제보한 영상을 지우시겠습니까?")) return;
     busy(del, async () => {
-      await (mine ? api.filmDelete(state.me, row.id) : api.filmRemove(state.adminToken, row.id));
-      await refresh(); dlg.close(); route(); toast(mine ? "영상을 지웠습니다" : "영상을 내렸습니다");
+      await (adm ? api.filmRemove(state.adminToken, row.id) : api.filmDelete(state.me, row.id));
+      await refresh(); dlg.close(); route(); toast(adm ? "영상을 내렸습니다" : "영상을 지웠습니다");
     });
   };
+  const ok = $("#film-ok", dlg);
+  if (ok) ok.onclick = () => busy(ok, async () => {
+    await api.filmApprove(state.adminToken, row.id);
+    await refresh(); dlg.close(); route(); toast("승인했습니다. 홈에 보입니다");
+  });
   if (!dlg.open) dlg.showModal();
 }
 // 유튜브 주소(watch?v=, youtu.be/, shorts/, embed/, live/)나 영상 id에서 11자 id를 꺼낸다
@@ -1048,7 +1059,7 @@ function openFilmAdd() {
     <form class="sheet" id="film-form">
       <button type="button" class="close" id="film-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>영상 제보</h2>
-      <p>같이 보고 싶은 트레일러닝 영상을 올려 주십시오. 올리면 바로 홈에 보입니다.</p>
+      <p>같이 보고 싶은 트레일러닝 영상을 올려 주십시오. 운영진이 확인하면 홈에 보입니다.</p>
       <label class="field">유튜브 주소<input name="url" inputmode="url" autocomplete="off" required placeholder="https://youtu.be/..."></label>
       <span class="film-peek" id="film-peek" hidden><img alt="" width="480" height="360"></span>
       <label class="field">제목<input name="title" maxlength="40" autocomplete="off" required placeholder="홈에 보일 제목, 40자까지"></label>
@@ -1067,7 +1078,7 @@ function openFilmAdd() {
     if (!title) return toast("제목을 적어 주십시오", true);
     busy($("#film-go", dlg), async () => {
       await api.filmPost(state.me, id, title);
-      await refresh(); dlg.close(); route(); toast("영상을 올렸습니다");
+      await refresh(); dlg.close(); route(); toast("제보했습니다. 운영진이 확인하면 홈에 보입니다");
     });
   };
   if (!dlg.open) dlg.showModal();
@@ -1667,7 +1678,8 @@ async function viewAdmin() {
       <button type="button" role="tab" data-tab="review" aria-pressed="${state.adminTab === "review"}">인증샷 확인</button>
       <button type="button" role="tab" data-tab="members" aria-pressed="${state.adminTab === "members"}">가입자 관리</button>
       <button type="button" role="tab" data-tab="gpx" aria-pressed="${state.adminTab === "gpx"}">GPX</button>
-    </div>`;
+    </div>
+    ${(state.films || []).some(f => f.status !== "approved") ? `<p class="small adm-note"><a href="#/">승인을 기다리는 영상 ${(state.films || []).filter(f => f.status !== "approved").length}편. 홈 영상 줄에서 눌러 승인합니다.</a></p>` : ""}`;
   const bindHead = () => {
     $("#admin-out").onclick = () => { api.logout(state.adminToken).catch(() => {}); state.adminToken = ""; sessionStorage.removeItem("stb-bingo-admin"); location.hash = "#/"; };
     app.querySelectorAll("[data-tab]").forEach(b => (b.onclick = () => { state.adminTab = b.dataset.tab; viewAdmin(); }));

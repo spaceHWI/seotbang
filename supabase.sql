@@ -1046,13 +1046,14 @@ revoke execute on function public.bingo_login(text, text) from public, anon, aut
 -- revoke execute on function public.bingo_kakao_link(text, text, text) from public, anon, authenticated;
 
 -- 12) 영상 제보 -------------------------------------------------------------
--- 서트방 회원이 유튜브 트레일러닝 영상을 제보한다. 올리면 바로 홈에 보이고, 올린 사람과 운영진이 지울 수 있다.
+-- 서트방 회원이 유튜브 트레일러닝 영상을 제보한다. 운영진이 승인해야 홈에 보이고, 올린 사람과 운영진이 지울 수 있다.
 -- 표에는 유튜브 영상 id(11자)와 제목만 둔다. 썸네일과 재생은 유튜브 것을 쓴다.
 create table if not exists public.bingo_films (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references public.bingo_players(id) on delete cascade,
   video_id text not null unique check (video_id ~ '^[A-Za-z0-9_-]{11}$'),
   title text not null check (char_length(title) between 1 and 40),
+  status text not null default 'pending' check (status in ('pending','approved')),
   created_at timestamptz not null default now()
 );
 create index if not exists bingo_films_player on public.bingo_films (player_id);
@@ -1087,7 +1088,16 @@ begin
   if not found then raise exception '내가 제보한 영상만 지울 수 있습니다'; end if;
 end $$;
 
--- 운영진이 내리기
+-- 운영진이 승인하기: 승인해야 홈에 보인다
+create or replace function public.bingo_film_approve(p_token text, p_film uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  update bingo_films set status = 'approved' where id = p_film;
+  if not found then raise exception '없는 영상입니다'; end if;
+end $$;
+
+-- 운영진이 내리기(승인 전이면 반려)
 create or replace function public.bingo_film_remove(p_token text, p_film uuid)
 returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
@@ -1096,5 +1106,5 @@ begin
   if not found then raise exception '없는 영상입니다'; end if;
 end $$;
 
-revoke execute on function public.bingo_film_post(text, text, text), public.bingo_film_delete(text, uuid), public.bingo_film_remove(text, uuid) from public;
-grant execute on function public.bingo_film_post(text, text, text), public.bingo_film_delete(text, uuid), public.bingo_film_remove(text, uuid) to anon, authenticated;
+revoke execute on function public.bingo_film_post(text, text, text), public.bingo_film_delete(text, uuid), public.bingo_film_approve(text, uuid), public.bingo_film_remove(text, uuid) from public;
+grant execute on function public.bingo_film_post(text, text, text), public.bingo_film_delete(text, uuid), public.bingo_film_approve(text, uuid), public.bingo_film_remove(text, uuid) to anon, authenticated;
