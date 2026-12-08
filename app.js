@@ -2507,7 +2507,8 @@ const inDist = (km, k) => !k ? true : k === "10" ? km <= 11 : k === "30" ? km > 
 const kmText = km => `${Number(km).toFixed(Number(km) >= 100 ? 0 : 1)}km`;
 const gainText = m => `${Number(m).toLocaleString("ko-KR")}m`;
 const gpxSource = g => (g.source === "custom" ? g.source_note : GPX_SOURCES[g.source]) || "";
-const GPX_MAX = 2 * 1024 * 1024;
+// 원본 GPX를 그대로 올린다(점 줄이지 않음). 저장소 한도와 같게 20MB.
+const GPX_MAX = 20 * 1024 * 1024;
 const openGpxs = () => (state.gpx || []).filter(g => g.status === "open");
 const gpxUrl = g => `${location.origin}/gpx/?i=${g.id}`;
 const gpxDownload = g => (LIVE ? `${g.gpx_url}?download=${encodeURIComponent(g.title.replace(/[\\/:*?"<>|]/g, " ").trim() || "seotbang")}.gpx` : g.gpx_url);
@@ -2902,7 +2903,7 @@ function openGpxForm(g) {
     <form class="sheet dg-sheet" id="gx-form" novalidate>
       <button type="button" class="close" id="gf-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>${ed ? "GPX 정보 고치기" : "GPX 올리기"}</h2>
-      ${ed ? `<div class="gpx-prev">${shapeSvg(g.shape, "gpx-shape big")}</div>` : `<label class="pick"><input type="file" accept=".gpx,application/gpx+xml" id="gf-file"><span>GPX 파일 고르기 (2MB까지)</span></label>
+      ${ed ? `<div class="gpx-prev">${shapeSvg(g.shape, "gpx-shape big")}</div>` : `<label class="pick"><input type="file" accept=".gpx,application/gpx+xml" id="gf-file"><span>GPX 파일 고르기 (20MB까지)</span></label>
       <div class="gpx-prev" id="gf-prev" hidden></div>`}
       <label class="field">제목<input name="title" maxlength="40" placeholder="예: 협재 선셋 7K" autocomplete="off"></label>
       <label class="field">지역<input name="area" maxlength="20" placeholder="예: 한림읍" autocomplete="off"></label>
@@ -2941,7 +2942,7 @@ function openGpxForm(g) {
     const inp = $("#gf-file"), prev = $("#gf-prev");
     inp.onchange = async () => {
       const fl = inp.files[0]; if (!fl) return;
-      if (fl.size > GPX_MAX) { inp.value = ""; return toast("GPX 파일은 2MB까지 올릴 수 있습니다", true); }
+      if (fl.size > GPX_MAX) { inp.value = ""; return toast("GPX 파일은 20MB까지 올릴 수 있습니다", true); }
       try {
         const text = await fl.text(), { pts, name } = parseGpx(text), st = gpxStats(pts);
         file = { text, pts, st };
