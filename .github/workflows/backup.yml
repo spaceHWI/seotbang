@@ -36,6 +36,7 @@ jobs:
           get bingo_item_queue "*"
           get bingo_shots "*"
           get bingo_shot_votes "*"
+          get bingo_gpx "id,player_id,title,area,distance_km,gain_m,surfaces,source,source_note,description,gpx_path,shape,track,status,removed_reason,removed_at,created_at"
           for f in data/*.json; do jq -e 'type == "array"' "$f" > /dev/null; echo "$f $(jq length "$f")건"; done
 
       - name: 사진 내려받기 (새로 생긴 것만)
@@ -53,6 +54,16 @@ jobs:
             curl -fsS --retry 3 "$URL/storage/v1/object/public/bingo-proofs/$p" -o "photos/$p" && n=$((n+1)) || rm -f "photos/$p"
           done < /tmp/paths
           echo "새 사진 ${n}장"
+          # GPX 파일 (gpx/ 아래)
+          n=0
+          jq -r '.[].gpx_path' data/bingo_gpx.json | sort -u > /tmp/gpaths
+          while read -r p; do
+            [ -z "$p" ] && continue
+            [ -f "gpx/$p" ] && continue
+            mkdir -p "gpx/$(dirname "$p")"
+            curl -fsS --retry 3 "$URL/storage/v1/object/public/seotbang-gpx/$p" -o "gpx/$p" && n=$((n+1)) || rm -f "gpx/$p"
+          done < /tmp/gpaths
+          echo "새 GPX ${n}개"
 
       - name: 저장
         working-directory: bk

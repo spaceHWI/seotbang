@@ -586,14 +586,14 @@ textarea { resize: vertical; }
   #nav .nav-sec { display: none; }
   .tabbar {
     --i: 0;
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 25;
+    display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; z-index: 25;
     left: .75rem; right: .75rem; bottom: calc(.625rem + env(safe-area-inset-bottom, 0px)); height: 3.25rem; padding: .25rem;
     border-radius: 999px; background: rgba(13,63,45,.62);
     -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
     box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,243,220,.14);
   }
   .tab-ind {
-    position: absolute; top: .25rem; bottom: .25rem; left: .25rem; width: calc((100% - .5rem) / 5); border-radius: 999px;
+    position: absolute; top: .25rem; bottom: .25rem; left: .25rem; width: calc((100% - .5rem) / 6); border-radius: 999px;
     background: rgba(253,177,42,.18); box-shadow: inset 0 0 0 1px rgba(253,177,42,.35);
     transform: translateX(calc(var(--i) * 100%)); transition: transform .42s cubic-bezier(.34,1.45,.5,1), opacity .2s;
   }
@@ -948,3 +948,57 @@ dialog.sb-pop .op-eyebrow i { animation-name: sb-ping; }
 dialog.sb-pop .op-go { border: 0; width: 100%; font: inherit; font-weight: 800; font-size: 1.0625rem; cursor: pointer; box-shadow: 0 10px 30px rgba(253,177,42,.25); }
 dialog.sb-pop .op-go svg { stroke: var(--neon); }
 @media (prefers-reduced-motion: reduce) { .sb-app img { animation: none; } }
+
+/* ---------- 카카오 로그인 ---------- */
+.btn.kakao-login { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; background: #fee500; color: rgba(0,0,0,.85); }
+.btn.kakao-login:hover { background: #f5dc00; }
+.btn.kakao-login .ic-share { width: 1.25rem; height: 1.25rem; fill: currentColor; stroke: none; }
+.enter-step .btn + .btn { margin-top: .5rem; }
+.link-sum { margin: 0 0 .75rem; padding: .625rem .75rem; border-radius: 4px; background: var(--sun); color: var(--ink); font-size: .9375rem; }
+.link-sum.done { background: var(--cream); }
+.members .unlinked { display: inline-block; margin-left: .375rem; padding: 0 .4rem; border-radius: 999px; background: var(--sun); color: var(--ink); font-size: .75rem; font-style: normal; font-weight: 700; }
+.adm-btns { display: flex; gap: .375rem; flex: none; }
+.adm-btns a.btn { text-decoration: none; }
+.link-code { margin: .25rem 0; font: 400 2.75rem/1 var(--display); letter-spacing: .12em; text-align: center; color: var(--forest); }
+
+/* ---------- GPX ---------- */
+.gpx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .625rem; }
+@media (min-width: 40rem) { .gpx-list { grid-template-columns: 1fr 1fr; } }
+.gpx-card { display: grid; grid-template-columns: 6.5rem 1fr; gap: .75rem; width: 100%; padding: .625rem; border: 0; border-radius: 4px; background: var(--cream); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--body); }
+@media (hover: hover) { .gpx-card:hover { background: #ffe2b5; } }
+.gpx-art { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: var(--forest); }
+.gpx-shape { width: 100%; height: 100%; overflow: visible; }
+.gpx-shape path { fill: none; stroke: var(--sun); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gpx-shape .gs-start { fill: var(--cream); } .gpx-shape .gs-end { fill: var(--track, #e64100); }
+.gpx-body { display: grid; align-content: start; gap: .2rem; min-width: 0; }
+.gpx-stat { display: flex; align-items: baseline; gap: .5rem; }
+.gpx-stat b { font: 400 1.25rem/1.1 var(--display); color: var(--track-deep); }
+.gpx-stat span { font-size: .875rem; font-weight: 600; }
+.gpx-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.gpx-tags .tagc { font-size: .75rem; padding: 0 .4rem; }
+.gpx-who { font-size: .8125rem; opacity: .75; }
+.door-art.gpx-door svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--peach); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dg-head h1 svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--sun); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gpx-map { position: relative; display: grid; place-items: center; height: 17rem; border-radius: 4px; overflow: hidden; background: var(--forest); color: var(--cream); }
+.gpx-map .gpx-shape.big { width: 70%; height: 80%; }
+.gpx-map-msg { position: absolute; left: .5rem; right: .5rem; bottom: .5rem; font-size: .8125rem; text-align: center; }
+.gpx-prev { display: grid; place-items: center; height: 10rem; padding: .75rem; border-radius: 4px; background: var(--forest); }
+.gpx-prev[hidden] { display: none; }
+.gpx-prev .gpx-shape { width: auto; height: 100%; aspect-ratio: 1; }
+.km-dot { display: block; padding: .1rem .45rem; border-radius: 999px; background: var(--forest); color: var(--cream); font: 700 .75rem/1.4 var(--body); box-shadow: 0 1px 4px rgba(0,0,0,.35); white-space: nowrap; }
+.km-dot.end { background: #e64100; }
+.gpx-big { display: flex; align-items: baseline; gap: .75rem; margin: 0; }
+.gpx-big b { font: 400 1.75rem/1.1 var(--display); color: var(--track-deep); }
+.gpx-big span { font-weight: 700; }
+.gpx-elev:empty { display: none; }
+.gpx-elev-svg { display: block; width: 100%; height: 5.5rem; }
+.ge-area { fill: rgba(20,87,63,.18); } .ge-line { fill: none; stroke: var(--forest); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.gpx-elev-axis { display: flex; justify-content: space-between; margin: .1rem 0 0; font-size: .75rem; opacity: .8; }
+.gpx-dl { display: block; text-align: center; text-decoration: none; }
+.gpx-nums { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.gf-hint { margin-top: -.375rem; }
+.modes.surf { display: grid; grid-template-columns: repeat(3, 1fr); gap: .375rem; }
+.modes.surf legend { grid-column: 1 / -1; }
+.modes.surf .mode-opt { align-items: center; }
+.modes input[name=source_note] { width: 100%; padding: .7rem .75rem; border: 2px solid var(--forest); border-radius: 4px; font: inherit; font-size: 1rem; }
+.modes input[name=source_note][hidden] { display: none; }
