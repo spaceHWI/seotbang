@@ -1948,8 +1948,7 @@ function viewShot() {
     <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>${CAM}올해의 서트샷</h1>
-        <p class="lede">출품작 접수 → 대국민 투표</p>
-        <p class="bib-note">${shotDday()}</p>
+        <p class="lede">${shotDday()}</p>
       </div>
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
     </section>
