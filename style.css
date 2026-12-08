@@ -990,8 +990,10 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 @media (min-width: 40rem) { .gpx-overview { height: 26rem; } }
 .gpx-tools { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .625rem; }
 .gpx-count { font-size: .875rem; font-weight: 700; white-space: nowrap; }
-.gpx-tools .seg { flex: none; gap: 0; border: 2px solid var(--forest); border-radius: 999px; overflow: hidden; }
-.gpx-tools .seg button { flex: none; padding: .35rem .8rem; border: 0; border-radius: 0; font-size: .8125rem; }
+.gpx-tools .seg { flex: none; gap: 0; border: 2px solid var(--cream); border-radius: 999px; overflow: hidden; }
+.gpx-tools .seg button { flex: none; padding: .35rem .8rem; border: 0; border-radius: 0; font-size: .8125rem; color: var(--cream); }
+.gpx-tools .seg button[aria-pressed=true] { background: var(--cream); color: var(--ink); }
+.gpx-count { color: var(--cream); }
 .gpx-swatch { display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border-radius: 50%; background: var(--c, var(--sun)); vertical-align: .05em; }
 .gpx-card { box-shadow: inset 4px 0 0 var(--c, transparent); }
 .km-pin { display: block; width: 14px; height: 14px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--c, var(--sun)); box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: pointer; }
