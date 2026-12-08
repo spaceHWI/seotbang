@@ -962,19 +962,62 @@ function initBanner() {
   }, 4000);
 }
 
+/* ---------- 홈: 트레일러닝 영상 ---------- */
+// 유튜브에 공개된 트레일러닝 영상 모음. 여기에 한 줄 더하면 홈에 카드가 늘어난다.
+// id = 유튜브 주소의 v= 뒤 11자, t = 카드 제목, by = 채널, len = 길이
+const FILMS = [
+  { id: "zy1as6CTYXI", t: "언브레이커블: 웨스턴 스테이츠 100", by: "journeyfilm", len: "1시간 45분" },
+  { id: "NDZdsqbcGTU", t: "꿈이 죽으러 가는 곳, 바클리 마라톤", by: "TheGingerRunner", len: "1시간 16분" },
+  { id: "PgTEsybXw-4", t: "더 피니셔: 재스민 패리스와 바클리", by: "Singletrack", len: "46분" },
+  { id: "iC7Lh4opLsc", t: "100마일을 달리는 법", by: "REI", len: "28분" },
+  { id: "NEg_p1Lw2l4", t: "코트니 드왈터, 한 여름 100마일 세 번", by: "Salomon TV", len: "15분" },
+  { id: "herA1iwUW8k", t: "몽블랑을 넘어서: UTMB 공식 다큐", by: "HOKA UTMB Mont-Blanc", len: "52분" },
+  { id: "8je6AeWI-zw", t: "제주 국제 트레일러닝 3일간의 기록", by: "SBS Sports", len: "47분" },
+  { id: "zmhvAN5qvK4", t: "길 위를 달리는 사람들, 장수 100마일", by: "락앤런 ROCKNRUN", len: "36분" },
+];
+const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z"/></svg>`;
+function filmsHtml() {
+  return `<section class="films" aria-label="트레일러닝 영상">
+    <div class="films-h"><h2>달리기 전에 한 편</h2><span>트레일러닝 영상 ${FILMS.length}편</span></div>
+    <div class="films-track">${FILMS.map((f, i) => `
+      <button type="button" class="film" data-film="${i}">
+        <span class="film-thumb"><img src="https://i.ytimg.com/vi/${f.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><i class="film-play">${PLAY}</i><em>${esc(f.len)}</em></span>
+        <b>${esc(f.t)}</b><span class="film-by">${esc(f.by)}</span>
+      </button>`).join("")}
+    </div>
+  </section>`;
+}
+function openFilm(i) {
+  const f = FILMS[i]; if (!f) return;
+  const dlg = $("#dlg");
+  dlg.className = "film-dlg";
+  dlg.innerHTML = `
+    <form method="dialog" class="film-sheet">
+      <div class="film-frame"><iframe src="https://www.youtube-nocookie.com/embed/${f.id}?autoplay=1&playsinline=1&rel=0" title="${esc(f.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <div class="film-meta"><b>${esc(f.t)}</b><span>${esc(f.by)} · ${esc(f.len)}</span></div>
+      <div class="film-acts"><a class="btn ghost" href="https://www.youtube.com/watch?v=${f.id}" target="_blank" rel="noopener">유튜브에서 보기</a><button class="btn">닫기</button></div>
+    </form>`;
+  if (!dlg.open) dlg.showModal();
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".film[data-film]"); if (b) openFilm(+b.dataset.film); });
+// 창을 닫으면 영상을 멈추고(프레임을 비운다) 다른 창이 물려받지 않게 표시를 뗀다
+$("#dlg").addEventListener("close", e => { const d = e.target; if (d.classList.contains("film-dlg")) { d.innerHTML = ""; d.className = ""; } });
+
 function viewHome() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
       ${heroBanner(calDay(`<span class="keep">${esc(state.me.nickname)} 님,</span> 환영합니다`))}
-      ${doorsHtml()}`;
+      ${doorsHtml()}
+      ${filmsHtml()}`;
     initBanner();
     return;
   }
   app.innerHTML = `
     ${heroBanner(calDay("12월의 서트방", "미션 빙고, 장터 두근, GPX. 카카오로 시작해 함께 씁니다."))}
     <h2 class="doors-h">가입 전에 둘러보기</h2>
-    ${doorsHtml()}`;
+    ${doorsHtml()}
+    ${filmsHtml()}`;
   initBanner();
 }
 
