@@ -1028,10 +1028,13 @@ function openFilm(id) {
   dlg.className = "film-dlg";
   dlg.innerHTML = `
     <form method="dialog" class="film-sheet">
+      <button type="button" class="close" id="film-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <b class="film-top">${esc(f.t)}</b>
       <div class="film-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(f.id)}?autoplay=1&playsinline=1&rel=0" title="${esc(f.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-      <div class="film-meta"><b>${esc(f.t)}</b><span>${esc(f.by)}${f.len ? " · " + esc(f.len) : ""}</span></div>
-      <div class="film-acts">${mine || adm ? `<button type="button" class="linkish" id="film-del">${adm ? (f.wait ? "반려" : "내리기") : "지우기"}</button>` : ""}${adm && f.wait ? `<button type="button" class="btn" id="film-ok">승인</button>` : ""}<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(f.id)}" target="_blank" rel="noopener">유튜브에서 보기</a><button class="btn">닫기</button></div>
+      <div class="film-meta"><span>${esc(f.by)}${f.len ? " · " + esc(f.len) : ""}</span></div>
+      <div class="film-acts">${mine || adm ? `<button type="button" class="linkish" id="film-del">${adm ? (f.wait ? "반려" : "내리기") : "지우기"}</button>` : ""}${adm && f.wait ? `<button type="button" class="btn" id="film-ok">승인</button>` : ""}<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(f.id)}" target="_blank" rel="noopener">유튜브에서 보기</a></div>
     </form>`;
+  $("#film-close", dlg).onclick = () => dlg.close();
   const del = $("#film-del", dlg);
   if (del) del.onclick = () => {
     if (!confirm(adm ? "이 영상을 내리시겠습니까?" : "제보한 영상을 지우시겠습니까?")) return;
