@@ -39,7 +39,10 @@ Deno.serve(async (req) => {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded;charset=utf-8" }, body: form,
   });
   const tj = await tok.json().catch(() => ({}));
-  if (!tok.ok || !tj.access_token) return out(401, { error: "카카오 로그인이 끝나지 않았습니다. 다시 시도해 주십시오" });
+  if (!tok.ok || !tj.access_token) {
+    console.log("kakao token fail", tok.status, tj.error ?? "", tj.error_code ?? "", tj.error_description ?? "");
+    return out(401, { error: "카카오 로그인이 끝나지 않았습니다. 다시 시도해 주십시오", code: tj.error_code ?? tj.error ?? "" });
+  }
 
   const me = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { Authorization: `Bearer ${tj.access_token}` } });
   const mj = await me.json().catch(() => ({}));
