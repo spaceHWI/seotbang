@@ -903,19 +903,69 @@ const calSheet = board => `<div class="cal-sheet">
 </div>`;
 const MARK = '<svg class="mark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 8C24 7 7 24 8 50s19 43 44 42 41-19 40-44C91 25 73 9 47 11"/></svg>';
 
+// ---------- 메인 배너: 번호표 + 협찬 광고 ----------
+// 광고는 게시 기간(한국 시간 기준 마지막 날 포함) 동안만 번호표 뒤에 붙는다. 기간이 지나면 번호표만 남는다.
+const ADS = [
+  { id: "oreve", until: Date.UTC(2026, 11, 31), period: "~12.31", url: "https://www.oreve-jeju.co.kr/",
+    img: "assets/ad-oreve.jpg", logo: "assets/oreve-logo.png", name: "오레브스파",
+    alt: "양머리 수건을 쓰고 제주 바다가 보이는 온천에 잠긴 러너, 앞에 벗어 둔 트레일 러닝화와 시계",
+    lines: ["나가기 싫다.", "오레오레 있고 싶다."] },
+];
+const liveAds = () => { const t = kstToday().t; return ADS.filter(a => t <= a.until); };
+function heroBanner(hero) {
+  const ads = liveAds();
+  if (!ads.length) return hero;
+  const slide = a => `<a class="ad-slide" href="${a.url}" target="_blank" rel="noopener sponsored" aria-label="${a.name} 홈페이지 새 창으로 열기">
+      <img class="ad-bg" src="${a.img}" alt="${a.alt}" loading="lazy" decoding="async">
+      <span class="ad-meta"><span class="ad-tag">AD · 협찬</span><span class="ad-period">게시 ${a.period}</span></span>
+      <span class="ad-copy">${a.lines.map(l => `<b>${l}</b>`).join("")}</span>
+      <span class="ad-foot"><img class="ad-logo" src="${a.logo}" alt="O'REVE JEJU" width="360" height="134"><span class="ad-go">바로가기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></span>
+    </a>`;
+  const n = ads.length + 1;
+  return `<section class="hero-car" aria-roledescription="carousel" aria-label="메인 배너">
+    <div class="hc-track">${hero}${ads.map(slide).join("")}</div>
+    <div class="hc-dots">${Array.from({ length: n }, (_, i) => `<button type="button" aria-label="${i + 1}번째 배너" ${i ? "" : 'aria-current="true"'}></button>`).join("")}</div>
+  </section>`;
+}
+// 들어오자마자 4초마다 넘어간다. 손으로 넘기거나 점을 누르면 잠깐 쉬었다가 다시 돈다.
+// 데이터가 새로 와서 홈을 다시 그려도 보던 장을 이어서 보여 준다.
+let bannerTimer = 0, bannerAt = 0, bannerRest = 0;
+function initBanner() {
+  clearInterval(bannerTimer);
+  const car = $(".hero-car"); if (!car) return;
+  const track = $(".hc-track", car), dots = [...car.querySelectorAll(".hc-dots button")];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const at = () => Math.round(track.scrollLeft / track.clientWidth);
+  const go = (i, smooth = !calm) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  const mark = () => { bannerAt = at(); dots.forEach((d, k) => k === bannerAt ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")); };
+  const rest = () => { bannerRest = Date.now() + 8000; };
+  track.addEventListener("scroll", () => { cancelAnimationFrame(track._r); track._r = requestAnimationFrame(mark); }, { passive: true });
+  ["pointerdown", "touchstart", "wheel"].forEach(e => track.addEventListener(e, rest, { passive: true }));
+  dots.forEach((d, k) => d.onclick = () => { rest(); go(k); });
+  if (bannerAt >= dots.length) bannerAt = 0;
+  go(bannerAt, false); mark();
+  bannerTimer = setInterval(() => {
+    if (!document.body.contains(track)) return clearInterval(bannerTimer);
+    if (document.hidden || Date.now() < bannerRest) return;
+    go((at() + 1) % dots.length);
+  }, 4000);
+}
+
 function viewHome() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      ${calDay(`<span class="keep">${esc(state.me.nickname)} 님,</span> 환영합니다`)}
+      ${heroBanner(calDay(`<span class="keep">${esc(state.me.nickname)} 님,</span> 환영합니다`))}
       ${doorsHtml()}`;
+    initBanner();
     return;
   }
   app.innerHTML = `
-    ${calDay("12월의 서트방", "미션 빙고, 장터 두근, GPX. 카카오로 시작해 함께 씁니다.")}
+    ${heroBanner(calDay("12월의 서트방", "미션 빙고, 장터 두근, GPX. 카카오로 시작해 함께 씁니다."))}
     <section class="enter" id="enter-box"></section>
     <h2 class="doors-h">가입 전에 둘러보기</h2>
     ${doorsHtml()}`;
+  initBanner();
   enterBox($("#enter-box"));
 }
 
