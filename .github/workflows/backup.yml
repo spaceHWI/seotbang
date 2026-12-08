@@ -37,6 +37,7 @@ jobs:
           get bingo_shots "*"
           get bingo_shot_votes "*"
           get bingo_gpx "id,player_id,title,area,distance_km,gain_m,surfaces,source,source_note,description,gpx_path,shape,track,status,removed_reason,removed_at,created_at"
+          get bingo_films "*"
           for f in data/*.json; do jq -e 'type == "array"' "$f" > /dev/null; echo "$f $(jq length "$f")건"; done
 
       - name: 사진 내려받기 (새로 생긴 것만)
