@@ -271,13 +271,22 @@ function liveApi() {
       p_surfaces: d.surfaces, p_source: d.source, p_source_note: d.source_note, p_description: d.description }),
     gpxDelete: (me, id) => rpc("bingo_gpx_delete", { p_token: me.token, p_gpx: id }),
     gpxRemove: (token, id, reason) => rpc("bingo_gpx_remove", { p_token: token, p_gpx: id, p_reason: reason }),
+    // 영상 제보: 유튜브 영상 id와 제목만 둔다
+    async listFilms() {
+      const { data, error } = await sb.from("bingo_films").select("id,player_id,video_id,title,created_at").order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    filmPost: (me, video, title) => rpc("bingo_film_post", { p_token: me.token, p_video: video, p_title: title }),
+    filmDelete: (me, id) => rpc("bingo_film_delete", { p_token: me.token, p_film: id }),
+    filmRemove: (token, id) => rpc("bingo_film_remove", { p_token: token, p_film: id }),
   };
 }
 
 function demoApi() {
   const KEY = "stb-bingo-demo";
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ players: [], subs: [], admin: null, items: [], queue: [], shots: [], votes: [], gpx: [], tickets: {}, codes: {} }, load());
+  const db = Object.assign({ players: [], subs: [], admin: null, items: [], queue: [], shots: [], votes: [], gpx: [], films: [], tickets: {}, codes: {} }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 용량 초과 시 화면에만 유지 */ } };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
@@ -466,6 +475,15 @@ function demoApi() {
       Object.assign(g, { title: d.title, area: d.area, distance_km: Math.round(d.distance * 100) / 100, gain_m: d.gain, surfaces: d.surfaces, source: d.source, source_note: d.source === "custom" ? d.source_note : "", description: d.description }); save();
     },
     async gpxDelete(me, id) { auth(me); const n = db.gpx.length; db.gpx = db.gpx.filter(g => !(g.id === id && g.player_id === me.id)); if (db.gpx.length === n) throw new Error("내가 올린 GPX만 지울 수 있습니다"); save(); },
+    async listFilms() { return [...db.films]; },
+    async filmPost(me, video, title) {
+      auth(me);
+      if (db.films.some(f => f.video_id === video)) throw new Error("이미 올라온 영상입니다");
+      const f = { id: uid(), player_id: me.id, video_id: video, title, created_at: new Date().toISOString() };
+      db.films.unshift(f); save(); return f.id;
+    },
+    async filmDelete(me, id) { auth(me); const n = db.films.length; db.films = db.films.filter(f => !(f.id === id && f.player_id === me.id)); if (db.films.length === n) throw new Error("내가 제보한 영상만 지울 수 있습니다"); save(); },
+    async filmRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.films = db.films.filter(f => f.id !== id); save(); },
     async gpxRemove(token, id, reason) {
       if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
       const g = db.gpx.find(g => g.id === id && g.status === "open"); if (!g) throw new Error("없는 GPX이거나 이미 내려간 GPX입니다");
@@ -484,7 +502,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -500,19 +518,19 @@ function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (!c || !Array.isArray(c.players)) return false;
-    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [] });
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [], films: c.films || [] });
     lastSig = c.sig || "";
     return true;
   } catch { return false; }
 }
 async function refresh() {
-  const [players, subs, items, queue, shots, votes, gpx] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || [])]);
+  const [players, subs, items, queue, shots, votes, gpx, films] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || [])]);
   // 이미 받아 둔 GPX 경로(track)는 그대로 쓴다
   const tracks = new Map((state.gpx || []).filter(g => g.track).map(g => [g.id, g.track]));
   gpx.forEach(g => { if (!g.track && tracks.has(g.id)) g.track = tracks.get(g.id); });
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx;
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx; state.films = films;
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
-  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g) }, sig = JSON.stringify(data);
+  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g), films }, sig = JSON.stringify(data);
   const changed = sig !== lastSig; lastSig = sig;
   if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
   return changed;
@@ -976,30 +994,88 @@ const FILMS = [
   { id: "zmhvAN5qvK4", t: "길 위를 달리는 사람들, 장수 100마일", by: "락앤런 ROCKNRUN", len: "36분" },
 ];
 const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z"/></svg>`;
+// 홈에 보이는 순서: 회원이 제보한 영상(새것 먼저) 다음에 기본 모음
+const filmList = () => [
+  ...(state.films || []).map(f => ({ id: f.video_id, t: f.title, by: nickOf(f.player_id) + " 님 제보", row: f })),
+  ...FILMS.filter(f => !(state.films || []).some(x => x.video_id === f.id)),
+];
 function filmsHtml() {
+  const list = filmList();
   return `<section class="films" aria-label="트레일러닝 영상">
-    <div class="films-h"><h2>달리기 전에 한 편</h2><span>트레일러닝 영상 ${FILMS.length}편</span></div>
-    <div class="films-track">${FILMS.map((f, i) => `
-      <button type="button" class="film" data-film="${i}">
-        <span class="film-thumb"><img src="https://i.ytimg.com/vi/${f.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><i class="film-play">${PLAY}</i><em>${esc(f.len)}</em></span>
+    <div class="films-h"><h2>달리기 전에 한 편</h2><button type="button" class="film-add" id="film-add">영상 제보</button></div>
+    <div class="films-track">${list.map(f => `
+      <button type="button" class="film" data-film="${esc(f.id)}">
+        <span class="film-thumb"><img src="https://i.ytimg.com/vi/${esc(f.id)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><i class="film-play">${PLAY}</i>${f.len ? `<em>${esc(f.len)}</em>` : ""}</span>
         <b>${esc(f.t)}</b><span class="film-by">${esc(f.by)}</span>
       </button>`).join("")}
     </div>
   </section>`;
 }
-function openFilm(i) {
-  const f = FILMS[i]; if (!f) return;
-  const dlg = $("#dlg");
+function openFilm(id) {
+  const f = filmList().find(x => x.id === id); if (!f) return;
+  const dlg = $("#dlg"), row = f.row;
+  const mine = row && state.me && row.player_id === state.me.id, adm = row && !mine && state.adminToken;
   dlg.className = "film-dlg";
   dlg.innerHTML = `
     <form method="dialog" class="film-sheet">
-      <div class="film-frame"><iframe src="https://www.youtube-nocookie.com/embed/${f.id}?autoplay=1&playsinline=1&rel=0" title="${esc(f.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-      <div class="film-meta"><b>${esc(f.t)}</b><span>${esc(f.by)} · ${esc(f.len)}</span></div>
-      <div class="film-acts"><a class="btn ghost" href="https://www.youtube.com/watch?v=${f.id}" target="_blank" rel="noopener">유튜브에서 보기</a><button class="btn">닫기</button></div>
+      <div class="film-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(f.id)}?autoplay=1&playsinline=1&rel=0" title="${esc(f.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <div class="film-meta"><b>${esc(f.t)}</b><span>${esc(f.by)}${f.len ? " · " + esc(f.len) : ""}</span></div>
+      <div class="film-acts">${mine || adm ? `<button type="button" class="linkish" id="film-del">${mine ? "지우기" : "내리기"}</button>` : ""}<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(f.id)}" target="_blank" rel="noopener">유튜브에서 보기</a><button class="btn">닫기</button></div>
     </form>`;
+  const del = $("#film-del", dlg);
+  if (del) del.onclick = () => {
+    if (!confirm(mine ? "제보한 영상을 지우시겠습니까?" : "이 영상을 내리시겠습니까?")) return;
+    busy(del, async () => {
+      await (mine ? api.filmDelete(state.me, row.id) : api.filmRemove(state.adminToken, row.id));
+      await refresh(); dlg.close(); route(); toast(mine ? "영상을 지웠습니다" : "영상을 내렸습니다");
+    });
+  };
   if (!dlg.open) dlg.showModal();
 }
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".film[data-film]"); if (b) openFilm(+b.dataset.film); });
+// 유튜브 주소(watch?v=, youtu.be/, shorts/, embed/, live/)나 영상 id에서 11자 id를 꺼낸다
+function youtubeId(text) {
+  const t = String(text || "").trim();
+  if (/^[\w-]{11}$/.test(t)) return t;
+  const m = t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  return m ? m[1] : "";
+}
+function openFilmAdd() {
+  if (!state.me) return openLogin("영상 제보는 서트방 회원만 할 수 있습니다. 카카오로 로그인해 주십시오.");
+  const dlg = $("#dlg");
+  dlg.className = "";
+  dlg.innerHTML = `
+    <form class="sheet" id="film-form">
+      <button type="button" class="close" id="film-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>영상 제보</h2>
+      <p>같이 보고 싶은 트레일러닝 영상을 올려 주십시오. 올리면 바로 홈에 보입니다.</p>
+      <label class="field">유튜브 주소<input name="url" inputmode="url" autocomplete="off" required placeholder="https://youtu.be/..."></label>
+      <span class="film-peek" id="film-peek" hidden><img alt="" width="480" height="360"></span>
+      <label class="field">제목<input name="title" maxlength="40" autocomplete="off" required placeholder="홈에 보일 제목, 40자까지"></label>
+      <button class="btn" id="film-go">제보하기</button>
+    </form>`;
+  const form = $("#film-form", dlg), peek = $("#film-peek", dlg);
+  form.url.oninput = () => {
+    const id = youtubeId(form.url.value);
+    peek.hidden = !id; if (id) peek.firstElementChild.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  };
+  $("#film-x", dlg).onclick = () => dlg.close();
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    const id = youtubeId(form.url.value), title = form.title.value.trim();
+    if (!id) return toast("유튜브 영상 주소를 확인해 주십시오", true);
+    if (!title) return toast("제목을 적어 주십시오", true);
+    busy($("#film-go", dlg), async () => {
+      await api.filmPost(state.me, id, title);
+      await refresh(); dlg.close(); route(); toast("영상을 올렸습니다");
+    });
+  };
+  if (!dlg.open) dlg.showModal();
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest) return;
+  const b = e.target.closest(".film[data-film]"); if (b) return openFilm(b.dataset.film);
+  if (e.target.closest("#film-add")) openFilmAdd();
+});
 // 창을 닫으면 영상을 멈추고(프레임을 비운다) 다른 창이 물려받지 않게 표시를 뗀다
 $("#dlg").addEventListener("close", e => { const d = e.target; if (d.classList.contains("film-dlg")) { d.innerHTML = ""; d.className = ""; } });
 

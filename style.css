@@ -1054,7 +1054,9 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 .films { margin-top: 2.25rem; }
 .films-h { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: .875rem; }
 .films-h h2 { margin: 0; }
-.films-h span { font-size: .8125rem; color: var(--cream); opacity: .7; white-space: nowrap; }
+.film-add { flex: none; min-height: 2.25rem; padding: 0 .875rem; border: 0; border-radius: 999px; background: transparent; color: var(--cream); font: 700 .8125rem/1 var(--body); box-shadow: inset 0 0 0 1.5px rgba(255,243,220,.55); cursor: pointer; }
+@media (hover: hover) { .film-add:hover { background: rgba(255,243,220,.14); } }
+.films-h { align-items: center; }
 .films-track { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--films-bleed, 1rem)); padding: 0 var(--films-bleed, 1rem) .25rem; scroll-padding: 0 var(--films-bleed, 1rem); }
 .films-track::-webkit-scrollbar { display: none; }
 .film { flex: 0 0 min(72%, 17rem); scroll-snap-align: start; display: grid; gap: .3rem; padding: 0; border: 0; background: none; color: var(--cream); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .08s ease-out; }
@@ -1078,3 +1080,11 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .film-acts { display: flex; gap: .5rem; justify-content: flex-end; padding: .875rem 1rem 1rem; }
 .film-acts .btn { text-decoration: none; }
 .film-acts .btn.ghost { color: var(--cream); box-shadow: inset 0 0 0 2px var(--cream); }
+.film-acts { align-items: center; }
+.film-acts .linkish { margin-right: auto; color: var(--cream); opacity: .8; }
+.film-peek { display: block; aspect-ratio: 16 / 9; border-radius: var(--r-m); overflow: hidden; background: var(--forest-deep); }
+.film-peek[hidden] { display: none; }
+.film-peek img { width: 100%; height: 100%; object-fit: cover; }
+.films-h { align-items: center; }
+.film-add { flex: none; min-height: 2.25rem; padding: 0 .875rem; border: 0; border-radius: 999px; background: transparent; color: var(--cream); font: 700 .8125rem/1 var(--body); box-shadow: inset 0 0 0 1.5px rgba(255,243,220,.55); cursor: pointer; }
+@media (hover: hover) { .film-add:hover { background: rgba(255,243,220,.14); } }
