@@ -1172,3 +1172,7 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .head-note:empty { display: none; }
 .head-note + .chips { margin-top: 1rem; }
 .head-note .linkish { font-size: inherit; }
+/* 머리 제목 아이콘: 제목과 같은 색, 같은 크기 */
+.bib-mini h1 svg, .bib-mini h1 .cam, .bib-mini h1 .beat { width: 1.75rem; height: 1.75rem; flex: none; color: var(--track-deep); stroke: var(--track-deep); stroke-width: 2.2; }
+.bib-mini h1 .beat-heart { fill: var(--track-deep); stroke: var(--track-deep); stroke-width: 2.2; }
+.bib-mini h1 .beat-leg { stroke: var(--track-deep); stroke-width: 4.6; }
