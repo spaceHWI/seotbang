@@ -614,10 +614,6 @@ textarea { resize: vertical; }
 /* 스크롤하면 헤더가 짙어지고 흐림 유리처럼 */
 .top-bar { transition: background-color .25s, box-shadow .25s; }
 body.scrolled .top-bar { background: rgba(13,63,45,.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgba(0,0,0,.22); border-bottom-color: transparent; }
-.top { transition: padding .25s; }
-body.scrolled .top { padding-top: .375rem; padding-bottom: .375rem; }
-.brand img, .brand-name { transition: transform .25s; transform-origin: left center; }
-body.scrolled .brand img, body.scrolled .brand-name { transform: scale(.9); }
 @media (prefers-reduced-motion: reduce) { .tab-ind, .top-bar, .top, .brand img, .brand-name { transition: none; } .tabbar a.pop svg { animation: none; } }
 
 /* 뼈대 화면(스켈레톤) */
@@ -1130,3 +1126,25 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 @media (hover: hover) and (pointer: fine) { .films-track { cursor: grab; } .films-track .film, .films-track .strip-ph { cursor: inherit; } }
 .films-track.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
 .films-track img { -webkit-user-drag: none; user-select: none; }
+
+/* ---------- 페이지 통일 (홈 v3 기준) ---------- */
+/* 위 메뉴: 스크롤해도 크기는 그대로, 배경만 짙어진다 */
+/* 섹션 제목은 홈과 같은 글꼴 */
+#app h2 { font: 800 1.375rem/1.2 var(--body); letter-spacing: -.01em; color: var(--cream); }
+/* 숫자: 홈 카드 숫자와 같은 Pretendard 800 */
+.item-price, .it-price, .gpx-stat b, .gpx-big b, .shot-votes b, .num b, .roster .rank { font-family: var(--body); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* 카드 모서리: 홈 카드와 같게 */
+.item, .gpx-card, .gpx-overview, .bib { border-radius: 1.125rem; }
+.gpx-art { border-radius: .75rem; }
+.gpx-card { padding: .75rem; box-shadow: none; }
+.fold summary { text-decoration: none; font-weight: 600; opacity: .85; }
+/* GPX 거리 필터: 다섯 개가 한 줄에 다 보이게 */
+.chips.gpx-dist { display: grid; grid-template-columns: repeat(5, 1fr); gap: .375rem; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; }
+.chips.gpx-dist button { display: grid; gap: .125rem; justify-items: center; min-width: 0; padding: .5rem .125rem; border-radius: .875rem; font-size: .75rem; line-height: 1.2; letter-spacing: -.02em; }
+.chips.gpx-dist button b { font: 800 1rem/1 var(--body); font-variant-numeric: tabular-nums; }
+/* GPX 지도: 휴대폰에서는 덮개를 눌러야 움직인다 */
+@media (max-width: 40rem) { .gpx-overview { height: 15rem; } }
+.gpx-cover { position: absolute; inset: 0; z-index: 5; display: grid; place-items: end center; padding: 0 0 .75rem; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gpx-cover span, .gpx-lock { padding: .5rem .875rem; border-radius: 999px; background: rgba(13,63,45,.86); color: var(--cream); font: 700 .8125rem/1 var(--body); }
+.gpx-lock { position: absolute; z-index: 5; left: 50%; bottom: .75rem; transform: translateX(-50%); border: 0; cursor: pointer; }
+.gpx-cover[hidden], .gpx-lock[hidden] { display: none; }
