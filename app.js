@@ -985,6 +985,7 @@ function initBanner() {
 // id = 유튜브 주소의 v= 뒤 11자, t = 카드 제목, by = 채널, len = 길이
 const FILMS = [
   { id: "zy1as6CTYXI", t: "언브레이커블: 웨스턴 스테이츠 100", by: "journeyfilm", len: "1시간 45분" },
+  { id: "Ccf38K_Nv8w", t: "울트라 트레일러너 이빈, 다큐에세이 그 사람", by: "안동MBC", len: "45분" },
   { id: "NDZdsqbcGTU", t: "꿈이 죽으러 가는 곳, 바클리 마라톤", by: "TheGingerRunner", len: "1시간 16분" },
   { id: "PgTEsybXw-4", t: "더 피니셔: 재스민 패리스와 바클리", by: "Singletrack", len: "46분" },
   { id: "iC7Lh4opLsc", t: "100마일을 달리는 법", by: "REI", len: "28분" },
