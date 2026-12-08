@@ -1953,8 +1953,8 @@ function viewShot() {
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
     </section>
     ${state.shots.length ? "" : SHOT_HOWTO}
-    ${state.me && phase === "submit" ? `<p class="hint">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 내도 됩니다.</p>` : ""}
-    ${state.me && phase === "vote" ? `<p class="hint">내가 투표한 사진 ${myVotes.size}장. 사진을 누르면 투표하거나 취소할 수 있습니다.</p>` : ""}
+    ${state.me && phase === "submit" ? `<p class="hint head-note">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 내도 됩니다.</p>` : ""}
+    ${state.me && phase === "vote" ? `<p class="hint head-note">내가 투표한 사진 ${myVotes.size}장. 사진을 누르면 투표하거나 취소할 수 있습니다.</p>` : ""}
     ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
       <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
         <span class="item-photo">${photoTag(x.photo_url)}${phase === "done" && n ? `<span class="badge rank">${i + 1}위</span>` : ""}${myVotes.has(x.id) ? `<span class="badge mine-vote">투표함</span>` : ""}</span>
@@ -2159,7 +2159,7 @@ function viewDugeun() {
       </div>
       <button type="button" class="btn" id="dg-new">물건 올리기</button>
     </section>
-    ${state.me ? `<p class="contact-line" id="contact-line"></p>` : ""}
+    ${state.me ? `<p class="contact-line head-note" id="contact-line"></p>` : ""}
     <div class="chips" role="tablist" aria-label="카테고리">
       <button type="button" role="tab" data-cat="" aria-selected="${!cat}">전체 ${all.length}</button>
       ${CATS.map(c => `<button type="button" role="tab" data-cat="${esc(c)}" aria-selected="${cat === c}"${count(c) ? "" : ' class="zero"'}>${esc(c)} ${count(c)}</button>`).join("")}
