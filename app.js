@@ -761,7 +761,7 @@ function boardHtml(pid, mine) {
 function tallyHtml(pid) {
   const { done, lines } = score(pid);
   const waiting = Object.values(subsOf(pid)).filter(s => s.status === "pending").length;
-  return `<p class="tally"><b>${lines.length}</b>빙고<span>채운 칸 ${done.size}/25</span>${waiting ? `<span>확인 중 ${waiting}</span>` : ""}</p>`;
+  return `<p class="tally"><span>채운 칸 ${done.size}/25</span>${waiting ? `<span>확인 중 ${waiting}</span>` : ""}<span class="tally-n"><b>${lines.length}</b>빙고</span></p>`;
 }
 
 function bindBoard(root) {
@@ -1953,7 +1953,7 @@ function viewShot() {
       ${phase === "submit" ? `<button type="button" class="btn" id="shot-new">출품하기</button>` : ""}
     </section>
     ${state.shots.length ? "" : SHOT_HOWTO}
-    ${state.me && phase === "submit" ? `<p class="hint head-note">내 출품작 ${mineCount}/2장. 접수 마감 전까지는 지우고 다시 내도 됩니다.</p>` : ""}
+    ${state.me && phase === "submit" ? `<p class="hint head-note">내 출품작 ${mineCount}/2장</p>` : ""}
     ${state.me && phase === "vote" ? `<p class="hint head-note">내가 투표한 사진 ${myVotes.size}장. 사진을 누르면 투표하거나 취소할 수 있습니다.</p>` : ""}
     ${list.length ? `<ul class="items shots">${list.map((x, i) => { const n = votesOf(x.id).length; return `
       <li><button type="button" class="item shot${myVotes.has(x.id) ? " voted" : ""}" data-shot="${esc(x.id)}">
@@ -2191,7 +2191,7 @@ async function showContactLine() {
   const el = $("#contact-line"); if (!el || state.myContact === undefined) return;
   el.innerHTML = state.myContact
     ? `내 연락처 ${esc(state.myContact)} <button type="button" class="linkish" id="contact-edit">바꾸기</button>`
-    : `연락처가 아직 없습니다. 거래가 성사되면 상대에게만 보입니다. <button type="button" class="linkish" id="contact-edit">연락처 등록</button>`;
+    : `<button type="button" class="linkish" id="contact-edit">상대방에게 공유할 연락처 등록</button>`;
   $("#contact-edit").onclick = openContactForm;
 }
 

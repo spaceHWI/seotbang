@@ -1160,9 +1160,15 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .bib-mini h1 { min-height: 2.5rem; margin: 0; font-size: clamp(1.75rem, 7.5vw, 2.5rem); line-height: 1.15; }
 .bib-mini .lede { margin: .375rem 0 0; font-size: clamp(.875rem, 4vw, 1rem); }
 .bib-mini .tally { margin: 0; }
-.mine-head.bib-mini { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; }
-@media (max-width: 40rem) { .bib-mini { min-height: 11.4375rem; } }
+.mine-head.bib-mini { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; }
+.bib-mini .tally { justify-content: flex-end; align-items: baseline; }
+.bib-mini .tally .tally-n { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.bib-mini .tally .tally-n b { margin-right: .125rem; }
+/* 머리 버튼: 얇게, 오른쪽 */
+.bib-mini .btn { margin-left: auto; padding: .5rem 1rem; min-height: 2.25rem; font-size: .875rem; font-weight: 700; line-height: 1.2; border-radius: 999px; }
+@media (max-width: 40rem) { .bib-mini { min-height: 10.5rem; } }
 /* 머리 아래 안내 한 줄(두근 연락처, 서트샷 내 출품작): 가운데, 위아래 같은 간격 */
 .head-note { margin: 1.5rem 0 1rem; font-size: .875rem; line-height: 1.5; text-align: center; text-wrap: balance; opacity: .85; }
 .head-note:empty { display: none; }
 .head-note + .chips { margin-top: 1rem; }
+.head-note .linkish { font-size: inherit; }
