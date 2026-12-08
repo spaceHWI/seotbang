@@ -2388,8 +2388,33 @@ function gpxStats(pts) {
 }
 // 같은 길을 여러 번 돈 기록(트랙·짧은 루프 반복)은 처음 지나간 길만 남긴다.
 // 80점짜리 목록 그림이 겹친 바퀴 사이를 가로질러 뾰족하게 그려지는 것을 막는다.
+// 같은 고리를 여러 바퀴 도는 코스면 첫 바퀴만 (썸네일용)
+function firstLap(pts) {
+  if (pts.length < 8) return null;
+  const c = Math.cos(toRad(pts[0][0])), m = p => [p[1] * c * 111320, p[0] * 110540], xy = pts.map(m);
+  const box = q => { let a = Infinity, b = -Infinity, x = Infinity, y = -Infinity; for (const [u, v] of q) { if (u < a) a = u; if (u > b) b = u; if (v < x) x = v; if (v > y) y = v; } return [b - a, y - x]; };
+  const [W, H] = box(xy), diag = Math.hypot(W, H);
+  if (!diag) return null;
+  const d0 = q => Math.hypot(q[0] - xy[0][0], q[1] - xy[0][1]);
+  let far = false, near = -1;
+  for (let i = 1; i < xy.length; i++) {
+    const d = d0(xy[i]);
+    if (!far) { if (d > diag * 0.35) far = true; continue; }
+    if (near < 0) { if (d < diag * 0.25) near = i; continue; }
+    if (d <= d0(xy[near])) { near = i; continue; }
+    if (near > xy.length * 0.8) return null;
+    // 나머지 길이 거의 다 첫 바퀴 근처에 있어야 바퀴 코스로 본다
+    const lap = xy.slice(0, near + 1), [w, h] = box(lap), pad = Math.hypot(w, h) * 0.3;
+    let a = Infinity, b = -Infinity, x = Infinity, y = -Infinity;
+    for (const [u, v] of lap) { if (u < a) a = u; if (u > b) b = u; if (v < x) x = v; if (v > y) y = v; }
+    let inside = 0; for (const [u, v] of xy) if (u >= a - pad && u <= b + pad && v >= x - pad && v <= y + pad) inside++;
+    return inside >= xy.length * 0.9 ? pts.slice(0, near + 1) : null;
+  }
+  return null;
+}
 function firstPass(pts) {
   if (pts.length < 3) return pts;
+  const lap = firstLap(pts); if (lap) return lap;
   const c = Math.cos(toRad(pts[0][0]));
   let a = Infinity, b = -Infinity, x = Infinity, y = -Infinity;
   for (const p of pts) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[1] < x) x = p[1]; if (p[1] > y) y = p[1]; }
