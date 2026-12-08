@@ -578,7 +578,7 @@ async function busy(btn, fn) {
 
 const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home&section=hype";
 // 오름오름 앱 아이콘(외계인 얼굴 귤)을 줄여 그린 것
-const TAB_OREUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 19.500 9 8.500l4 6 2.500-3.500 6 8.500z"/><path d="M17.500 4.500v.01"/></svg>';
+const TAB_OREUM = '<svg class="oreum-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="o-leaf" d="M12.6 5.2c1.4-2.2 3.9-3 6.2-2.7-.9 2.1-3.1 3.3-6.2 2.7z"/><circle class="o-body" cx="12" cy="13.5" r="8.2"/><ellipse class="o-eye" cx="8.6" cy="12.9" rx="2.3" ry="1.45" transform="rotate(24 8.6 12.9)"/><ellipse class="o-eye" cx="15.4" cy="12.9" rx="2.3" ry="1.45" transform="rotate(-24 15.4 12.9)"/><circle class="o-hi" cx="8" cy="12.4" r=".55"/><circle class="o-hi" cx="14.8" cy="12.4" r=".55"/><circle class="o-eye" cx="11.4" cy="15.4" r=".3"/><circle class="o-eye" cx="12.6" cy="15.4" r=".3"/><ellipse class="o-eye" cx="12" cy="17.4" rx=".6" ry=".8"/></svg>';
 // 그 밖의 선 아이콘도 Lucide (external-link, key-round, eye, camera, map-pin, share), ISC 라이선스
 const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 // 탭 아이콘: Lucide (house, grid-3x3, camera, heart), ISC 라이선스
