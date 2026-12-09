@@ -4,3 +4,5 @@ Disallow: /mock/
 
 Sitemap: https://seotbang.com/sitemap.xml
 Sitemap: https://seotbang.com/gpx/sitemap.xml
+
+#DaumWebMasterTool:a1583574f56e4cec9a355921f72a4fd0abcc41d815dddff28b2aa36100fe9b05:4uCzzLUqxujtcV2gmf/uxw==
