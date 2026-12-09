@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 사이트 본체 주소. 코스 GPX 페이지들은 Worker가 만드는 /gpx/sitemap.xml 에 따로 있다. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://seotbang.com/</loc></url>
+</urlset>
