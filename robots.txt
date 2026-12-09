@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /mock/
+
+Sitemap: https://seotbang.com/sitemap.xml
+Sitemap: https://seotbang.com/gpx/sitemap.xml
