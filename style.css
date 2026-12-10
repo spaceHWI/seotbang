@@ -1200,3 +1200,7 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .adm-places .btn { flex: none; width: auto; margin: 0; }
 .pf-pin { display: block; margin-top: .25rem; font-size: .8125rem; }
 .pf-map { height: 15rem; margin-top: .375rem; border-radius: 4px; overflow: hidden; }
+.pf-addr { display: flex; gap: .375rem; margin-top: .375rem; }
+.pf-addr input { flex: 1; min-width: 0; padding: .4rem; font-size: .8125rem; }
+.pf-addr .btn { flex: none; width: auto; margin: 0; }
+.pf-addr[hidden] { display: none; }

@@ -3032,6 +3032,7 @@ function openPlaceForm() {
         <select id="pf-s${i}"><option value="">넣지 않음</option>${found.map((f, j) => `<option value="${j}"${j === first ? " selected" : ""}${have.has(f.kakao_id) ? " disabled" : ""}>${esc(f.name)} · ${esc(f.category)} · ${esc(f.address)}${have.has(f.kakao_id) ? " (이미 있음)" : ""}</option>`).join("")}</select>
         ${found.length ? "" : `<span class="small pf-none">카카오 검색에서 찾지 못했습니다. 지도에서 가게 자리를 직접 눌러 넣을 수 있습니다.</span>`}
         <button type="button" class="linkish pf-pin" data-pin="${i}">${found.length ? "목록에 없으면 " : ""}지도에서 직접 찍기</button>
+        <div class="pf-addr" id="pf-a${i}" hidden><input placeholder="주소로 찾기 (예: 제주시 남광북1길 1)" autocomplete="off"><button type="button" class="btn ghost small-btn">찾기</button></div>
         <div class="pf-map" id="pf-m${i}" hidden></div></li>`);
       $(`#pf-s${i}`).onchange = count;
       list.querySelector(`[data-pin="${i}"]`).onclick = () => pinPlace(i);
@@ -3044,11 +3045,23 @@ function openPlaceForm() {
     const box = $(`#pf-m${i}`), k = await kakaoMap();
     if (!k || !k.maps || !k.maps.services) return toast("지도를 불러오지 못했습니다", true);
     box.hidden = false; box.innerHTML = "";
+    const ab = $(`#pf-a${i}`); ab.hidden = false;
     const map = new k.maps.Map(box, { center: new k.maps.LatLng(33.37, 126.55), level: 10 });
     map.addControl(new k.maps.ZoomControl(), k.maps.ControlPosition.RIGHT);
     const marker = new k.maps.Marker(), geo = new k.maps.services.Geocoder();
-    k.maps.event.addListener(map, "click", e => {
-      const ll = e.latLng; marker.setPosition(ll); marker.setMap(map);
+    const go = () => {
+      const q = ab.querySelector("input").value.trim(); if (!q) return;
+      geo.addressSearch(q, (res, st) => {
+        if (st !== k.maps.services.Status.OK || !res[0]) return toast("주소를 찾지 못했습니다", true);
+        const ll = new k.maps.LatLng(Number(res[0].y), Number(res[0].x));
+        map.setLevel(3); map.setCenter(ll); setSpot(ll);
+      });
+    };
+    ab.querySelector("button").onclick = go;
+    ab.querySelector("input").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+    k.maps.event.addListener(map, "click", e => setSpot(e.latLng));
+    function setSpot(ll) {
+      marker.setPosition(ll); marker.setMap(map);
       geo.coord2Address(ll.getLng(), ll.getLat(), (res, st) => {
         const a = st === k.maps.services.Status.OK && res[0] ? ((res[0].road_address && res[0].road_address.address_name) || res[0].address.address_name) : "";
         const row = rows[i], spot = { name: row.q.slice(0, 40), category: "", address: a.slice(0, 120), lat: ll.getLat(), lng: ll.getLng(), kakao_id: null };
@@ -3058,9 +3071,9 @@ function openPlaceForm() {
         sel.insertAdjacentHTML("beforeend", `<option value="${j}" data-pin="1">지도에서 찍은 자리 · ${esc(a || "주소 없음")}</option>`);
         sel.value = String(j); count();
       });
-    });
+    }
     setTimeout(() => map.relayout(), 50);
-    toast("지도를 확대해 가게 자리를 눌러 주십시오");
+    toast("주소로 찾거나, 지도를 확대해 가게 자리를 눌러 주십시오");
   };
   $("#pf-go").onclick = () => busy($("#pf-go"), async () => {
     let ok = 0; const fail = [];
