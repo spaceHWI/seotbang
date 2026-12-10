@@ -2609,7 +2609,13 @@ function firstLap(pts) {
     let a = Infinity, b = -Infinity, x = Infinity, y = -Infinity;
     for (const [u, v] of lap) { if (u < a) a = u; if (u > b) b = u; if (v < x) x = v; if (v > y) y = v; }
     let inside = 0; for (const [u, v] of xy) if (u >= a - pad && u <= b + pad && v >= x - pad && v <= y + pad) inside++;
-    return inside >= xy.length * 0.9 ? pts.slice(0, near + 1) : null;
+    if (inside < xy.length * 0.9) return null;
+    // 꽃잎처럼 출발점 근처를 지나 다른 길로 나가는 코스는 바퀴가 아니다: 나머지 길이 첫 바퀴 길을 실제로 따라가야 한다
+    const tol = Math.max(120, Math.hypot(w, h) * 0.04), grid = new Set(), key = (u, v) => Math.floor(u / tol) + ":" + Math.floor(v / tol);
+    for (const [u, v] of lap) grid.add(key(u, v));
+    const close = (u, v) => { const i = Math.floor(u / tol), j = Math.floor(v / tol); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (grid.has((i + di) + ":" + (j + dj))) return true; return false; };
+    let on = 0; for (let k = near + 1; k < xy.length; k++) if (close(xy[k][0], xy[k][1])) on++;
+    return on >= (xy.length - near - 1) * 0.9 ? pts.slice(0, near + 1) : null;
   }
   return null;
 }
