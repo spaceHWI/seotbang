@@ -1209,3 +1209,9 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .course-toggle svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .course-toggle[aria-pressed=true] { background: var(--cream); color: var(--ink); }
 .walk-gain { margin-left: .375rem; font-size: 1rem; }
+.gpx-full { position: absolute; z-index: 6; top: .5rem; left: .5rem; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: rgba(13,63,45,.86); color: var(--cream); cursor: pointer; }
+.gpx-full svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gpx-overview.full { position: fixed; inset: 0; z-index: 1000; height: auto; margin: 0; border-radius: 0; }
+.gpx-overview.full .gpx-cover, .gpx-overview.full .gpx-lock { display: none; }
+.gpx-overview.full .gpx-full { top: calc(.75rem + env(safe-area-inset-top)); left: .75rem; width: 44px; height: 44px; }
+body.map-full { overflow: hidden; }
