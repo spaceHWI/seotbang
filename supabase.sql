@@ -1108,3 +1108,57 @@ end $$;
 
 revoke execute on function public.bingo_film_post(text, text, text), public.bingo_film_delete(text, uuid), public.bingo_film_approve(text, uuid), public.bingo_film_remove(text, uuid) from public;
 grant execute on function public.bingo_film_post(text, text, text), public.bingo_film_delete(text, uuid), public.bingo_film_approve(text, uuid), public.bingo_film_remove(text, uuid) to anon, authenticated;
+
+-- 13) 서트방 주민 가게 ---------------------------------------------------------
+-- GPX 지도에 크루 주민이 하는 제주 가게를 핀으로 보여 준다. 누구나 보고, 넣고 빼기는 운영진만.
+-- 카카오 장소 검색 결과는 통째로 두지 않고 이름·분류·주소·좌표·카카오 장소 id/링크만 둔다. 자세한 정보는 카카오맵 링크로 본다.
+create table if not exists public.bingo_places (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 40),
+  category text not null default '' check (char_length(category) <= 20),
+  address text not null default '' check (char_length(address) <= 120),
+  lat double precision not null check (lat between 33 and 34),
+  lng double precision not null check (lng between 126 and 127.2),
+  kakao_id text check (kakao_id ~ '^[0-9]{1,20}$'),
+  note text not null default '' check (char_length(note) <= 100),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists bingo_places_kakao on public.bingo_places (kakao_id) where kakao_id is not null;
+alter table public.bingo_places enable row level security;
+revoke all on public.bingo_places from anon, authenticated;
+grant select on public.bingo_places to anon, authenticated;
+drop policy if exists "bingo places read" on public.bingo_places;
+create policy "bingo places read" on public.bingo_places for select using (true);
+
+create or replace function public.bingo_place_add(p_token text, p_name text, p_category text, p_address text, p_lat double precision, p_lng double precision, p_kakao_id text, p_note text)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid;
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if nullif(p_kakao_id, '') is not null and exists (select 1 from bingo_places where kakao_id = p_kakao_id) then raise exception '이미 넣은 가게입니다'; end if;
+  if (select count(*) from bingo_places) >= 500 then raise exception '가게는 500곳까지 넣을 수 있습니다'; end if;
+  insert into bingo_places (name, category, address, lat, lng, kakao_id, note)
+  values (btrim(p_name), btrim(coalesce(p_category, '')), btrim(coalesce(p_address, '')), p_lat, p_lng, nullif(p_kakao_id, ''), btrim(coalesce(p_note, '')))
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- 운영진: 소개 한 줄과 분류 고치기
+create or replace function public.bingo_place_edit(p_token text, p_place uuid, p_category text, p_note text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  update bingo_places set category = btrim(coalesce(p_category, '')), note = btrim(coalesce(p_note, '')) where id = p_place;
+  if not found then raise exception '없는 가게입니다'; end if;
+end $$;
+
+create or replace function public.bingo_place_remove(p_token text, p_place uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  delete from bingo_places where id = p_place;
+  if not found then raise exception '없는 가게입니다'; end if;
+end $$;
+
+revoke execute on function public.bingo_place_add(text, text, text, text, double precision, double precision, text, text), public.bingo_place_edit(text, uuid, text, text), public.bingo_place_remove(text, uuid) from public;
+grant execute on function public.bingo_place_add(text, text, text, text, double precision, double precision, text, text), public.bingo_place_edit(text, uuid, text, text), public.bingo_place_remove(text, uuid) to anon, authenticated;
