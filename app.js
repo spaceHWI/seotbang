@@ -281,6 +281,15 @@ function liveApi() {
     filmDelete: (me, id) => rpc("bingo_film_delete", { p_token: me.token, p_film: id }),
     filmApprove: (token, id) => rpc("bingo_film_approve", { p_token: token, p_film: id }),
     filmRemove: (token, id) => rpc("bingo_film_remove", { p_token: token, p_film: id }),
+    // 서트방 주민 가게: 누구나 보고, 운영진만 넣고 뺀다
+    async listPlaces() {
+      const { data, error } = await sb.from("bingo_places").select("id,name,category,address,lat,lng,kakao_id,note,created_at").order("name");
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    placeAdd: (token, d) => rpc("bingo_place_add", { p_token: token, p_name: d.name, p_category: d.category, p_address: d.address, p_lat: d.lat, p_lng: d.lng, p_kakao_id: d.kakao_id || "", p_note: d.note || "" }),
+    placeEdit: (token, id, d) => rpc("bingo_place_edit", { p_token: token, p_place: id, p_category: d.category, p_note: d.note }),
+    placeRemove: (token, id) => rpc("bingo_place_remove", { p_token: token, p_place: id }),
   };
 }
 
@@ -486,6 +495,16 @@ function demoApi() {
     async filmDelete(me, id) { auth(me); const n = db.films.length; db.films = db.films.filter(f => !(f.id === id && f.player_id === me.id)); if (db.films.length === n) throw new Error("내가 제보한 영상만 지울 수 있습니다"); save(); },
     async filmApprove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); const f = db.films.find(f => f.id === id); if (f) f.status = "approved"; save(); },
     async filmRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.films = db.films.filter(f => f.id !== id); save(); },
+    async listPlaces() { return [...(db.places || [])].sort((a, b) => a.name.localeCompare(b.name, "ko")); },
+    async placeAdd(token, d) {
+      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
+      db.places = db.places || [];
+      if (d.kakao_id && db.places.some(p => p.kakao_id === d.kakao_id)) throw new Error("이미 넣은 가게입니다");
+      const p = { id: uid(), name: d.name, category: d.category || "", address: d.address || "", lat: d.lat, lng: d.lng, kakao_id: d.kakao_id || null, note: d.note || "", created_at: new Date().toISOString() };
+      db.places.push(p); save(); return p.id;
+    },
+    async placeEdit(token, id, d) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); const p = (db.places || []).find(p => p.id === id); if (p) Object.assign(p, { category: d.category, note: d.note }); save(); },
+    async placeRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.places = (db.places || []).filter(p => p.id !== id); save(); },
     async gpxRemove(token, id, reason) {
       if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
       const g = db.gpx.find(g => g.id === id && g.status === "open"); if (!g) throw new Error("없는 GPX이거나 이미 내려간 GPX입니다");
@@ -504,7 +523,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], films: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], showPlaces: localStorage.getItem("stb-places-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -520,19 +539,20 @@ function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (!c || !Array.isArray(c.players)) return false;
-    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [], films: c.films || [] });
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [] });
     lastSig = c.sig || "";
     return true;
   } catch { return false; }
 }
 async function refresh() {
-  const [players, subs, items, queue, shots, votes, gpx, films] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || [])]);
+  const [players, subs, items, queue, shots, votes, gpx, films, places] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || [])]);
   // 이미 받아 둔 GPX 경로(track)는 그대로 쓴다
   const tracks = new Map((state.gpx || []).filter(g => g.track).map(g => [g.id, g.track]));
   gpx.forEach(g => { if (!g.track && tracks.has(g.id)) g.track = tracks.get(g.id); });
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx; state.films = films;
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx; state.films = films; state.places = places;
+  state.walk = state.walk.filter(id => places.some(p => p.id === id));
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
-  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g), films }, sig = JSON.stringify(data);
+  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g), films, places }, sig = JSON.stringify(data);
   const changed = sig !== lastSig; lastSig = sig;
   if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
   return changed;
@@ -2717,7 +2737,12 @@ function viewGpx() {
     <div class="chips gpx-dist" role="tablist" aria-label="거리">
       ${DIST.map(([v, t]) => `<button type="button" role="tab" data-dist="${v}" aria-selected="${k === v}"${count(v) ? "" : ' class="zero"'}><span>${t}</span><b>${count(v)}</b></button>`).join("")}
     </div>
-    ${list.length ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div>
+    <div class="place-bar">
+      <button type="button" class="place-toggle" id="place-toggle" aria-pressed="${state.showPlaces}">${SHOP}서트방 주민 가게 <b>${(state.places || []).length}</b></button>
+      ${state.adminToken ? `<button type="button" class="linkish" id="place-new">가게 넣기</button>` : ""}
+    </div>
+    ${list.length || (state.showPlaces && (state.places || []).length) ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div><div id="walk-bar"></div>` : ""}
+    ${list.length ? `
     <div class="gpx-tools"><span class="gpx-count">코스 ${list.length}개</span>
       <div class="seg" role="group" aria-label="정렬">${GPX_SORTS.map(([v, t]) => `<button type="button" data-sort="${v}" aria-pressed="${so === v}">${t}</button>`).join("")}</div>
     </div>
@@ -2737,7 +2762,11 @@ function viewGpx() {
   app.querySelectorAll("[data-sort]").forEach(b => (b.onclick = () => { state.gpxSort = b.dataset.sort; viewGpx(); }));
   app.querySelectorAll("[data-gpx]").forEach(b => (b.onclick = () => openGpx(b.dataset.gpx)));
   $("#gpx-new").onclick = () => (state.me ? openGpxForm() : needLogin());
-  if (list.length) drawOverview($("#gpx-overview"), list.map((g, i) => ({ g, c: color(i) })));
+  $("#place-toggle").onclick = () => { state.showPlaces = !state.showPlaces; localStorage.setItem("stb-places-off", state.showPlaces ? "0" : "1"); viewGpx(); };
+  const pn = $("#place-new"); if (pn) pn.onclick = () => openPlaceForm();
+  const ovEl = $("#gpx-overview");
+  if (ovEl) drawOverview(ovEl, list.map((g, i) => ({ g, c: color(i) })));
+  renderWalk();
 }
 // 전체 지도: 보이는 코스를 한 지도에 모두 그린다. 선이나 출발점을 누르면 그 코스를 연다.
 async function drawOverview(el, rows) {
@@ -2760,6 +2789,7 @@ async function drawOverview(el, rows) {
   }
   const all = new k.maps.LatLngBounds(), lines = {};
   let any = false;
+  ov = { k, map, pins: {}, line: null };
   rows.forEach(({ g, c }) => {
     const path = (g.shape || []).map(p => new k.maps.LatLng(p[0], p[1]));
     if (path.length < 2) return;
@@ -2780,9 +2810,235 @@ async function drawOverview(el, rows) {
     const l = lines[b.dataset.gpx]; if (!l) return;
     b.onmouseenter = () => l.setOptions({ strokeWeight: 7 }); b.onmouseleave = () => l.setOptions({ strokeWeight: 4 });
   });
-  if (!any) { el.remove(); return; }
+  const places = state.showPlaces ? (state.places || []) : [];
+  places.forEach(p => {
+    const pos = new k.maps.LatLng(p.lat, p.lng);
+    if (!any) all.extend(pos); // GPX가 없을 때만 가게에 맞춰 지도를 맞춘다
+    const pin = document.createElement("button");
+    pin.type = "button"; pin.className = "km-shop"; pin.title = p.name; pin.setAttribute("aria-label", `${p.name} 보기`);
+    pin.innerHTML = `${SHOP}<span class="km-shop-n"></span><span class="km-shop-name">${esc(p.name)}</span>`;
+    pin.onclick = () => openPlace(p.id);
+    ov.pins[p.id] = pin;
+    new k.maps.CustomOverlay({ map, position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, clickable: true, zIndex: 3 });
+  });
+  if (!any && !places.length) { el.remove(); return; }
+  const near = () => el.classList.toggle("near", map.getLevel() <= 7); // 가게 이름은 가까이 볼 때만
+  k.maps.event.addListener(map, "zoom_changed", near); setTimeout(near, 300);
+  markWalk(); drawWalkLine();
   const fit = () => { map.relayout(); map.setBounds(all, 32, 32, 32, 32); };
   fit(); setTimeout(fit, 250);
+}
+
+/* ---------- 서트방 주민 가게 ---------- */
+// GPX 지도 위에 가게 핀을 얹는다. 누구나 보고, 운영진만 넣고 뺀다. 가게를 골라 순서대로 잇는 걷는 길을 그린다.
+const SHOP = '<svg class="shop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M10 20v-5h4v5"/></svg>';
+const JEJU_BOX = [33.1, 126.1, 33.6, 127.0];
+const WALK_MAX = 25;
+let ov = null; // 전체 지도 { k, map, pins, line }
+const placeOf = id => (state.places || []).find(p => p.id === id);
+const placeLink = p => p.kakao_id ? `https://place.map.kakao.com/${p.kakao_id}` : `https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+
+function openPlace(id) {
+  const p = placeOf(id), dlg = $("#dlg");
+  if (!p) return;
+  const inWalk = state.walk.includes(id);
+  dlg.innerHTML = `
+    <div class="sheet dg-sheet place-sheet">
+      <button type="button" class="close" id="pl-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <p class="it-tags"><span class="tagc st-open">${SHOP}서트방 주민 가게</span>${p.category ? `<span class="tagc">${esc(p.category)}</span>` : ""}</p>
+      <h2>${esc(p.name)}</h2>
+      ${p.note ? `<p class="it-desc">${esc(p.note)}</p>` : ""}
+      <dl class="it-info"><dt>주소</dt><dd>${esc(p.address || "-")}</dd></dl>
+      <button type="button" class="btn" id="pl-walk">${inWalk ? "길 잇기에서 빼기" : `길 잇기에 넣기${state.walk.length ? ` (${state.walk.length + 1}번째)` : ""}`}</button>
+      <a class="btn ghost gpx-dl" href="${esc(placeLink(p))}" target="_blank" rel="noopener">카카오맵에서 자세히 보기</a>
+      ${state.adminToken ? `<button type="button" class="btn ghost" id="pl-edit">분류·소개 고치기</button><button type="button" class="linkish" id="pl-rm">이 가게 빼기</button>` : ""}
+    </div>`;
+  $("#pl-close").onclick = () => dlg.close();
+  $("#pl-walk").onclick = () => {
+    if (inWalk) state.walk = state.walk.filter(x => x !== id);
+    else if (state.walk.length >= WALK_MAX) return toast(`길 잇기는 ${WALK_MAX}곳까지 넣을 수 있습니다`, true);
+    else state.walk.push(id);
+    dlg.close(); markWalk(); renderWalk(); drawWalkLine();
+    if (!inWalk && state.walk.length === 1) toast("다른 가게도 눌러 넣으면 길이 이어집니다");
+  };
+  const ed = $("#pl-edit", dlg); if (ed) ed.onclick = () => openPlaceEdit(p);
+  const rm = $("#pl-rm", dlg);
+  if (rm) rm.onclick = () => {
+    if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = "한 번 더 누르면 지도에서 빠집니다"; return; }
+    busy(rm, async () => { await api.placeRemove(state.adminToken, id); state.walk = state.walk.filter(x => x !== id); await refresh(); dlg.close(); viewGpx(); toast("가게를 뺐습니다"); });
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
+function openPlaceEdit(p) {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `
+    <form class="sheet" id="pe-form">
+      <button type="button" class="close" id="pe-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>${esc(p.name)}</h2>
+      <label class="field">분류<input name="category" maxlength="20" autocomplete="off" value="${esc(p.category)}"></label>
+      <label class="field">한 줄 소개<input name="note" maxlength="100" autocomplete="off" value="${esc(p.note)}" placeholder="예: 서트방 ○○님 가게, 러너 할인"></label>
+      <button class="btn" id="pe-go">고치기</button>
+    </form>`;
+  $("#pe-close").onclick = () => openPlace(p.id);
+  $("#pe-form").onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    busy($("#pe-go"), async () => { await api.placeEdit(state.adminToken, p.id, { category: f.category.value.trim(), note: f.note.value.trim() }); await refresh(); viewGpx(); openPlace(p.id); toast("고쳤습니다"); });
+  };
+}
+
+// 지도 핀에 길 잇기 순서 번호를 붙인다
+function markWalk() {
+  if (!ov) return;
+  Object.entries(ov.pins).forEach(([id, pin]) => {
+    const n = state.walk.indexOf(id);
+    pin.classList.toggle("on", n >= 0);
+    pin.querySelector(".km-shop-n").textContent = n >= 0 ? n + 1 : "";
+  });
+}
+
+function renderWalk() {
+  const el = $("#walk-bar");
+  if (!el) return;
+  const ps = state.walk.map(placeOf).filter(Boolean);
+  if (!ps.length) {
+    el.innerHTML = state.showPlaces && (state.places || []).length ? `<p class="small walk-hint">${SHOP}가게를 눌러 "길 잇기"에 넣으면 순서대로 잇는 걷는 길을 볼 수 있습니다.</p>` : "";
+    return;
+  }
+  const r = state.walkRoute, key = state.walk.join(","), ready = r && r.key === key;
+  el.innerHTML = `
+    <div class="walk">
+      <ol class="walk-list">${ps.map(p => `<li><button type="button" data-walk-rm="${esc(p.id)}" aria-label="${esc(p.name)} 빼기">${esc(p.name)}<span aria-hidden="true">×</span></button></li>`).join("")}</ol>
+      <p class="walk-sum">${ps.length < 2 ? "가게를 하나 더 넣으면 길이 이어집니다." : ready ? `<b>${kmText(r.km)}</b> ${r.straight ? "직선으로 이은 거리 (걷는 길을 찾지 못했습니다)" : "걷는 길 기준"}` : "걷는 길을 찾는 중…"}</p>
+      <div class="walk-btns">
+        ${ready && ps.length > 1 ? `<button type="button" class="btn" id="walk-gpx">GPX 내려받기</button>` : ""}
+        <button type="button" class="btn ghost" id="walk-clear">비우기</button>
+      </div>
+    </div>`;
+  el.querySelectorAll("[data-walk-rm]").forEach(b => (b.onclick = () => { state.walk = state.walk.filter(x => x !== b.dataset.walkRm); markWalk(); renderWalk(); drawWalkLine(); }));
+  $("#walk-clear").onclick = () => { state.walk = []; markWalk(); renderWalk(); drawWalkLine(); };
+  const dl = $("#walk-gpx"); if (dl) dl.onclick = () => walkGpx(ps, r);
+  if (ps.length > 1 && !ready && !walkBusy) findWalk();
+}
+
+// 걷는 길: OpenStreetMap 도보 길찾기(FOSSGIS, 무료). 실패하면 직선으로 잇는다.
+let walkBusy = false;
+async function findWalk() {
+  const key = state.walk.join(","), ps = state.walk.map(placeOf).filter(Boolean);
+  walkBusy = true;
+  let route = null;
+  try {
+    const coords = ps.map(p => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(";");
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    const res = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${coords}?overview=full&geometries=geojson`, { signal: ctl.signal, referrerPolicy: "origin" });
+    clearTimeout(t);
+    const j = await res.json();
+    const rt = j && j.code === "Ok" && j.routes && j.routes[0];
+    if (rt) route = { key, pts: rt.geometry.coordinates.map(c => [c[1], c[0]]), km: rt.distance / 1000, straight: false };
+  } catch { /* 아래에서 직선으로 */ }
+  if (!route) {
+    let km = 0;
+    for (let i = 1; i < ps.length; i++) km += hav([ps[i - 1].lat, ps[i - 1].lng], [ps[i].lat, ps[i].lng]);
+    route = { key, pts: ps.map(p => [p.lat, p.lng]), km, straight: true };
+  }
+  walkBusy = false;
+  if (state.walk.join(",") !== key) { if (state.walk.length > 1) findWalk(); return; }
+  state.walkRoute = route;
+  renderWalk(); drawWalkLine();
+}
+function hav(a, b) {
+  const R = 6371, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function drawWalkLine() {
+  if (!ov) return;
+  if (ov.line) { ov.line.setMap(null); ov.line = null; }
+  const r = state.walkRoute;
+  if (state.walk.length < 2 || !r || r.key !== state.walk.join(",")) return;
+  const { k, map } = ov, path = r.pts.map(p => new k.maps.LatLng(p[0], p[1]));
+  ov.line = new k.maps.Polyline({ map, path, strokeWeight: 5, strokeColor: "#14573f", strokeOpacity: 0.95, strokeStyle: r.straight ? "shortdash" : "solid", zIndex: 2 });
+  const b = new k.maps.LatLngBounds(); path.forEach(p => b.extend(p));
+  map.setBounds(b, 40, 40, 40, 40);
+}
+function walkGpx(ps, r) {
+  const x = s => String(s).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
+  const name = `서트방 주민 가게 ${ps.length}곳`;
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="seotbang.com" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>${x(name)}</name></metadata>
+${ps.map((p, i) => `<wpt lat="${p.lat}" lon="${p.lng}"><name>${i + 1}. ${x(p.name)}</name></wpt>`).join("\n")}
+<trk><name>${x(ps.map(p => p.name).join(" - "))}</name><trkseg>
+${r.pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`).join("\n")}
+</trkseg></trk>
+</gpx>`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+  a.download = `${name}.gpx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// 운영진: 카카오 장소 검색으로 가게 넣기 (한 곳씩, 또는 이름 목록으로 여러 곳)
+const PLACE_SEED = "구락\n나은이네막창\n남매네흑돼지 서귀포신시가지점\n던킨 서귀포혁신점\n루이네미장원\n리프\n리프 바이 서프아트\n마이빈스\n만족한상회 중문점\n멕시코니\n모션플로우 트레이닝 센터\n블란디야\n삼계별장\n성산 타쿠마스시\n셀피아24시빨래방 신서귀포점\n소네네일\n스톤\n아웃투어\n아인스하나 퍼포먼스\n앙카페\n애가콧 라이브러리\n오조록\n오피스제주 사계점\n옹포별장가든\n요와묵\n우생당\n우애\n원픽수학교습소\n이루다잉글리쉬 남광학원\n인디언키친 공항점\n정예 미용실\n제주 그믐\n제주몹시\n제주바오클럽\n청재설헌\n통낭식당\n틴우드맨\n한라약국\n해피제주";
+const placeCat = c => { const s = String(c || "").split(">").map(t => t.trim()).filter(Boolean); return (s[1] || s[0] || "").slice(0, 20); };
+async function searchPlaces(q) {
+  const k = await kakaoMap();
+  if (!k || !k.maps || !k.maps.services) throw new Error("카카오 장소 검색을 불러오지 못했습니다");
+  const ps = new k.maps.services.Places();
+  const bounds = new k.maps.LatLngBounds(new k.maps.LatLng(JEJU_BOX[0], JEJU_BOX[1]), new k.maps.LatLng(JEJU_BOX[2], JEJU_BOX[3]));
+  return new Promise(res => ps.keywordSearch(q, (data, status) => {
+    if (status !== k.maps.services.Status.OK) return res([]);
+    res(data.filter(d => /제주/.test(d.address_name)).slice(0, 5).map(d => ({
+      name: d.place_name.slice(0, 40), category: placeCat(d.category_name), address: (d.road_address_name || d.address_name).slice(0, 120),
+      lat: Number(d.y), lng: Number(d.x), kakao_id: d.id,
+    })));
+  }, { bounds, size: 5 }));
+}
+function openPlaceForm() {
+  const dlg = $("#dlg"), have = new Set((state.places || []).map(p => p.kakao_id).filter(Boolean));
+  dlg.innerHTML = `
+    <div class="sheet dg-sheet">
+      <button type="button" class="close" id="pf-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>주민 가게 넣기</h2>
+      <p class="small">가게 이름을 한 줄에 하나씩 적고 찾기를 누르면 카카오 장소 검색으로 제주 안에서 찾습니다. 맞는 곳을 고르고 넣으면 됩니다.</p>
+      <label class="field">가게 이름<textarea id="pf-names" rows="6" placeholder="예: 구락">${(state.places || []).length ? "" : PLACE_SEED}</textarea></label>
+      <button type="button" class="btn ghost" id="pf-find">찾기</button>
+      <ol class="pf-list" id="pf-list"></ol>
+      <button type="button" class="btn" id="pf-go" hidden>넣기</button>
+    </div>`;
+  $("#pf-close").onclick = () => dlg.close();
+  let rows = [];
+  const count = () => { const n = rows.filter((r, i) => $(`#pf-s${i}`) && $(`#pf-s${i}`).value !== "").length; const go = $("#pf-go"); go.hidden = !n; go.textContent = `${n}곳 넣기`; };
+  $("#pf-find").onclick = () => busy($("#pf-find"), async () => {
+    const names = [...new Set($("#pf-names").value.split("\n").map(s => s.trim()).filter(Boolean))].slice(0, 60);
+    if (!names.length) return toast("가게 이름을 적어 주십시오", true);
+    const list = $("#pf-list");
+    list.innerHTML = ""; rows = [];
+    for (const q of names) {
+      const found = await searchPlaces(q).catch(e => { toast(e.message, true); return []; });
+      const i = rows.length; rows.push({ q, found });
+      const first = found.findIndex(f => !have.has(f.kakao_id));
+      list.insertAdjacentHTML("beforeend", `<li><b>${esc(q)}</b>
+        <select id="pf-s${i}"><option value="">넣지 않음</option>${found.map((f, j) => `<option value="${j}"${j === first ? " selected" : ""}${have.has(f.kakao_id) ? " disabled" : ""}>${esc(f.name)} · ${esc(f.category)} · ${esc(f.address)}${have.has(f.kakao_id) ? " (이미 있음)" : ""}</option>`).join("")}</select>
+        ${found.length ? "" : `<span class="small pf-none">찾지 못했습니다. 이름을 바꿔 다시 찾아 주십시오.</span>`}</li>`);
+      $(`#pf-s${i}`).onchange = count;
+      await new Promise(r => setTimeout(r, 120)); // 검색을 몰아서 보내지 않는다
+    }
+    count();
+  });
+  $("#pf-go").onclick = () => busy($("#pf-go"), async () => {
+    let ok = 0; const fail = [];
+    for (let i = 0; i < rows.length; i++) {
+      const v = $(`#pf-s${i}`).value; if (v === "") continue;
+      const f = rows[i].found[Number(v)];
+      try { await api.placeAdd(state.adminToken, { ...f, note: "" }); ok++; } catch (e) { fail.push(`${rows[i].q}: ${e.message}`); }
+    }
+    await refresh(); dlg.close(); viewGpx();
+    toast(fail.length ? `${ok}곳 넣었습니다. ${fail.length}곳은 못 넣었습니다` : `${ok}곳 넣었습니다`, !!fail.length);
+  });
+  if (!dlg.open) dlg.showModal();
 }
 
 // 카카오맵: 상세를 열 때만 불러온다
@@ -2791,7 +3047,7 @@ function kakaoMap() {
   if (!cfg.kakaoKey) return Promise.resolve(null);
   if (!kmapLoad) kmapLoad = new Promise(res => {
     const s = document.createElement("script");
-    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(cfg.kakaoKey)}&autoload=false`;
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(cfg.kakaoKey)}&libraries=services&autoload=false`;
     s.onload = () => { try { window.kakao.maps.load(() => res(window.kakao)); } catch { res(null); } };
     s.onerror = () => { kmapLoad = null; res(null); };
     document.head.appendChild(s);
