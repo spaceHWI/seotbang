@@ -1745,6 +1745,7 @@ async function viewAdmin() {
     const list = openGpxs().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     const gone = (state.gpx || []).filter(g => g.status === "removed").sort((a, b) => (a.removed_at < b.removed_at ? 1 : -1));
     app.innerHTML = `${head}
+      <div class="adm-places"><p class="small adm-note">${SHOP} 서트방 주민 가게 ${(state.places || []).length}곳. 넣은 가게는 GPX 탭 지도에 핀으로 보입니다. 빼거나 고치려면 지도에서 핀을 누릅니다.</p><button type="button" class="btn" id="adm-place-new">가게 넣기</button></div>
       <p class="small adm-note">공개 중인 GPX ${list.length}개. 내리면 목록에서 빠지고, 올린 사람 알림에 사유가 보입니다.</p>
       ${list.length ? `<ul class="members">${list.map(g => `
         <li>
@@ -1753,6 +1754,7 @@ async function viewAdmin() {
         </li>`).join("")}</ul>` : `<p class="empty">올라온 GPX가 없습니다.</p>`}
       ${gone.length ? `<details class="danger"><summary>내린 GPX ${gone.length}개</summary><ul class="dz-list">${gone.map(g => `<li>${esc(g.title)} (${esc(nickOf(g.player_id))}) · ${esc(g.removed_reason || "")}</li>`).join("")}</ul></details>` : ""}`;
     bindHead();
+    $("#adm-place-new").onclick = () => openPlaceForm();
     app.querySelectorAll("[data-gpxrm]").forEach(b => (b.onclick = () => { const g = openGpxs().find(x => x.id === b.dataset.gpxrm); if (g) openGpxRemove(g); }));
     return;
   }

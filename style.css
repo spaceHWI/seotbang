@@ -1195,3 +1195,6 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .pf-list select { display: block; width: 100%; margin-top: .25rem; padding: .4rem; font-size: .8125rem; }
 .pf-none { display: block; color: #c62828; }
 .gpx-overview:not(.near) .km-shop-name { display: none; }
+.adm-places { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 1rem; padding: .75rem; border: 1.5px solid var(--sun); border-radius: 6px; }
+.adm-places .adm-note { margin: 0; }
+.adm-places .btn { flex: none; width: auto; margin: 0; }
