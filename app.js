@@ -576,9 +576,6 @@ async function busy(btn, fn) {
   finally { if (btn) btn.disabled = false; }
 }
 
-const OREUM_URL = "https://hypevibe.co.kr/services/oreumoreum-0b538012?from=home&section=hype";
-// 오름오름 앱 아이콘(외계인 얼굴 귤)을 줄여 그린 것
-const TAB_OREUM = '<svg class="oreum-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="o-leaf" d="M12.6 5.2c1.4-2.2 3.9-3 6.2-2.7-.9 2.1-3.1 3.3-6.2 2.7z"/><circle class="o-body" cx="12" cy="13.5" r="8.2"/><ellipse class="o-eye" cx="8.6" cy="12.9" rx="2.3" ry="1.45" transform="rotate(24 8.6 12.9)"/><ellipse class="o-eye" cx="15.4" cy="12.9" rx="2.3" ry="1.45" transform="rotate(-24 15.4 12.9)"/><circle class="o-hi" cx="8" cy="12.4" r=".55"/><circle class="o-hi" cx="14.8" cy="12.4" r=".55"/><circle class="o-eye" cx="11.4" cy="15.4" r=".3"/><circle class="o-eye" cx="12.6" cy="15.4" r=".3"/><ellipse class="o-eye" cx="12" cy="17.4" rx=".6" ry=".8"/></svg>';
 // 그 밖의 선 아이콘도 Lucide (external-link, key-round, eye, camera, map-pin, share), ISC 라이선스
 const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 // 탭 아이콘: Lucide (house, grid-3x3, camera, heart), ISC 라이선스
@@ -682,8 +679,7 @@ function renderNav() {
   const admin = "";
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
-  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX")
-    + `<a href="${OREUM_URL}" class="nav-sec nav-out" target="_blank" rel="noopener" title="새 창으로 열립니다">오름오름${EXT}</a>`;
+  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX");
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
   const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
     : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
@@ -696,8 +692,7 @@ function renderNav() {
   const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun", "gpx"];
   if (!bar.firstChild) {
     const tab = (h, k, t, ic) => `<a href="${h}" data-k="${k}">${ic}<span>${t}</span></a>`;
-    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG) + tab("#/gpx", "gpx", "GPX", TAB_GPX)
-      + `<a href="${OREUM_URL}" target="_blank" rel="noopener" class="out" aria-label="오름오름 (새 창)">${TAB_OREUM}<span>오름오름</span></a>`;
+    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG) + tab("#/gpx", "gpx", "GPX", TAB_GPX);
   }
   const idx = keys.indexOf(sec);
   bar.style.setProperty("--i", Math.max(0, idx));
@@ -2073,7 +2068,7 @@ const A2HS_STEPS = { // 그림(assets/guide-<기기>-v1.webp)과 같은 순서
 };
 const A2HS_HIDE = "sb_a2hs_hide", A2HS_SEEN = "sb_a2hs_seen";
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-// 자동 안내: 오름오름 팝업 다음 차례. 홈 화면 앱으로 열었거나, 다시 보지 않기를 눌렀거나, 이번 방문에 이미 봤으면 안 띄움
+// 자동 안내: 홈 화면 앱으로 열었거나, 다시 보지 않기를 눌렀거나, 이번 방문에 이미 봤으면 안 띄움
 function autoA2hs() {
   if (document.querySelector(".kakao-wait")) return; // 카카오 로그인 팝업 창
   try { if (isStandalone() || localStorage.getItem(A2HS_HIDE) || sessionStorage.getItem(A2HS_SEEN)) return; } catch { return; }
@@ -3092,76 +3087,8 @@ function route() {
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   size(); start();
 })();
-/* ---------- 오름오름 투표 부탁 (전면 팝업 + 탭 말풍선) ---------- */
-(() => {
-  const HIDE_KEY = "oreum_pop_hide";     // 값: "오늘 하루 보지 않기"를 누른 날짜(한국 시간)
-  const SEEN_KEY = "oreum_pop_seen";     // 같은 방문(탭) 안에서는 한 번만
-  const END = Date.parse("2026-12-10T00:00:00+09:00"); // 하입소문 투표 마감(12.9 23:59) 뒤로는 안 띄움
-  if (Date.now() >= END) return void setTimeout(autoA2hs, 1200); // 투표 끝나면 홈 화면 안내만
-  const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-  const get = (s, k) => { try { return s.getItem(k); } catch { return null; } };
-  const set = (s, k, v) => { try { s.setItem(k, v); } catch { /* 저장 불가 */ } };
-  const url = OREUM_URL.split("?")[0];
-  const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const ARR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>';
-  const tick = "OREUMOREUM × SEOTBANG — 하입소문 공모전 투표 12.9(수)까지 — ";
-
-  function openPop() {
-    if (document.querySelector(".kakao-wait")) return; // 카카오 로그인 팝업 창
-    if (get(localStorage, HIDE_KEY) === today() || get(sessionStorage, SEEN_KEY)) { startBubble(); return autoA2hs(); }
-    if (document.querySelector("dialog[open]")) return setTimeout(openPop, 4000); // 다른 창이 떠 있으면 닫힐 때까지 기다림 (한 번에 하나만)
-    set(sessionStorage, SEEN_KEY, "1");
-    const d = document.createElement("dialog");
-    d.className = "oreum-pop";
-    d.setAttribute("aria-labelledby", "op-t");
-    d.innerHTML = `
-      <div class="op-tick" aria-hidden="true"><span>${tick.repeat(4)}</span></div>
-      <button type="button" class="op-x" aria-label="닫기">${X}</button>
-      <div class="op-body">
-        <h2 id="op-t" class="op-eyebrow"><i></i>홈페이지 유지 이벤트</h2>
-        <img class="op-logo" src="assets/oreum-logo.svg" alt="오름오름" width="433" height="128">
-        <p class="op-lede">오름오름 한번 둘러보시고, 괜찮으면 별점과 리뷰를 남겨 주세요. 리뷰가 곧 투표예요.</p>
-        <ol class="op-rows">
-          <li><b>01</b><span><em>입상하면</em>상금 최대 70만원 중 절반을 서트방 서버비와 이벤트 경품에 보탭니다. 경품은 최대 노다 005.</span><img class="op-prize op-shoe" src="assets/prize-norda005.webp" alt="노다 005" width="440" height="199"></li>
-          <li><b>02</b><span><em>리뷰 쓰면</em>주최측 추첨으로 네이버페이 최대 5만원.</span><img class="op-prize op-card" src="assets/prize-npay.svg" alt="네이버페이 5만원권" width="200" height="120"></li>
-        </ol>
-        <a class="op-go" href="${url}" target="_blank" rel="noopener"><span>평가 남기러 가기</span>${ARR}</a>
-      </div>
-      <div class="op-foot">
-        <button type="button" class="op-today">오늘 하루 보지 않기</button>
-        <button type="button" class="op-close">닫기</button>
-      </div>`;
-    document.body.appendChild(d);
-    const done = () => { d.close(); };
-    d.querySelector(".op-x").onclick = done;
-    d.querySelector(".op-close").onclick = done;
-    d.querySelector(".op-today").onclick = () => { set(localStorage, HIDE_KEY, today()); done(); };
-    d.querySelector(".op-go").onclick = () => setTimeout(done, 300);
-    d.addEventListener("click", e => { if (e.target === d) done(); });
-    d.addEventListener("close", () => { d.remove(); startBubble(); setTimeout(autoA2hs, 500); }); // 오름오름 다음에 홈 화면 안내
-    d.showModal();
-    d.querySelector(".op-x").blur();
-  }
-
-  // 하단 오름오름 탭에서 가끔 "투표 해주세요." 말풍선
-  let bubbleOn = false;
-  function startBubble() {
-    if (bubbleOn) return; bubbleOn = true;
-    const FIRST = 6000, EVERY = 30000, SHOW = 4500; // 제가 정한 값
-    const pop = () => {
-      const a = document.querySelector("#tabbar a.out");
-      if (Date.now() >= END || !a || document.hidden || document.querySelector("dialog[open]") || getComputedStyle(a).display === "none") return;
-      let b = a.querySelector(".oreum-bubble");
-      if (!b) { b = document.createElement("span"); b.className = "oreum-bubble"; b.setAttribute("aria-hidden", "true"); b.textContent = "투표 해주세요."; a.appendChild(b); }
-      a.classList.remove("nudge"); void a.offsetWidth; a.classList.add("nudge");
-      b.classList.add("show");
-      setTimeout(() => { b.classList.remove("show"); a.classList.remove("nudge"); }, SHOW);
-    };
-    setTimeout(() => { pop(); setInterval(pop, EVERY); }, FIRST);
-  }
-
-  setTimeout(openPop, 1200); // 첫 화면이 그려진 뒤에
-})();
+/* ---------- 첫 화면: 홈 화면 추가 안내 ---------- */
+setTimeout(autoA2hs, 1200);
 window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
 (async () => {
