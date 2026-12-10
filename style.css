@@ -948,6 +948,9 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 /* ---------- GPX ---------- */
 .gpx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .625rem; }
 @media (min-width: 40rem) { .gpx-list { grid-template-columns: 1fr 1fr; } }
+/* 같은 줄 카드 높이 맞추기: 제목이 두 줄인 카드에 옆 카드도 맞춘다 */
+.gpx-list > li { display: flex; }
+.gpx-list > li > .gpx-card { align-items: start; }
 .gpx-card { display: grid; grid-template-columns: 6.5rem 1fr; gap: .75rem; width: 100%; padding: .625rem; border: 0; border-radius: 4px; background: var(--cream); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--body); }
 @media (hover: hover) { .gpx-card:hover { background: #ffe2b5; } }
 .gpx-art { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: var(--forest); }
