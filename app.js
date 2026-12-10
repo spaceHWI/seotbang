@@ -2742,7 +2742,6 @@ function viewGpx() {
     <div class="place-bar">
       <span class="place-toggles"><button type="button" class="place-toggle" id="place-toggle" aria-pressed="${state.showPlaces}">${SHOP}서트방 주민 가게 <b>${(state.places || []).length}</b></button>
       <button type="button" class="place-toggle course-toggle" id="course-toggle" aria-pressed="${state.showCourses}">${TAB_GPX}코스 선</button></span>
-      ${state.adminToken ? `<button type="button" class="linkish" id="place-new">가게 넣기</button>` : ""}
     </div>
     ${list.length || (state.places || []).length ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div><div id="walk-bar"></div>` : ""}
     ${list.length ? `
@@ -2767,7 +2766,6 @@ function viewGpx() {
   $("#gpx-new").onclick = () => (state.me ? openGpxForm() : needLogin());
   $("#place-toggle").onclick = () => { state.showPlaces = !state.showPlaces; localStorage.setItem("stb-places-off", state.showPlaces ? "0" : "1"); viewGpx(); };
   $("#course-toggle").onclick = () => { state.showCourses = !state.showCourses; localStorage.setItem("stb-courses-off", state.showCourses ? "0" : "1"); viewGpx(); };
-  const pn = $("#place-new"); if (pn) pn.onclick = () => openPlaceForm();
   const ovEl = $("#gpx-overview");
   if (ovEl) drawOverview(ovEl, state.showCourses ? list.map((g, i) => ({ g, c: color(i) })) : []);
   renderWalk();
