@@ -1162,3 +1162,21 @@ end $$;
 
 revoke execute on function public.bingo_place_add(text, text, text, text, double precision, double precision, text, text), public.bingo_place_edit(text, uuid, text, text), public.bingo_place_remove(text, uuid) from public;
 grant execute on function public.bingo_place_add(text, text, text, text, double precision, double precision, text, text), public.bingo_place_edit(text, uuid, text, text), public.bingo_place_remove(text, uuid) to anon, authenticated;
+
+-- 14) 주민 가게: 일하는 사람 ---------------------------------------------------
+-- 가게마다 그 가게에서 일하는 서트방 사람 이름(운영진만 적음). 13절 다음에 실행
+alter table public.bingo_places add column if not exists people text not null default '' check (char_length(people) <= 60);
+
+drop function if exists public.bingo_place_edit(text, uuid, text, text);
+create or replace function public.bingo_place_edit(p_token text, p_place uuid, p_category text, p_note text, p_people text default null)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  update bingo_places set category = btrim(coalesce(p_category, '')), note = btrim(coalesce(p_note, '')),
+    people = coalesce(btrim(p_people), people) where id = p_place;
+  if not found then raise exception '없는 가게입니다'; end if;
+end $$;
+
+revoke execute on function public.bingo_place_edit(text, uuid, text, text, text) from public;
+grant execute on function public.bingo_place_edit(text, uuid, text, text, text) to anon, authenticated;
+notify pgrst, 'reload schema';

@@ -283,12 +283,12 @@ function liveApi() {
     filmRemove: (token, id) => rpc("bingo_film_remove", { p_token: token, p_film: id }),
     // 서트방 주민 가게: 누구나 보고, 운영진만 넣고 뺀다
     async listPlaces() {
-      const { data, error } = await sb.from("bingo_places").select("id,name,category,address,lat,lng,kakao_id,note,created_at").order("name");
+      const { data, error } = await sb.from("bingo_places").select("id,name,category,address,lat,lng,kakao_id,note,people,created_at").order("name");
       if (error) throw new Error(error.message);
       return data;
     },
     placeAdd: (token, d) => rpc("bingo_place_add", { p_token: token, p_name: d.name, p_category: d.category, p_address: d.address, p_lat: d.lat, p_lng: d.lng, p_kakao_id: d.kakao_id || "", p_note: d.note || "" }),
-    placeEdit: (token, id, d) => rpc("bingo_place_edit", { p_token: token, p_place: id, p_category: d.category, p_note: d.note }),
+    placeEdit: (token, id, d) => rpc("bingo_place_edit", { p_token: token, p_place: id, p_category: d.category, p_note: d.note, p_people: d.people }),
     placeRemove: (token, id) => rpc("bingo_place_remove", { p_token: token, p_place: id }),
   };
 }
@@ -503,7 +503,7 @@ function demoApi() {
       const p = { id: uid(), name: d.name, category: d.category || "", address: d.address || "", lat: d.lat, lng: d.lng, kakao_id: d.kakao_id || null, note: d.note || "", created_at: new Date().toISOString() };
       db.places.push(p); save(); return p.id;
     },
-    async placeEdit(token, id, d) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); const p = (db.places || []).find(p => p.id === id); if (p) Object.assign(p, { category: d.category, note: d.note }); save(); },
+    async placeEdit(token, id, d) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); const p = (db.places || []).find(p => p.id === id); if (p) Object.assign(p, { category: d.category ?? p.category, note: d.note ?? p.note, people: d.people ?? p.people ?? "" }); save(); },
     async placeRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.places = (db.places || []).filter(p => p.id !== id); save(); },
     async gpxRemove(token, id, reason) {
       if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
@@ -1745,7 +1745,9 @@ async function viewAdmin() {
     const list = openGpxs().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     const gone = (state.gpx || []).filter(g => g.status === "removed").sort((a, b) => (a.removed_at < b.removed_at ? 1 : -1));
     app.innerHTML = `${head}
-      <div class="adm-places"><p class="small adm-note">${SHOP} 서트방 주민 가게 ${(state.places || []).length}곳. 넣은 가게는 GPX 탭 지도에 핀으로 보입니다. 빼거나 고치려면 지도에서 핀을 누릅니다.</p><button type="button" class="btn" id="adm-place-new">가게 넣기</button></div>
+      <div class="adm-places"><p class="small adm-note">${SHOP} 서트방 주민 가게 ${(state.places || []).length}곳. 넣은 가게는 GPX 탭 지도에 핀으로 보입니다. 빼거나 고치려면 지도에서 핀을 누릅니다.</p><button type="button" class="btn" id="adm-place-new">가게 넣기</button>
+        ${(state.places || []).length ? `<details class="adm-people"><summary>가게별 일하는 사람 적기</summary><ul class="adm-people-list">${[...state.places].sort((a, b) => a.name.localeCompare(b.name, "ko")).map(p => `
+          <li><b>${esc(p.name)}</b><input data-ppl="${esc(p.id)}" maxlength="60" autocomplete="off" value="${esc(p.people || "")}" placeholder="예: 홍길동, 김서트" aria-label="${esc(p.name)} 일하는 사람"><button type="button" class="btn ghost small-btn" data-pplgo="${esc(p.id)}">저장</button></li>`).join("")}</ul></details>` : ""}</div>
       <p class="small adm-note">공개 중인 GPX ${list.length}개. 내리면 목록에서 빠지고, 올린 사람 알림에 사유가 보입니다.</p>
       ${list.length ? `<ul class="members">${list.map(g => `
         <li>
@@ -1755,6 +1757,12 @@ async function viewAdmin() {
       ${gone.length ? `<details class="danger"><summary>내린 GPX ${gone.length}개</summary><ul class="dz-list">${gone.map(g => `<li>${esc(g.title)} (${esc(nickOf(g.player_id))}) · ${esc(g.removed_reason || "")}</li>`).join("")}</ul></details>` : ""}`;
     bindHead();
     $("#adm-place-new").onclick = () => openPlaceForm();
+    app.querySelectorAll("[data-pplgo]").forEach(b => (b.onclick = () => {
+      const p = placeOf(b.dataset.pplgo), inp = app.querySelector(`[data-ppl="${b.dataset.pplgo}"]`);
+      if (!p || !inp) return;
+      busy(b, async () => { await api.placeEdit(state.adminToken, p.id, { category: p.category || "", note: p.note || "", people: inp.value.trim() }); p.people = inp.value.trim(); toast(`${p.name} 저장했습니다`); });
+    }));
+    app.querySelectorAll("[data-ppl]").forEach(i => (i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); app.querySelector(`[data-pplgo="${i.dataset.ppl}"]`).click(); } }));
     app.querySelectorAll("[data-gpxrm]").forEach(b => (b.onclick = () => { const g = openGpxs().find(x => x.id === b.dataset.gpxrm); if (g) openGpxRemove(g); }));
     return;
   }
@@ -2879,10 +2887,10 @@ function openPlace(id) {
       <p class="it-tags"><span class="tagc st-open">${SHOP}서트방 주민 가게</span>${p.category ? `<span class="tagc">${esc(p.category)}</span>` : ""}</p>
       <h2>${esc(p.name)}</h2>
       ${p.note ? `<p class="it-desc">${esc(p.note)}</p>` : ""}
-      <dl class="it-info"><dt>주소</dt><dd>${esc(p.address || "-")}</dd></dl>
+      <dl class="it-info">${p.people ? `<dt>일하는 사람</dt><dd>${esc(p.people)}</dd>` : ""}<dt>주소</dt><dd>${esc(p.address || "-")}</dd></dl>
       <button type="button" class="btn" id="pl-walk">${inWalk ? "길 잇기에서 빼기" : `길 잇기에 넣기${state.walk.length ? ` (${state.walk.length + 1}번째)` : ""}`}</button>
       <a class="btn ghost gpx-dl" href="${esc(placeLink(p))}" target="_blank" rel="noopener">카카오맵에서 자세히 보기</a>
-      ${state.adminToken ? `<button type="button" class="btn ghost" id="pl-edit">분류·소개 고치기</button><button type="button" class="linkish" id="pl-rm">이 가게 빼기</button>` : ""}
+      ${state.adminToken ? `<button type="button" class="btn ghost" id="pl-edit">분류·소개·일하는 사람 고치기</button><button type="button" class="linkish" id="pl-rm">이 가게 빼기</button>` : ""}
     </div>`;
   $("#pl-close").onclick = () => dlg.close();
   $("#pl-walk").onclick = () => {
@@ -2908,14 +2916,15 @@ function openPlaceEdit(p) {
       <button type="button" class="close" id="pe-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>${esc(p.name)}</h2>
       <label class="field">분류<input name="category" maxlength="20" autocomplete="off" value="${esc(p.category)}"></label>
-      <label class="field">한 줄 소개<input name="note" maxlength="100" autocomplete="off" value="${esc(p.note)}" placeholder="예: 서트방 ○○님 가게, 러너 할인"></label>
+      <label class="field">한 줄 소개<input name="note" maxlength="100" autocomplete="off" value="${esc(p.note)}" placeholder="예: 러너 할인"></label>
+      <label class="field">일하는 사람<input name="people" maxlength="60" autocomplete="off" value="${esc(p.people || "")}" placeholder="예: 홍길동, 김서트"></label>
       <button class="btn" id="pe-go">고치기</button>
     </form>`;
   $("#pe-close").onclick = () => openPlace(p.id);
   $("#pe-form").onsubmit = e => {
     e.preventDefault();
     const f = e.target;
-    busy($("#pe-go"), async () => { await api.placeEdit(state.adminToken, p.id, { category: f.category.value.trim(), note: f.note.value.trim() }); await refresh(); viewGpx(); openPlace(p.id); toast("고쳤습니다"); });
+    busy($("#pe-go"), async () => { await api.placeEdit(state.adminToken, p.id, { category: f.category.value.trim(), note: f.note.value.trim(), people: f.people.value.trim() }); await refresh(); viewGpx(); openPlace(p.id); toast("고쳤습니다"); });
   };
 }
 
