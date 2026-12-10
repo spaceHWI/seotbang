@@ -2744,7 +2744,7 @@ function viewGpx() {
       <button type="button" class="place-toggle course-toggle" id="course-toggle" aria-pressed="${state.showCourses}">${TAB_GPX}코스 선</button></span>
       ${state.adminToken ? `<button type="button" class="linkish" id="place-new">가게 넣기</button>` : ""}
     </div>
-    ${(state.showCourses && list.length) || (state.showPlaces && (state.places || []).length) ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div><div id="walk-bar"></div>` : ""}
+    ${list.length || (state.places || []).length ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div><div id="walk-bar"></div>` : ""}
     ${list.length ? `
     <div class="gpx-tools"><span class="gpx-count">코스 ${list.length}개</span>
       <div class="seg" role="group" aria-label="정렬">${GPX_SORTS.map(([v, t]) => `<button type="button" data-sort="${v}" aria-pressed="${so === v}">${t}</button>`).join("")}</div>
@@ -2791,6 +2791,24 @@ async function drawOverview(el, rows) {
     lock.onclick = () => { cover.hidden = false; lock.hidden = true; };
     el.append(cover, lock);
   }
+  // 전체화면: 지도를 화면 가득 키운다(아이폰은 요소 전체화면을 못 해서 CSS로 덮는다). Esc나 같은 버튼으로 돌아온다.
+  const full = document.createElement("button");
+  full.type = "button"; full.className = "gpx-full"; full.setAttribute("aria-label", "지도 전체화면");
+  const FULL_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  const FULL_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  full.innerHTML = FULL_ON;
+  const setFull = on => {
+    const c = map.getCenter();
+    el.classList.toggle("full", on); document.body.classList.toggle("map-full", on);
+    full.innerHTML = on ? FULL_OFF : FULL_ON; full.setAttribute("aria-label", on ? "전체화면 닫기" : "지도 전체화면");
+    map.setZoomable(on);
+    setTimeout(() => { map.relayout(); map.setCenter(c); }, 30);
+  };
+  full.onclick = () => setFull(!el.classList.contains("full"));
+  const esc = e => { if (!el.isConnected) return document.removeEventListener("keydown", esc); if (e.key === "Escape" && el.classList.contains("full") && !$("#dlg").open) setFull(false); };
+  document.addEventListener("keydown", esc);
+  document.body.classList.remove("map-full");
+  el.append(full);
   const all = new k.maps.LatLngBounds(), lines = {};
   let any = false;
   ov = { k, map, pins: {}, line: null };
@@ -2825,11 +2843,10 @@ async function drawOverview(el, rows) {
     ov.pins[p.id] = pin;
     new k.maps.CustomOverlay({ map, position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, clickable: true, zIndex: 3 });
   });
-  if (!any && !places.length) { el.remove(); return; }
   const near = () => el.classList.toggle("near", map.getLevel() <= 9); // 가게 이름은 한 단계만 확대해도 보인다
   k.maps.event.addListener(map, "zoom_changed", near); setTimeout(near, 300);
   markWalk(); drawWalkLine();
-  const fit = () => { map.relayout(); map.setBounds(all, 32, 32, 32, 32); };
+  const fit = () => { map.relayout(); if (any || places.length) map.setBounds(all, 32, 32, 32, 32); };
   fit(); setTimeout(fit, 250);
 }
 
