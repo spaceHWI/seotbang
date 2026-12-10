@@ -523,7 +523,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], showPlaces: localStorage.getItem("stb-places-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -2740,10 +2740,11 @@ function viewGpx() {
       ${DIST.map(([v, t]) => `<button type="button" role="tab" data-dist="${v}" aria-selected="${k === v}"${count(v) ? "" : ' class="zero"'}><span>${t}</span><b>${count(v)}</b></button>`).join("")}
     </div>
     <div class="place-bar">
-      <button type="button" class="place-toggle" id="place-toggle" aria-pressed="${state.showPlaces}">${SHOP}서트방 주민 가게 <b>${(state.places || []).length}</b></button>
+      <span class="place-toggles"><button type="button" class="place-toggle" id="place-toggle" aria-pressed="${state.showPlaces}">${SHOP}서트방 주민 가게 <b>${(state.places || []).length}</b></button>
+      <button type="button" class="place-toggle course-toggle" id="course-toggle" aria-pressed="${state.showCourses}">${TAB_GPX}코스 선</button></span>
       ${state.adminToken ? `<button type="button" class="linkish" id="place-new">가게 넣기</button>` : ""}
     </div>
-    ${list.length || (state.showPlaces && (state.places || []).length) ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div><div id="walk-bar"></div>` : ""}
+    ${(state.showCourses && list.length) || (state.showPlaces && (state.places || []).length) ? `<div class="gpx-overview" id="gpx-overview"><span class="gpx-map-msg">지도를 불러오는 중…</span></div><div id="walk-bar"></div>` : ""}
     ${list.length ? `
     <div class="gpx-tools"><span class="gpx-count">코스 ${list.length}개</span>
       <div class="seg" role="group" aria-label="정렬">${GPX_SORTS.map(([v, t]) => `<button type="button" data-sort="${v}" aria-pressed="${so === v}">${t}</button>`).join("")}</div>
@@ -2765,9 +2766,10 @@ function viewGpx() {
   app.querySelectorAll("[data-gpx]").forEach(b => (b.onclick = () => openGpx(b.dataset.gpx)));
   $("#gpx-new").onclick = () => (state.me ? openGpxForm() : needLogin());
   $("#place-toggle").onclick = () => { state.showPlaces = !state.showPlaces; localStorage.setItem("stb-places-off", state.showPlaces ? "0" : "1"); viewGpx(); };
+  $("#course-toggle").onclick = () => { state.showCourses = !state.showCourses; localStorage.setItem("stb-courses-off", state.showCourses ? "0" : "1"); viewGpx(); };
   const pn = $("#place-new"); if (pn) pn.onclick = () => openPlaceForm();
   const ovEl = $("#gpx-overview");
-  if (ovEl) drawOverview(ovEl, list.map((g, i) => ({ g, c: color(i) })));
+  if (ovEl) drawOverview(ovEl, state.showCourses ? list.map((g, i) => ({ g, c: color(i) })) : []);
   renderWalk();
 }
 // 전체 지도: 보이는 코스를 한 지도에 모두 그린다. 선이나 출발점을 누르면 그 코스를 연다.
@@ -2824,7 +2826,7 @@ async function drawOverview(el, rows) {
     new k.maps.CustomOverlay({ map, position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, clickable: true, zIndex: 3 });
   });
   if (!any && !places.length) { el.remove(); return; }
-  const near = () => el.classList.toggle("near", map.getLevel() <= 7); // 가게 이름은 가까이 볼 때만
+  const near = () => el.classList.toggle("near", map.getLevel() <= 9); // 가게 이름은 한 단계만 확대해도 보인다
   k.maps.event.addListener(map, "zoom_changed", near); setTimeout(near, 300);
   markWalk(); drawWalkLine();
   const fit = () => { map.relayout(); map.setBounds(all, 32, 32, 32, 32); };

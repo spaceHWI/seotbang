@@ -1204,3 +1204,7 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .pf-addr input { flex: 1; min-width: 0; padding: .4rem; font-size: .8125rem; }
 .pf-addr .btn { flex: none; width: auto; margin: 0; }
 .pf-addr[hidden] { display: none; }
+.place-toggles { display: flex; flex-wrap: wrap; gap: .375rem; }
+.course-toggle { border-color: var(--cream); }
+.course-toggle svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.course-toggle[aria-pressed=true] { background: var(--cream); color: var(--ink); }
