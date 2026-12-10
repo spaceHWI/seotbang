@@ -948,12 +948,16 @@ dialog.sb-pop .op-go svg { stroke: var(--neon); }
 /* ---------- GPX ---------- */
 .gpx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .625rem; }
 @media (min-width: 40rem) { .gpx-list { grid-template-columns: 1fr 1fr; } }
+/* 같은 줄 카드 높이 맞추기: 제목이 두 줄인 카드에 옆 카드도 맞춘다 */
+.gpx-list > li { display: flex; }
+.gpx-list > li > .gpx-card { align-items: start; }
 .gpx-card { display: grid; grid-template-columns: 6.5rem 1fr; gap: .75rem; width: 100%; padding: .625rem; border: 0; border-radius: 4px; background: var(--cream); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--body); }
 @media (hover: hover) { .gpx-card:hover { background: #ffe2b5; } }
 .gpx-art { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: var(--forest); }
 .gpx-shape { width: 100%; height: 100%; overflow: visible; }
 .gpx-shape path { fill: none; stroke: var(--sun); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .gpx-shape .gs-start { fill: var(--cream); } .gpx-shape .gs-end { fill: var(--track, #e64100); }
+.gpx-shape .gs-loop { fill: var(--cream); stroke: var(--track, #e64100); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .gpx-body { display: grid; align-content: start; gap: .2rem; min-width: 0; }
 .gpx-stat { display: flex; align-items: baseline; gap: .5rem; }
 .gpx-stat b { font: 400 1.25rem/1.1 var(--display); color: var(--track-deep); }

@@ -2674,7 +2674,13 @@ function shapeSvg(pts, cls = "gpx-shape") {
   const s = 84 / Math.max(w, h), ox = (100 - w * s) / 2, oy = (100 - h * s) / 2;
   const P = xy.map(([x, y]) => [+(ox + (x - x0) * s).toFixed(1), +(oy + (y - y0) * s).toFixed(1)]);
   const [sx, sy] = P[0], [ex, ey] = P[P.length - 1];
-  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M${P.map(p => p.join(" ")).join("L")}"/><circle class="gs-end" cx="${ex}" cy="${ey}" r="3.2"/><circle class="gs-start" cx="${sx}" cy="${sy}" r="3.2"/></svg>`;
+  // 출발점과 도착점이 가까우면(원점 회귀 코스) 두 점이 비껴 겹쳐 선에서 어긋나 보이므로, 선 끝을 출발점에 잇고 점 하나로 합친다
+  const loop = Math.hypot(ex - sx, ey - sy) < 9;
+  if (loop) P.push(P[0]);
+  const dots = loop
+    ? `<circle class="gs-loop" cx="${sx}" cy="${sy}" r="3.4"/>`
+    : `<circle class="gs-end" cx="${ex}" cy="${ey}" r="3.2"/><circle class="gs-start" cx="${sx}" cy="${sy}" r="3.2"/>`;
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M${P.map(p => p.join(" ")).join("L")}"/>${dots}</svg>`;
 }
 
 // 고도 그래프
