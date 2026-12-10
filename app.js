@@ -2824,7 +2824,7 @@ async function drawOverview(el, rows) {
     new k.maps.CustomOverlay({ map, position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, clickable: true, zIndex: 3 });
   });
   if (!any && !places.length) { el.remove(); return; }
-  const near = () => el.classList.toggle("near", map.getLevel() <= 7); // 가게 이름은 가까이 볼 때만
+  const near = () => el.classList.toggle("near", map.getLevel() <= 9); // 가게 이름은 한 단계만 확대해도 보인다
   k.maps.event.addListener(map, "zoom_changed", near); setTimeout(near, 300);
   markWalk(); drawWalkLine();
   const fit = () => { map.relayout(); map.setBounds(all, 32, 32, 32, 32); };
