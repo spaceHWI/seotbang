@@ -2914,7 +2914,7 @@ function renderWalk() {
   el.innerHTML = `
     <div class="walk">
       <ol class="walk-list">${ps.map(p => `<li><button type="button" data-walk-rm="${esc(p.id)}" aria-label="${esc(p.name)} 빼기">${esc(p.name)}<span aria-hidden="true">×</span></button></li>`).join("")}</ol>
-      <p class="walk-sum">${ps.length < 2 ? "가게를 하나 더 넣으면 길이 이어집니다." : ready ? `<b>${kmText(r.km)}</b> ${r.straight ? "직선으로 이은 거리 (걷는 길을 찾지 못했습니다)" : "걷는 길 기준"}` : "걷는 길을 찾는 중…"}</p>
+      <p class="walk-sum">${ps.length < 2 ? "가게를 하나 더 넣으면 길이 이어집니다." : ready ? `<b>${kmText(r.km)}</b> <b class="walk-gain">${r.gain == null ? (r.eleFail ? "" : "↑ 계산 중") : `↑${gainText(r.gain)}`}</b> ${r.straight ? "직선으로 이은 거리 (걷는 길을 찾지 못했습니다)" : "걷는 길 기준"}` : "걷는 길을 찾는 중…"}</p>
       <div class="walk-btns">
         ${ready && ps.length > 1 ? `<button type="button" class="btn" id="walk-gpx">GPX 내려받기</button>` : ""}
         <button type="button" class="btn ghost" id="walk-clear">비우기</button>
@@ -2943,18 +2943,38 @@ async function findWalk() {
   } catch { /* 아래에서 직선으로 */ }
   if (!route) {
     let km = 0;
-    for (let i = 1; i < ps.length; i++) km += hav([ps[i - 1].lat, ps[i - 1].lng], [ps[i].lat, ps[i].lng]);
+    for (let i = 1; i < ps.length; i++) km += hav([ps[i - 1].lat, ps[i - 1].lng], [ps[i].lat, ps[i].lng]) / 1000; // hav는 미터
     route = { key, pts: ps.map(p => [p.lat, p.lng]), km, straight: true };
   }
   walkBusy = false;
   if (state.walk.join(",") !== key) { if (state.walk.length > 1) findWalk(); return; }
   state.walkRoute = route;
+  walkGain(route);
   renderWalk(); drawWalkLine();
 }
-function hav(a, b) {
-  const R = 6371, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
-  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
+// 누적고도: Open-Meteo 고도 API(무료, 키 없음, 90m 격자)로 약 40m마다 고도를 받아 오르막만 더한다
+async function walkGain(route) {
+  const pts = route.pts;
+  let total = 0; const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(total += hav(pts[i - 1], pts[i])); // 미터
+  const step = Math.max(40, total / 400), idx = [0];
+  for (let i = 1, next = step; i < pts.length; i++) if (cum[i] >= next || i === pts.length - 1) { idx.push(i); next = cum[i] + step; }
+  try {
+    const ele = [];
+    for (let k = 0; k < idx.length; k += 100) {
+      const part = idx.slice(k, k + 100);
+      const q = `latitude=${part.map(i => pts[i][0].toFixed(5)).join(",")}&longitude=${part.map(i => pts[i][1].toFixed(5)).join(",")}`;
+      const j = await fetch(`https://api.open-meteo.com/v1/elevation?${q}`).then(res => res.json());
+      if (!j || !Array.isArray(j.elevation)) throw new Error("ele");
+      ele.push(...j.elevation);
+    }
+    const sm = ele.map((_, i) => { const a = ele.slice(Math.max(0, i - 1), i + 2); return a.reduce((x, y) => x + y, 0) / a.length; });
+    let gain = 0;
+    for (let i = 1; i < sm.length; i++) if (sm[i] > sm[i - 1]) gain += sm[i] - sm[i - 1];
+    route.gain = Math.round(gain);
+    route.eleAt = i => { let k = 0; while (k + 1 < idx.length && idx[k + 1] <= i) k++; return Math.round(ele[k]); };
+  } catch { route.eleFail = true; }
+  if (state.walkRoute === route) renderWalk();
 }
 function drawWalkLine() {
   if (!ov) return;
@@ -2974,7 +2994,7 @@ function walkGpx(ps, r) {
 <metadata><name>${x(name)}</name></metadata>
 ${ps.map((p, i) => `<wpt lat="${p.lat}" lon="${p.lng}"><name>${i + 1}. ${x(p.name)}</name></wpt>`).join("\n")}
 <trk><name>${x(ps.map(p => p.name).join(" - "))}</name><trkseg>
-${r.pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trkpt>`).join("\n")}
+${r.pts.map((p, i) => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${r.eleAt ? `<ele>${r.eleAt(i)}</ele>` : ""}</trkpt>`).join("\n")}
 </trkseg></trk>
 </gpx>`;
   const a = document.createElement("a");

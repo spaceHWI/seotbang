@@ -1208,3 +1208,4 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .course-toggle { border-color: var(--cream); }
 .course-toggle svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .course-toggle[aria-pressed=true] { background: var(--cream); color: var(--ink); }
+.walk-gain { margin-left: .375rem; font-size: 1rem; }
