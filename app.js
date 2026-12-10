@@ -2856,7 +2856,7 @@ async function drawOverview(el, rows) {
     if (!any) all.extend(pos); // GPX가 없을 때만 가게에 맞춰 지도를 맞춘다
     const pin = document.createElement("button");
     pin.type = "button"; pin.className = "km-shop"; pin.title = p.name; pin.setAttribute("aria-label", `${p.name} 보기`);
-    pin.innerHTML = `${SHOP}<span class="km-shop-n"></span><span class="km-shop-name">${esc(p.name)}</span>`;
+    pin.innerHTML = `${shopIcon(p)}<span class="km-shop-n"></span><span class="km-shop-name">${esc(p.name)}</span>`;
     pin.onclick = () => openPlace(p.id);
     ov.pins[p.id] = pin;
     new k.maps.CustomOverlay({ map, position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, clickable: true, zIndex: 3 });
@@ -2871,6 +2871,18 @@ async function drawOverview(el, rows) {
 /* ---------- 서트방 주민 가게 ---------- */
 // GPX 지도 위에 가게 핀을 얹는다. 누구나 보고, 운영진만 넣고 뺀다. 가게를 골라 순서대로 잇는 걷는 길을 그린다.
 const SHOP = '<svg class="shop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M10 20v-5h4v5"/></svg>';
+// 업종별 가게 핀 아이콘 (Lucide utensils·coffee·bed·scissors·book-open, ISC 라이선스. 아령·약국 십자는 직접 그림)
+const SHOP_IC = (d) => `<svg class="shop-ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SHOP_KINDS = [
+  [/한식|중식|일식|양식|치킨|아시아|음식|식당|분식|고기|막창|흑돼지|횟집|국수|밥|요리|피자|버거/, SHOP_IC('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>')],
+  [/카페|커피|간식|베이커리|빵|디저트|술집|바$/, SHOP_IC('<path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>')],
+  [/숙박|펜션|호텔|게스트|민박|스테이/, SHOP_IC('<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>')],
+  [/미용|네일|헤어|미장원|뷰티/, SHOP_IC('<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>')],
+  [/스포츠|운동|요가|필라테스|헬스|짐|러닝/, SHOP_IC('<path d="M6 6v12"/><path d="M18 6v12"/><path d="M3 9.5v5"/><path d="M21 9.5v5"/><path d="M6 12h12"/>')],
+  [/학원|교습|서점|책|도서|공부|교육/, SHOP_IC('<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>')],
+  [/약국|병원|의원|한의원/, SHOP_IC('<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>')],
+];
+const shopIcon = p => (SHOP_KINDS.find(([re]) => re.test((p && p.category) || "")) || [0, SHOP])[1];
 const JEJU_BOX = [33.1, 126.1, 33.6, 127.0];
 const WALK_MAX = 25;
 let ov = null; // 전체 지도 { k, map, pins, line }
@@ -2884,7 +2896,7 @@ function openPlace(id) {
   dlg.innerHTML = `
     <div class="sheet dg-sheet place-sheet">
       <button type="button" class="close" id="pl-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <p class="it-tags"><span class="tagc st-open">${SHOP}서트방 주민 가게</span>${p.category ? `<span class="tagc">${esc(p.category)}</span>` : ""}</p>
+      <p class="it-tags"><span class="tagc st-open">${SHOP}서트방 주민 가게</span>${p.category ? `<span class="tagc">${shopIcon(p) === SHOP ? "" : shopIcon(p)}${esc(p.category)}</span>` : ""}</p>
       <h2>${esc(p.name)}</h2>
       ${p.note ? `<p class="it-desc">${esc(p.note)}</p>` : ""}
       <dl class="it-info">${p.people ? `<dt>일하는 사람</dt><dd>${esc(p.people)}</dd>` : ""}<dt>주소</dt><dd>${esc(p.address || "-")}</dd></dl>
