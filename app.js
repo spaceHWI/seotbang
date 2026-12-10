@@ -2985,7 +2985,13 @@ ${r.pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"></trk
 // 운영진: 카카오 장소 검색으로 가게 넣기 (한 곳씩, 또는 이름 목록으로 여러 곳)
 const PLACE_SEED = "구락\n나은이네막창\n남매네흑돼지 서귀포신시가지점\n던킨 서귀포혁신점\n루이네미장원\n리프\n리프 바이 서프아트\n마이빈스\n만족한상회 중문점\n멕시코니\n모션플로우 트레이닝 센터\n블란디야\n삼계별장\n성산 타쿠마스시\n셀피아24시빨래방 신서귀포점\n소네네일\n스톤\n아웃투어\n아인스하나 퍼포먼스\n앙카페\n애가콧 라이브러리\n오조록\n오피스제주 사계점\n옹포별장가든\n요와묵\n우생당\n우애\n원픽수학교습소\n이루다잉글리쉬 남광학원\n인디언키친 공항점\n정예 미용실\n제주 그믐\n제주몹시\n제주바오클럽\n청재설헌\n통낭식당\n틴우드맨\n한라약국\n해피제주";
 const placeCat = c => { const s = String(c || "").split(">").map(t => t.trim()).filter(Boolean); return (s[1] || s[0] || "").slice(0, 20); };
+// 카카오 검색에 지점 이름까지 붙이면 안 나오는 가게가 있어, 못 찾으면 마지막 낱말을 빼고 한 번 더 찾는다
 async function searchPlaces(q) {
+  const r = await searchPlacesOnce(q);
+  const short = q.split(/\s+/).slice(0, -1).join(" ");
+  return r.length || !short ? r : searchPlacesOnce(short);
+}
+async function searchPlacesOnce(q) {
   const k = await kakaoMap();
   if (!k || !k.maps || !k.maps.services) throw new Error("카카오 장소 검색을 불러오지 못했습니다");
   const ps = new k.maps.services.Places();
@@ -3024,12 +3030,38 @@ function openPlaceForm() {
       const first = found.findIndex(f => !have.has(f.kakao_id));
       list.insertAdjacentHTML("beforeend", `<li><b>${esc(q)}</b>
         <select id="pf-s${i}"><option value="">넣지 않음</option>${found.map((f, j) => `<option value="${j}"${j === first ? " selected" : ""}${have.has(f.kakao_id) ? " disabled" : ""}>${esc(f.name)} · ${esc(f.category)} · ${esc(f.address)}${have.has(f.kakao_id) ? " (이미 있음)" : ""}</option>`).join("")}</select>
-        ${found.length ? "" : `<span class="small pf-none">찾지 못했습니다. 이름을 바꿔 다시 찾아 주십시오.</span>`}</li>`);
+        ${found.length ? "" : `<span class="small pf-none">카카오 검색에서 찾지 못했습니다. 지도에서 가게 자리를 직접 눌러 넣을 수 있습니다.</span>`}
+        <button type="button" class="linkish pf-pin" data-pin="${i}">${found.length ? "목록에 없으면 " : ""}지도에서 직접 찍기</button>
+        <div class="pf-map" id="pf-m${i}" hidden></div></li>`);
       $(`#pf-s${i}`).onchange = count;
+      list.querySelector(`[data-pin="${i}"]`).onclick = () => pinPlace(i);
       await new Promise(r => setTimeout(r, 120)); // 검색을 몰아서 보내지 않는다
     }
     count();
   });
+  // 검색에 안 나오는 가게: 작은 지도를 눌러 자리를 정한다(주소는 좌표로 찾아 채움)
+  const pinPlace = async i => {
+    const box = $(`#pf-m${i}`), k = await kakaoMap();
+    if (!k || !k.maps || !k.maps.services) return toast("지도를 불러오지 못했습니다", true);
+    box.hidden = false; box.innerHTML = "";
+    const map = new k.maps.Map(box, { center: new k.maps.LatLng(33.37, 126.55), level: 10 });
+    map.addControl(new k.maps.ZoomControl(), k.maps.ControlPosition.RIGHT);
+    const marker = new k.maps.Marker(), geo = new k.maps.services.Geocoder();
+    k.maps.event.addListener(map, "click", e => {
+      const ll = e.latLng; marker.setPosition(ll); marker.setMap(map);
+      geo.coord2Address(ll.getLng(), ll.getLat(), (res, st) => {
+        const a = st === k.maps.services.Status.OK && res[0] ? ((res[0].road_address && res[0].road_address.address_name) || res[0].address.address_name) : "";
+        const row = rows[i], spot = { name: row.q.slice(0, 40), category: "", address: a.slice(0, 120), lat: ll.getLat(), lng: ll.getLng(), kakao_id: null };
+        row.found = row.found.filter(f => f.kakao_id); row.found.push(spot);
+        const sel = $(`#pf-s${i}`), j = row.found.length - 1;
+        [...sel.options].forEach(o => { if (o.dataset.pin) o.remove(); });
+        sel.insertAdjacentHTML("beforeend", `<option value="${j}" data-pin="1">지도에서 찍은 자리 · ${esc(a || "주소 없음")}</option>`);
+        sel.value = String(j); count();
+      });
+    });
+    setTimeout(() => map.relayout(), 50);
+    toast("지도를 확대해 가게 자리를 눌러 주십시오");
+  };
   $("#pf-go").onclick = () => busy($("#pf-go"), async () => {
     let ok = 0; const fail = [];
     for (let i = 0; i < rows.length; i++) {

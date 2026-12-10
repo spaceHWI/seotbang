@@ -1198,3 +1198,5 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 .adm-places { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 1rem; padding: .75rem; border: 1.5px solid var(--sun); border-radius: 6px; }
 .adm-places .adm-note { margin: 0; }
 .adm-places .btn { flex: none; width: auto; margin: 0; }
+.pf-pin { display: block; margin-top: .25rem; font-size: .8125rem; }
+.pf-map { height: 15rem; margin-top: .375rem; border-radius: 4px; overflow: hidden; }
