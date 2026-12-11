@@ -1229,36 +1229,63 @@ async function kakaoPopup() {
   say("로그인 창을 닫아도 됩니다.");
   return true;
 }
-// 운영진 알림 연결: 카카오톡 메시지 보내기(talk_message) 동의를 더해 카카오로 보내고, 돌아오면 Edge Function이 토큰을 저장한다
-const NOTIFY_STATE = "stb-notify-state";
-async function notifyStart() {
-  if (!LIVE) return toast("미리보기 모드에서는 카톡 알림을 쓸 수 없습니다", true);
-  const K = await kakao();
-  if (!K || !K.Auth) return toast("카카오를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주십시오", true);
-  const st = "nf" + newState();
-  sessionStorage.setItem(NOTIFY_STATE, st);
-  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st, scope: "talk_message", throughTalk: talkOk() });
-}
-async function notifyReturn(code, st) {
-  const want = sessionStorage.getItem(NOTIFY_STATE);
-  sessionStorage.removeItem(NOTIFY_STATE);
-  state.adminTab = "notify";
-  history.replaceState(null, "", `${location.pathname}#/admin`);
-  route();
-  if (!code) return toast("카카오 동의를 취소했습니다");
-  if (!want || st !== want) return toast("카카오 확인이 맞지 않습니다. 다시 시도해 주십시오", true);
-  try {
-    const r = await api.notify("link", { code, redirect_uri: `${location.origin}/` });
-    toast(r.sent ? `${r.name || "내"} 카톡으로 알림을 연결했습니다. 확인 메시지를 보냈습니다` : "연결했지만 확인 메시지는 보내지 못했습니다");
-    route();
-  } catch (e) { toast(e.message || "알림 연결에 실패했습니다", true); }
+// 웹 푸시: 이 기기를 받는 기기로 등록한다(서비스 워커 sw.js). 키는 Edge Function이 만들어 둔다.
+const urlB64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function pushPanel() {
+  const box = $("#pu-box"); if (!box) return;
+  const ok = LIVE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const paint = rows => {
+    const ul = $("#pu-list"); if (!ul) return;
+    ul.innerHTML = rows.length ? rows.map(t => `
+      <li><div><b>${esc(t.label || "이름 없음")}</b><span>${t.last_error ? `보내기 실패(${esc(t.last_error)}). 지우고 다시 켜 주십시오` : t.last_ok_at ? `마지막 전송 ${new Date(t.last_ok_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "연결됨"}</span></div>
+        <span class="adm-btns"><button type="button" class="btn ghost small-btn" data-putest="${esc(t.id)}">시험 보내기</button><button type="button" class="btn ghost small-btn" data-pudel="${esc(t.id)}">지우기</button></span></li>`).join("")
+      : `<li><div><span>아직 푸시를 받는 기기가 없습니다.</span></div></li>`;
+    ul.querySelectorAll("[data-putest]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("push_test", { id: Number(b.dataset.putest) }); toast("시험 푸시를 보냈습니다"); load(); })));
+    ul.querySelectorAll("[data-pudel]").forEach(b => (b.onclick = () => busy(b, async () => {
+      const mine = b.dataset.pudel === localStorage.getItem("stb-push-id");
+      await api.notify("push_remove", { id: Number(b.dataset.pudel) });
+      if (mine) { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); localStorage.removeItem("stb-push-id"); }
+      toast("지웠습니다"); load();
+    })));
+  };
+  const load = () => {
+    api.notify("push_list").then(r => { paint(r.subs || []); draw(r.subs || []); }).catch(e => { const ul = $("#pu-list"); if (ul) ul.innerHTML = `<li><div><span>${esc(e.message)}</span></div></li>`; });
+  };
+  const draw = async rows => {
+    if (/KAKAOTALK/i.test(navigator.userAgent)) { box.innerHTML = `<p class="small adm-note">카카오톡 안에서 연 화면에서는 푸시를 켤 수 없습니다. 크롬이나 삼성 인터넷에서 seotbang.com을 열어 켜 주세요.</p>`; return; }
+    if (!ok) { box.innerHTML = `<p class="small adm-note">이 브라우저에서는 푸시 알림을 쓸 수 없습니다.${ios ? " 아이폰·아이패드는 사파리에서 홈 화면에 추가한 서트방 앱으로 열어 주세요." : ""}</p>`; return; }
+    if (ios && !standalone) { box.innerHTML = `<p class="small adm-note">아이폰은 사파리에서 공유 버튼 > 홈 화면에 추가로 서트방 앱을 만든 뒤, 그 앱에서 이 화면을 열어 켜 주세요.</p>`; return; }
+    if (Notification.permission === "denied") { box.innerHTML = `<p class="small adm-note">이 기기에서 알림이 막혀 있습니다. 기기 설정에서 서트방(또는 이 사이트) 알림을 허용한 뒤 다시 열어 주세요.</p>`; return; }
+    const reg = await navigator.serviceWorker.getRegistration("/"), sub = reg && await reg.pushManager.getSubscription();
+    const mine = sub && rows.some(r => String(r.id) === localStorage.getItem("stb-push-id"));
+    box.innerHTML = mine
+      ? `<p class="small adm-note">이 기기는 푸시를 받고 있습니다.</p>`
+      : `<label class="small">이 기기 이름 <input id="pu-name" maxlength="30" autocomplete="off" placeholder="예: 이빈 폰" value="${esc(localStorage.getItem("stb-push-name") || "")}"></label>
+         <button type="button" class="btn" id="pu-on">이 기기로 푸시 받기</button>`;
+    const on = $("#pu-on"); if (!on) return;
+    on.onclick = () => busy(on, async () => {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("알림을 허용해야 푸시를 받을 수 있습니다");
+      const { key } = await api.notify("push_key");
+      const r = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      const s = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(key) });
+      const label = ($("#pu-name").value || "").trim() || (ios ? "아이폰" : /Android/.test(navigator.userAgent) ? "안드로이드" : "컴퓨터");
+      localStorage.setItem("stb-push-name", label);
+      const res = await api.notify("push_subscribe", { subscription: s.toJSON(), label });
+      localStorage.setItem("stb-push-id", String(res.id));
+      toast("푸시를 켰습니다. 확인 알림을 보냈습니다"); load();
+    });
+  };
+  load();
 }
 // 카카오에서 돌아왔을 때(?code=…&state=…) 한 번 처리한다
 async function kakaoReturn() {
   const q = new URLSearchParams(location.search);
   if (!q.has("code") && !q.has("error")) return;
   const code = q.get("code"), st = q.get("state") || "";
-  if (st.startsWith("nf")) return notifyReturn(code, st);
   const pop = st.startsWith("p"), want = pop ? localStorage.getItem(KAKAO_STATE) : sessionStorage.getItem(KAKAO_STATE);
   const back = pop ? "#/" : sessionStorage.getItem(KAKAO_BACK) || "#/";
   if (pop) localStorage.removeItem(KAKAO_STATE);
@@ -1764,7 +1791,7 @@ async function viewAdmin() {
       <button type="button" role="tab" data-tab="review" aria-pressed="${state.adminTab === "review"}">인증샷 확인</button>
       <button type="button" role="tab" data-tab="members" aria-pressed="${state.adminTab === "members"}">가입자 관리</button>
       <button type="button" role="tab" data-tab="gpx" aria-pressed="${state.adminTab === "gpx"}">GPX</button>
-      <button type="button" role="tab" data-tab="notify" aria-pressed="${state.adminTab === "notify"}">카톡 알림</button>
+      <button type="button" role="tab" data-tab="notify" aria-pressed="${state.adminTab === "notify"}">알림</button>
     </div>
     ${(state.films || []).some(f => f.status !== "approved") ? `<p class="small adm-note"><a href="#/">승인을 기다리는 영상 ${(state.films || []).filter(f => f.status !== "approved").length}편. 홈 영상 줄에서 눌러 승인합니다.</a></p>` : ""}`;
   const bindHead = () => {
@@ -1783,22 +1810,12 @@ async function viewAdmin() {
   }
   if (state.adminTab === "notify") {
     app.innerHTML = `${head}
-      <p class="small adm-note">승인 요청(인증샷·영상 제보)이 올라오면 아래에 연결한 사람의 카카오톡 "나와의 채팅"으로 알려 줍니다. 받고 싶은 운영진이 각자 자기 휴대폰이나 컴퓨터에서 한 번 연결하면 됩니다.</p>
-      <button type="button" class="btn" id="nf-link">내 카톡으로 알림 받기</button>
-      <ul class="members" id="nf-list"><li><div><span>불러오는 중…</span></div></li></ul>`;
+      <h2 class="adm-h2">승인 요청 푸시 알림</h2>
+      <p class="small adm-note">새 인증샷·영상 제보가 올라오면 켜 둔 기기로 푸시 알림이 갑니다. 받고 싶은 운영진이 각자 자기 기기에서 한 번 켜면 됩니다. 아이폰은 먼저 홈 화면에 추가한 앱(서트방)에서 열어야 합니다.</p>
+      <div id="pu-box"></div>
+      <ul class="members" id="pu-list"></ul>`;
     bindHead();
-    $("#nf-link").onclick = notifyStart;
-    const paint = rows => {
-      const ul = $("#nf-list"); if (!ul) return;
-      ul.innerHTML = rows.length ? rows.map(t => `
-        <li><div><b>${esc(t.name || "이름 없음")}</b><span>${t.last_error ? `보내기 실패(${esc(t.last_error)}). 지우고 다시 연결해 주십시오` : t.last_ok_at ? `마지막 전송 ${new Date(t.last_ok_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "연결됨"}</span></div>
-          <span class="adm-btns"><button type="button" class="btn ghost small-btn" data-nftest="${esc(t.id)}">시험 보내기</button><button type="button" class="btn ghost small-btn" data-nfdel="${esc(t.id)}">지우기</button></span></li>`).join("")
-        : `<li><div><span>아직 알림을 받는 사람이 없습니다.</span></div></li>`;
-      ul.querySelectorAll("[data-nftest]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("test", { id: Number(b.dataset.nftest) }); toast("시험 메시지를 보냈습니다"); })));
-      ul.querySelectorAll("[data-nfdel]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("remove", { id: Number(b.dataset.nfdel) }); toast("지웠습니다"); load(); })));
-    };
-    const load = () => api.notify("list").then(r => paint(r.targets || [])).catch(e => { const ul = $("#nf-list"); if (ul) ul.innerHTML = `<li><div><span>${esc(e.message)}</span></div></li>`; });
-    load();
+    pushPanel();
     return;
   }
   if (state.adminTab === "gpx") {
