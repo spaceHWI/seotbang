@@ -1180,3 +1180,73 @@ end $$;
 revoke execute on function public.bingo_place_edit(text, uuid, text, text, text) from public;
 grant execute on function public.bingo_place_edit(text, uuid, text, text, text) to anon, authenticated;
 notify pgrst, 'reload schema';
+
+-- 15) 승인 요청 카톡 알림 ------------------------------------------------------
+-- 새 인증샷·영상 제보가 올라오면 알림을 받기로 한 운영진 카톡("나와의 채팅")으로 알려 준다.
+-- 받는 사람은 운영진 화면 "알림" 탭에서 각자 한 번 카카오로 동의한다(여러 명 가능).
+-- 카카오 토큰은 Edge Function(kakao-notify)만 읽고 쓴다. 14절 다음에 실행.
+create extension if not exists pg_net;
+
+create table if not exists public.bingo_notify_targets (
+  id bigint generated always as identity primary key,
+  kakao_id text not null unique,
+  name text not null default '',
+  refresh_token text not null,
+  refresh_expires_at timestamptz,
+  last_ok_at timestamptz,
+  last_error text,
+  created_at timestamptz not null default now()
+);
+alter table public.bingo_notify_targets enable row level security;
+revoke all on public.bingo_notify_targets from anon, authenticated;
+grant all on public.bingo_notify_targets to service_role;
+
+-- 트리거가 Edge Function을 부를 때 쓰는 비밀값(공개 읽기 권한 없음)
+insert into public.bingo_settings (key, value)
+select 'notify_secret', encode(extensions.gen_random_bytes(24), 'hex')
+on conflict (key) do nothing;
+grant select on public.bingo_settings to service_role;
+grant execute on function public.bingo__is_admin(text) to service_role;
+
+create or replace function public.bingo__notify_pending()
+returns trigger language plpgsql security definer set search_path = public, extensions as $$
+declare v_secret text;
+begin
+  select value into v_secret from bingo_settings where key = 'notify_secret';
+  if v_secret is null then return new; end if;
+  perform net.http_post(
+    url := 'https://tnjdvpwshqlgupggjtux.supabase.co/functions/v1/kakao-notify',
+    body := jsonb_build_object('action', 'notify', 'kind', tg_argv[0], 'id', new.id, 'player_id', new.player_id),
+    headers := jsonb_build_object('content-type', 'application/json', 'x-notify-secret', v_secret)
+  );
+  return new;
+exception when others then
+  return new; -- 알림이 안 가도 제출은 그대로 된다
+end $$;
+revoke execute on function public.bingo__notify_pending() from public, anon, authenticated;
+
+drop trigger if exists bingo_sub_notify_ins on public.bingo_submissions;
+create trigger bingo_sub_notify_ins after insert on public.bingo_submissions
+  for each row when (new.status = 'pending') execute function public.bingo__notify_pending('sub');
+-- 반려 뒤 다시 올린 경우(created_at 이 새로 찍힘)도 새 요청으로 본다. 운영진이 "확인 전으로 되돌리기"한 것은 알리지 않는다.
+drop trigger if exists bingo_sub_notify_upd on public.bingo_submissions;
+create trigger bingo_sub_notify_upd after update on public.bingo_submissions
+  for each row when (new.status = 'pending' and old.created_at is distinct from new.created_at)
+  execute function public.bingo__notify_pending('sub');
+drop trigger if exists bingo_film_notify_ins on public.bingo_films;
+create trigger bingo_film_notify_ins after insert on public.bingo_films
+  for each row when (new.status = 'pending') execute function public.bingo__notify_pending('film');
+
+-- 선택: 카카오 갱신 토큰은 60일 안 쓰면 끊긴다. 매주 한 번 갱신해 두는 작업(Database > Extensions 에서 pg_cron 을 켠 뒤 이 절을 다시 실행)
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('bingo-notify-keepalive', '17 18 * * 0', $cmd$
+      select net.http_post(
+        url := 'https://tnjdvpwshqlgupggjtux.supabase.co/functions/v1/kakao-notify',
+        body := '{"action":"keepalive"}'::jsonb,
+        headers := jsonb_build_object('content-type', 'application/json',
+          'x-notify-secret', (select value from public.bingo_settings where key = 'notify_secret')))
+    $cmd$);
+  end if;
+end $$;
+notify pgrst, 'reload schema';

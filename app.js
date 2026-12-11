@@ -243,6 +243,19 @@ function liveApi() {
     kakaoJoin: (ticket, nick, contact) => rpc("bingo_kakao_join", { p_ticket: ticket, p_nickname: nick, p_contact: contact }),
     adminUnlinked: token => rpc("bingo_admin_unlinked", { p_token: token }),
     adminLinkCode: (token, id) => rpc("bingo_admin_link_code", { p_token: token, p_player: id }),
+    // 승인 요청 카톡 알림: 받는 사람 연결·목록·시험·삭제는 Edge Function(kakao-notify)이 한다
+    async notify(action, d = {}) {
+      let r;
+      try {
+        r = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/functions/v1/kakao-notify`, {
+          method: "POST", headers: { "content-type": "application/json", apikey: cfg.supabaseKey },
+          body: JSON.stringify({ action, admin_token: state.adminToken, ...d }),
+        });
+      } catch { throw new Error("알림 서버에 닿지 못했습니다. 잠시 뒤 다시 시도해 주십시오"); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "알림 설정에 실패했습니다");
+      return j;
+    },
     // GPX: 목록에는 경로(track)를 빼고 받는다. 상세를 열 때 그 GPX 경로만 받는다.
     async listGpx() {
       const { data, error } = await sb.from("bingo_gpx")
@@ -463,6 +476,7 @@ function demoApi() {
       delete db.tickets[t]; db.players.push(p); save();
       return { id: p.id, nickname: p.nickname, token: p.pass };
     },
+    async notify() { throw new Error("미리보기 모드에서는 카톡 알림을 쓸 수 없습니다"); },
     async adminUnlinked(token) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); return db.players.filter(p => !p.kakao_id).map(p => p.id); },
     async adminLinkCode(token, id) {
       if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
@@ -1215,11 +1229,36 @@ async function kakaoPopup() {
   say("로그인 창을 닫아도 됩니다.");
   return true;
 }
+// 운영진 알림 연결: 카카오톡 메시지 보내기(talk_message) 동의를 더해 카카오로 보내고, 돌아오면 Edge Function이 토큰을 저장한다
+const NOTIFY_STATE = "stb-notify-state";
+async function notifyStart() {
+  if (!LIVE) return toast("미리보기 모드에서는 카톡 알림을 쓸 수 없습니다", true);
+  const K = await kakao();
+  if (!K || !K.Auth) return toast("카카오를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주십시오", true);
+  const st = "nf" + newState();
+  sessionStorage.setItem(NOTIFY_STATE, st);
+  K.Auth.authorize({ redirectUri: `${location.origin}/`, state: st, scope: "talk_message", throughTalk: talkOk() });
+}
+async function notifyReturn(code, st) {
+  const want = sessionStorage.getItem(NOTIFY_STATE);
+  sessionStorage.removeItem(NOTIFY_STATE);
+  state.adminTab = "notify";
+  history.replaceState(null, "", `${location.pathname}#/admin`);
+  route();
+  if (!code) return toast("카카오 동의를 취소했습니다");
+  if (!want || st !== want) return toast("카카오 확인이 맞지 않습니다. 다시 시도해 주십시오", true);
+  try {
+    const r = await api.notify("link", { code, redirect_uri: `${location.origin}/` });
+    toast(r.sent ? `${r.name || "내"} 카톡으로 알림을 연결했습니다. 확인 메시지를 보냈습니다` : "연결했지만 확인 메시지는 보내지 못했습니다");
+    route();
+  } catch (e) { toast(e.message || "알림 연결에 실패했습니다", true); }
+}
 // 카카오에서 돌아왔을 때(?code=…&state=…) 한 번 처리한다
 async function kakaoReturn() {
   const q = new URLSearchParams(location.search);
   if (!q.has("code") && !q.has("error")) return;
   const code = q.get("code"), st = q.get("state") || "";
+  if (st.startsWith("nf")) return notifyReturn(code, st);
   const pop = st.startsWith("p"), want = pop ? localStorage.getItem(KAKAO_STATE) : sessionStorage.getItem(KAKAO_STATE);
   const back = pop ? "#/" : sessionStorage.getItem(KAKAO_BACK) || "#/";
   if (pop) localStorage.removeItem(KAKAO_STATE);
@@ -1725,6 +1764,7 @@ async function viewAdmin() {
       <button type="button" role="tab" data-tab="review" aria-pressed="${state.adminTab === "review"}">인증샷 확인</button>
       <button type="button" role="tab" data-tab="members" aria-pressed="${state.adminTab === "members"}">가입자 관리</button>
       <button type="button" role="tab" data-tab="gpx" aria-pressed="${state.adminTab === "gpx"}">GPX</button>
+      <button type="button" role="tab" data-tab="notify" aria-pressed="${state.adminTab === "notify"}">카톡 알림</button>
     </div>
     ${(state.films || []).some(f => f.status !== "approved") ? `<p class="small adm-note"><a href="#/">승인을 기다리는 영상 ${(state.films || []).filter(f => f.status !== "approved").length}편. 홈 영상 줄에서 눌러 승인합니다.</a></p>` : ""}`;
   const bindHead = () => {
@@ -1739,6 +1779,26 @@ async function viewAdmin() {
       state.unlinked = new Set(ids || []);
       if (was !== [...state.unlinked].sort().join() && state.adminTab === "members" && location.hash === "#/admin") viewAdmin();
     }).catch(() => {});
+    return;
+  }
+  if (state.adminTab === "notify") {
+    app.innerHTML = `${head}
+      <p class="small adm-note">승인 요청(인증샷·영상 제보)이 올라오면 아래에 연결한 사람의 카카오톡 "나와의 채팅"으로 알려 줍니다. 받고 싶은 운영진이 각자 자기 휴대폰이나 컴퓨터에서 한 번 연결하면 됩니다.</p>
+      <button type="button" class="btn" id="nf-link">내 카톡으로 알림 받기</button>
+      <ul class="members" id="nf-list"><li><div><span>불러오는 중…</span></div></li></ul>`;
+    bindHead();
+    $("#nf-link").onclick = notifyStart;
+    const paint = rows => {
+      const ul = $("#nf-list"); if (!ul) return;
+      ul.innerHTML = rows.length ? rows.map(t => `
+        <li><div><b>${esc(t.name || "이름 없음")}</b><span>${t.last_error ? `보내기 실패(${esc(t.last_error)}). 지우고 다시 연결해 주십시오` : t.last_ok_at ? `마지막 전송 ${new Date(t.last_ok_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "연결됨"}</span></div>
+          <span class="adm-btns"><button type="button" class="btn ghost small-btn" data-nftest="${esc(t.id)}">시험 보내기</button><button type="button" class="btn ghost small-btn" data-nfdel="${esc(t.id)}">지우기</button></span></li>`).join("")
+        : `<li><div><span>아직 알림을 받는 사람이 없습니다.</span></div></li>`;
+      ul.querySelectorAll("[data-nftest]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("test", { id: Number(b.dataset.nftest) }); toast("시험 메시지를 보냈습니다"); })));
+      ul.querySelectorAll("[data-nfdel]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("remove", { id: Number(b.dataset.nfdel) }); toast("지웠습니다"); load(); })));
+    };
+    const load = () => api.notify("list").then(r => paint(r.targets || [])).catch(e => { const ul = $("#nf-list"); if (ul) ul.innerHTML = `<li><div><span>${esc(e.message)}</span></div></li>`; });
+    load();
     return;
   }
   if (state.adminTab === "gpx") {
