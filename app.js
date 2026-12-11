@@ -1254,6 +1254,7 @@ async function pushPanel() {
     api.notify("push_list").then(r => { paint(r.subs || []); draw(r.subs || []); }).catch(e => { const ul = $("#pu-list"); if (ul) ul.innerHTML = `<li><div><span>${esc(e.message)}</span></div></li>`; });
   };
   const draw = async rows => {
+    if (/KAKAOTALK/i.test(navigator.userAgent)) { box.innerHTML = `<p class="small adm-note">카카오톡 안에서 연 화면에서는 푸시를 켤 수 없습니다. 크롬이나 삼성 인터넷에서 seotbang.com을 열어 켜 주세요.</p>`; return; }
     if (!ok) { box.innerHTML = `<p class="small adm-note">이 브라우저에서는 푸시 알림을 쓸 수 없습니다.${ios ? " 아이폰·아이패드는 사파리에서 홈 화면에 추가한 서트방 앱으로 열어 주세요." : ""}</p>`; return; }
     if (ios && !standalone) { box.innerHTML = `<p class="small adm-note">아이폰은 사파리에서 공유 버튼 > 홈 화면에 추가로 서트방 앱을 만든 뒤, 그 앱에서 이 화면을 열어 켜 주세요.</p>`; return; }
     if (Notification.permission === "denied") { box.innerHTML = `<p class="small adm-note">이 기기에서 알림이 막혀 있습니다. 기기 설정에서 서트방(또는 이 사이트) 알림을 허용한 뒤 다시 열어 주세요.</p>`; return; }
