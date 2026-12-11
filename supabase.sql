@@ -1181,25 +1181,9 @@ revoke execute on function public.bingo_place_edit(text, uuid, text, text, text)
 grant execute on function public.bingo_place_edit(text, uuid, text, text, text) to anon, authenticated;
 notify pgrst, 'reload schema';
 
--- 15) 승인 요청 카톡 알림 ------------------------------------------------------
--- 새 인증샷·영상 제보가 올라오면 알림을 받기로 한 운영진 카톡("나와의 채팅")으로 알려 준다.
--- 받는 사람은 운영진 화면 "알림" 탭에서 각자 한 번 카카오로 동의한다(여러 명 가능).
--- 카카오 토큰은 Edge Function(kakao-notify)만 읽고 쓴다. 14절 다음에 실행.
+-- 15) 승인 요청 알림 트리거 ------------------------------------------------------
+-- 새 인증샷·영상 제보가 올라오면 Edge Function(kakao-notify)을 불러 웹 푸시를 보낸다(16절). 14절 다음에 실행.
 create extension if not exists pg_net;
-
-create table if not exists public.bingo_notify_targets (
-  id bigint generated always as identity primary key,
-  kakao_id text not null unique,
-  name text not null default '',
-  refresh_token text not null,
-  refresh_expires_at timestamptz,
-  last_ok_at timestamptz,
-  last_error text,
-  created_at timestamptz not null default now()
-);
-alter table public.bingo_notify_targets enable row level security;
-revoke all on public.bingo_notify_targets from anon, authenticated;
-grant all on public.bingo_notify_targets to service_role;
 
 -- 트리거가 Edge Function을 부를 때 쓰는 비밀값(공개 읽기 권한 없음)
 insert into public.bingo_settings (key, value)
@@ -1237,18 +1221,6 @@ drop trigger if exists bingo_film_notify_ins on public.bingo_films;
 create trigger bingo_film_notify_ins after insert on public.bingo_films
   for each row when (new.status = 'pending') execute function public.bingo__notify_pending('film');
 
--- 선택: 카카오 갱신 토큰은 60일 안 쓰면 끊긴다. 매주 한 번 갱신해 두는 작업(Database > Extensions 에서 pg_cron 을 켠 뒤 이 절을 다시 실행)
-do $$ begin
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('bingo-notify-keepalive', '17 18 * * 0', $cmd$
-      select net.http_post(
-        url := 'https://tnjdvpwshqlgupggjtux.supabase.co/functions/v1/kakao-notify',
-        body := '{"action":"keepalive"}'::jsonb,
-        headers := jsonb_build_object('content-type', 'application/json',
-          'x-notify-secret', (select value from public.bingo_settings where key = 'notify_secret')))
-    $cmd$);
-  end if;
-end $$;
 notify pgrst, 'reload schema';
 
 -- 16) 승인 요청 웹 푸시 ----------------------------------------------------------
@@ -1269,3 +1241,11 @@ revoke all on public.bingo_push_subs from anon, authenticated;
 grant all on public.bingo_push_subs to service_role;
 grant insert, update on public.bingo_settings to service_role;
 notify pgrst, 'reload schema';
+
+-- 카톡 "나에게 보내기" 알림은 쓰지 않기로 해서 15절의 받는 사람 표와 주간 갱신 작업을 치운다(이미 실행했다면 이 줄이 지운다)
+drop table if exists public.bingo_notify_targets;
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.unschedule(jobid) from cron.job where jobname = 'bingo-notify-keepalive';
+  end if;
+end $$;
