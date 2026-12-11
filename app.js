@@ -1599,7 +1599,7 @@ function figJoints(p, spin = 1, k = 1, L = 1) { // L: 다리 길이 배수. p[12
   };
 }
 // 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
-const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"], cat: ["자미에"], deer: ["성종혁"], longleg: ["조태성"] };
+const FIG_PROPS = { shell: ["김종성"], crown: ["이계숙"], alien: ["박세진"], round: ["이지나"], cat: ["자미에"], deer: ["성종혁"], longleg: ["조태성"], santa: ["김욱"], stroller: ["김욱"] };
 const LONG_LEG = 2.6; // 다리 길이 배수 (조태성)
 const SHELL = `<g class="pf-shell"><ellipse cx="-11" cy="-16" rx="10.5" ry="17.5"/><path d="M-11 -22.5l-5 3.2v6.6l5 3.2 5-3.2v-6.6zM-11 -22.5v-6M-16 -19.3l-4.5-2.5M-16 -12.7l-4.5 2.7M-11 -9.5v6M-6 -12.7l4 2.5M-6 -19.3l4-2.5"/></g>`;
 const CROWN = `<path class="pf-crown" d="M-9.5 -49l-2-13 6 6 5.5-9.5 5.5 9.5 6-6-2 13z"/>`;
@@ -1611,23 +1611,36 @@ const CAT_TAIL = `<path class="pf-tail" d="M-3 -3c-11 3-21-1-22.5-11-.6-4.5 1-8 
 // 노루: 짧은 뿔(가지 셋) + 옆으로 난 둥근 귀 + 짧은 꼬리
 const DEER_HEAD = `<path class="pf-antler" d="M-3.5 -49.5l-2.5-11.5M-5 -55.5l-4.5-2.5M-6 -61l-1.5-4M3.5 -49.5l2.5-11.5M5 -55.5l4.5-2.5M6 -61l1.5-4"/><ellipse class="pf-ear" cx="-10" cy="-48.5" rx="4.6" ry="3" transform="rotate(-28 -10 -48.5)"/><ellipse class="pf-ear" cx="10" cy="-48.5" rx="4.6" ry="3" transform="rotate(28 10 -48.5)"/>`;
 const DEER_TAIL = `<path class="pf-ear" d="M-4 -4.5l-6.5-3.5 2 6z"/>`;
+// 산타모자: 머리 위에 비스듬히 얹는다 (빨간 모자 + 흰 챙 + 흰 방울)
+const SANTA = `<g class="pf-santa"><path class="pf-hat" d="M-8.4 -47.5C-8.6 -57 -2 -63 4.5 -61.5C9.5 -60.4 12.8 -57.4 14.2 -53.6C11.2 -55 9.2 -52.2 8.6 -47.5z"/><ellipse class="pf-brim" cx="0" cy="-47.6" rx="10" ry="3.1"/><circle class="pf-pom" cx="14.6" cy="-52.4" r="3.2"/></g>`;
+// 유모차(김욱): 달리는 사람 앞에서 밀고 간다. 손잡이 높이는 팔 자세와 맞춘 값 (제가 정한 값)
+const PUSH_X = 30; // 손잡이 위치(엉덩이에서 앞으로)
+const STROLLER = () => {
+  const gy = r1(FIG_GROUND - FIG.cap), hy = r1(gy - RUN_REACH - 9), wr = 5.6, wy = r1(FIG_GROUND - wr - 1.4), x0 = PUSH_X + 20;
+  const wheel = cx => `<g transform="translate(${cx} ${wy})"><circle class="pf-tire" r="${wr}"/><g class="pf-spin"><path class="pf-spoke" d="M-${wr - 1.4} 0H${wr - 1.4}M0 -${wr - 1.4}V${wr - 1.4}"/></g></g>`;
+  return `<g class="pf-stroller"><path d="M${PUSH_X - 3} ${hy}H${PUSH_X + 3}"/><path d="M${PUSH_X} ${hy}L${x0 - 9} ${r1(wy - 8)}"/><path class="pf-bed" d="M${x0 - 11} ${r1(wy - 11)}H${x0 + 12}C${x0 + 12} ${r1(wy - 4)} ${x0 + 6} ${r1(wy - 1)} ${x0 - 2} ${r1(wy - 1)}C${x0 - 8} ${r1(wy - 1)} ${x0 - 11} ${r1(wy - 5)} ${x0 - 11} ${r1(wy - 11)}z"/><circle class="pf-baby" cx="${x0 + 3.5}" cy="${r1(wy - 14.8)}" r="4.8"/><path class="pf-hood" d="M${x0 - 11} ${r1(wy - 11)}C${x0 - 11} ${r1(wy - 25)} ${x0 + 3} ${r1(wy - 26)} ${x0 + 3} ${r1(wy - 11)}z"/><path d="M${x0 - 2} ${r1(wy - 1)}V${wy}"/>${wheel(x0 - 8)}${wheel(x0 + 9)}</g>`;
+};
+// 밀 때는 두 팔을 앞으로 뻗어 손잡이를 잡는다
+const pushArms = p => { const q = p.slice(); q[5] = 76; q[6] = -16; q[7] = 72; q[8] = -12; q[10] = Math.min(q[10], 1.5); return q; };
 const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n => (name || "").includes(n)));
 const SD = .6; // SD(2등신) 몸: 팔다리·몸통을 줄이고 머리를 키운다
 const PODIUM_FIG = (name = "") => {
   const props = figProps(name), round = props.includes("round"), sd = round || props.includes("sd"), k = sd ? SD : 1;
   const L = props.includes("longleg") ? LONG_LEG : 1, up = r1(footY(POSE_RUN) * (L - 1));
-  const j = figJoints(POSE_RUN, 1, k, L), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
+  const push = props.includes("stroller");
+  const j = figJoints(push ? pushArms(POSE_RUN) : POSE_RUN, 1, k, L), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
   const sc = inner => sd ? `<g transform="scale(${SD})">${inner}</g>` : inner;
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh * L}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin * L}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
   // 머리를 목에 살짝 붙인다 (원래 위치에서 3.5 내림)
   const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("cat") ? CAT_EARS : "") + (props.includes("deer") ? DEER_HEAD : "");
-  const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "")}</g>`;
+  const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "") + (props.includes("santa") ? SANTA : "")}</g>`;
   const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("deer") ? DEER_TAIL : "") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + g("head", head) + arm("A")));
-  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}</svg>`;
-  return `<span class="pod-fig${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""}${L !== 1 ? ` data-l="${L}"` : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
+  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}${push ? STROLLER() : ""}</svg>`;
+  return `<span class="pod-fig${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""}${L !== 1 ? ` data-l="${L}"` : ""}${push ? " data-push" : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
 function figApply(fig, p, spin) {
+  if (fig.hasAttribute("data-push") && !fig.classList.contains("dance")) p = pushArms(p);
   const j = figJoints(p, spin, +(fig.dataset.k || 1), +(fig.dataset.l || 1));
   fig.querySelectorAll("[data-j]").forEach(el => el.setAttribute("transform", j[el.dataset.j]));
 }
@@ -1635,7 +1648,7 @@ const figRaf = new WeakMap();
 function podDance(fig) {
   cancelAnimationFrame(figRaf.get(fig));
   fig.classList.add("dance");
-  const done = () => { figApply(fig, POSE_RUN, 1); fig.classList.remove("dance"); };
+  const done = () => { fig.classList.remove("dance"); figApply(fig, POSE_RUN, 1); };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     // 움직임을 줄인 기기: 만세 자세로 잠깐 섰다가 돌아온다
     figApply(fig, POSE_V, 1); clearTimeout(fig._t); fig._t = setTimeout(done, 1200);
@@ -1655,18 +1668,17 @@ function podDance(fig) {
   figRaf.set(fig, requestAnimationFrame(step));
 }
 // 빙고 한 줄마다 강아지(픽토그램) 한 마리가 뒤에서 졸졸 따라온다 (빙고 최대 12줄 = 최대 12마리)
-// 4마리부터는 와글와글: 크기·속도·통통 튀는 박자를 마리마다 조금씩 다르게 (제가 정한 값)
 const DOG_MAX = 12, DOG_CROWD = 4;
 const DOG = `<svg viewBox="0 0 30 21" aria-hidden="true"><path class="dk-leg dk-l1" d="M11.4 13v6"/><path class="dk-leg dk-l3" d="M18.4 13v6"/><path class="dk-leg dk-l2" d="M9.6 13v6.2"/><path class="dk-leg dk-l4" d="M16.8 13v6.2"/><g class="dk-bod"><path class="dk-tail" d="M7.6 11.2C6 10.6 5.2 9 5.6 7.4"/><path class="dk-torso" d="M10 12.4h8"/><circle class="dk-hd" cx="21.6" cy="8" r="4.6"/><circle class="dk-hd" cx="25.4" cy="9.6" r="2.4"/><path class="dk-ear" d="M19.6 4.8c-1.4.4-1.8 2.6-1.2 4.6"/></g></svg>`;
-// 와글와글 자리: [뒤로 물러난 정도, 위로 올라간 정도(멀리 있는 줄), 크기, 박자] — 강아지 몸 폭 단위
-const DOG_SPOT = [[0, 0, 1, 0], [0.8, 0, 1, 0.37], [0.4, 0.44, 0.84, 0.71], [1.6, 0, 1, 0.19], [1.2, 0.44, 0.84, 0.53], [2.4, 0, 1, 0.88], [0.8, 0.82, 0.7, 0.29], [2.0, 0.44, 0.84, 0.63], [1.6, 0.82, 0.7, 0.11], [2.8, 0.44, 0.84, 0.79], [0.0, 0.82, 0.7, 0.45], [2.4, 0.82, 0.7, 0.95]];
+// 4마리부터는 한 줄에 3마리씩 줄을 쌓는다. 크기는 1~3마리일 때와 똑같이 두고, 뒷줄은 살짝 어긋나게 (제가 정한 값)
+const DOG_ROW = 3;
 const dogsHtml = n => {
   const k = Math.min(n, DOG_MAX);
   if (!k) return "";
   const crowd = k >= DOG_CROWD;
   const dog = i => {
-    const [x, y, sc, r] = DOG_SPOT[i];
-    const st = crowd ? `--d:${i};--x:${x};--y:${y};--s:${sc};--r:${r};z-index:${y ? (y > .6 ? 1 : 2) : 3}` : `--d:${i}`;
+    const c = i % DOG_ROW, rw = Math.floor(i / DOG_ROW), r = (i * .37) % 1; // r: 마리마다 다른 박자
+    const st = crowd ? `--d:${i};--c:${c};--rw:${rw};--st:${rw % 2 ? -.3 : 0};--r:${r.toFixed(2)};z-index:${Math.max(1, 3 - rw)}` : `--d:${i}`;
     return `<span class="dog" style="${st}">${DOG}</span>`;
   };
   return `<span class="pod-dogs${crowd ? " crowd" : ""}" aria-label="빙고 ${n}개, 강아지 ${k}마리">${Array.from({ length: k }, (_, i) => dog(i)).join("")}</span>`;

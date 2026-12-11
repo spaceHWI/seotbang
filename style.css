@@ -819,6 +819,13 @@ a.btn { text-decoration: none; display: inline-block; }
 .noti-list a.new span { font-weight: 700; }
 .noti-list small { opacity: .65; font-size: .75rem; }
 .pod .pod-fig.cat { color: #1d1d1b; }
+.pod-fig .pf-hat { fill: #d93a2f; stroke: none; } .pod-fig .pf-brim, .pod-fig .pf-pom { fill: #fff8ec; stroke: none; }
+.pod-fig .pf-stroller { stroke-width: 3.4; }
+.pod-fig .pf-stroller .pf-tire { fill: none; stroke: currentColor; stroke-width: 2.6; } .pod-fig .pf-stroller .pf-spoke { stroke-width: 1.5; }
+.pod-fig .pf-stroller .pf-bed, .pod-fig .pf-stroller .pf-hood { fill: currentColor; stroke: none; }
+.pod-fig .pf-stroller .pf-hood { stroke: var(--forest); stroke-width: 1.4; stroke-linejoin: round; } .pod-fig .pf-stroller .pf-baby { fill: #fff8ec; }
+.pod-fig .pf-spin { transform-box: fill-box; transform-origin: center; animation: pf-roll .5s linear infinite; }
+@keyframes pf-roll { to { transform: rotate(360deg); } }
 .pod-fig .pf-ear { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .pod-fig .pf-tail { fill: none; stroke-width: 3.6; }
 .pod-fig .pf-antler { fill: none; stroke-width: 2.4; }
@@ -877,6 +884,7 @@ dialog.oreum-pop[open] .op-body { flex: 1; align-content: center; }
 /* 시상대: 빙고 수만큼 뒤에서 따라오는 강아지 (사람과 같은 픽토그램) */
 .pod-stage { position: relative; display: flex; justify-content: center; }
 .pod-stage .pod-fig { transform: translateX(1.2rem); }
+.pod-stage .pod-fig[data-push] { transform: translateX(.8rem); position: relative; z-index: 5; } /* 유모차가 옆 칸 강아지 위로 */
 .pod-dogs { position: absolute; bottom: 0; right: calc(50% + .5rem); display: flex; flex-direction: row-reverse; pointer-events: none; color: var(--peach); }
 .pod-1 .pod-dogs { color: var(--sun); } .pod-3 .pod-dogs { color: var(--lake); }
 .pod-stage:has(.pod-fig.cat) .pod-dogs { color: #1d1d1b; } /* 강아지는 늘 그 사람 캐릭터와 같은 색 */
@@ -896,16 +904,14 @@ dialog.oreum-pop[open] .op-body { flex: 1; align-content: center; }
 @keyframes dog-bob { from { transform: translateY(0); } to { transform: translateY(-.6px); } }
 @keyframes dog-ear { from { transform: rotate(-6deg); } to { transform: rotate(14deg); } }
 @keyframes dog-wag { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
-/* 와글와글: 4마리부터는 줄 대신 무리 — 뒤쪽 아이들은 작고 살짝 위(멀리), 마리마다 박자가 달라 서로 부대낀다 */
+/* 4마리부터는 줄로 쌓는다: 한 줄 3마리, 크기는 그대로, 전부 오른쪽(달리는 쪽)을 본다 */
 .pod-dogs { --w: 1.6rem; }
-.pod-dogs.crowd { --w: 1.2rem; right: calc(50% + .15rem); width: calc(var(--w) * 3.2); height: calc(var(--w) * 1.6); }
-.pod-dogs.crowd .dog { position: absolute; width: var(--w); margin: 0; right: calc(var(--x) * var(--w) * .82); bottom: calc(var(--y) * var(--w)); transform-origin: 50% 100%; transform: scale(var(--s)); animation: dog-bustle calc(.34s + var(--r) * .22s) ease-in-out infinite alternate; animation-delay: calc(var(--r) * -.6s); }
+.pod-dogs.crowd { right: calc(50% + .15rem); width: calc(var(--w) * 3.5); }
+.pod-dogs.crowd .dog { position: absolute; width: var(--w); margin: 0; right: calc((var(--c) + var(--st)) * var(--w) * .82); bottom: calc(var(--rw) * var(--w) * .42); animation: dog-bustle calc(.34s + var(--r) * .22s) ease-in-out infinite alternate; animation-delay: calc(var(--r) * -.6s); }
 .pod-dogs.crowd .dog svg { filter: drop-shadow(.06rem 0 0 var(--forest)) drop-shadow(-.06rem 0 0 var(--forest)) drop-shadow(0 -.06rem 0 var(--forest)); }
-.pod-dogs.crowd .dog:nth-child(3n) svg { animation: dog-look 2.6s steps(1) infinite; animation-delay: calc(var(--r) * -2.6s); }
-@keyframes dog-bustle { from { transform: scale(var(--s)) translate(0, 0); } 55% { transform: scale(var(--s)) translate(-.08rem, -.14rem); } to { transform: scale(var(--s)) translate(.1rem, 0); } }
-@keyframes dog-look { 0% { transform: scaleX(1); } 72% { transform: scaleX(-1); } }
-@media (min-width: 40.01rem) { .dog { width: 1.95rem; } .pod-dogs { --w: 1.95rem; } .pod-dogs.crowd { --w: 1.6rem; } .pod-stage .pod-fig { transform: translateX(1.5rem); } }
-@media (prefers-reduced-motion: reduce) { .dog .dk-tail, .dog .dk-ear, .dog .dk-leg, .dog .dk-bod, .pod-dogs.crowd .dog, .pod-dogs.crowd .dog svg { animation: none; } }
+@keyframes dog-bustle { from { transform: translate(0, 0); } 55% { transform: translate(-.08rem, -.14rem); } to { transform: translate(.1rem, 0); } }
+@media (min-width: 40.01rem) { .dog { width: 1.95rem; } .pod-dogs { --w: 1.95rem; } .pod-stage .pod-fig { transform: translateX(1.5rem); } .pod-stage .pod-fig[data-push] { transform: translateX(1rem); } }
+@media (prefers-reduced-motion: reduce) { .pod-fig .pf-spin { animation: none; } .dog .dk-tail, .dog .dk-ear, .dog .dk-leg, .dog .dk-bod, .pod-dogs.crowd .dog { animation: none; } }
 
 /* 홈 화면에 추가 — 오름오름 팝업과 같은 틀, 서트방 색 */
 .foot .a2hs-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
