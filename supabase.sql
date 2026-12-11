@@ -1250,3 +1250,22 @@ do $$ begin
   end if;
 end $$;
 notify pgrst, 'reload schema';
+
+-- 16) 승인 요청 웹 푸시 ----------------------------------------------------------
+-- 운영진이 각자 자기 기기(휴대폰·홈 화면 앱·컴퓨터 브라우저)에서 켜면 승인 요청 때 푸시 알림이 간다. 15절 다음에 실행.
+-- 구독 정보는 Edge Function(kakao-notify)만 읽고 쓴다. VAPID 키는 함수가 처음 쓸 때 만들어 bingo_settings 에 둔다.
+create table if not exists public.bingo_push_subs (
+  id bigint generated always as identity primary key,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  label text not null default '',
+  last_ok_at timestamptz,
+  last_error text,
+  created_at timestamptz not null default now()
+);
+alter table public.bingo_push_subs enable row level security;
+revoke all on public.bingo_push_subs from anon, authenticated;
+grant all on public.bingo_push_subs to service_role;
+grant insert, update on public.bingo_settings to service_role;
+notify pgrst, 'reload schema';
