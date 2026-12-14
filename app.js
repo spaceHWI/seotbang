@@ -556,7 +556,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, raceView: localStorage.getItem("stb-race-view") === "cal" ? "cal" : "list", raceMonth: "", raceDay: "", showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, raceView: localStorage.getItem("stb-race-view") === "list" ? "list" : "cal", raceMonth: "", raceDay: "", showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
