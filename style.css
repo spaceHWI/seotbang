@@ -1316,3 +1316,9 @@ button.rc-cell { cursor: pointer; }
 .rc-legend i.trail { background: var(--track-deep); }
 .rc-name { white-space: normal; word-break: break-all; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-right: 0; }
 .rc-name + .rc-name, .rc-name:has(+ .rc-name) { -webkit-line-clamp: 1; }
+/* 달력 밀어서 넘기기 */
+.race-cal { touch-action: pan-y; }
+.rc-in-next { animation: rc-in-next .22s ease-out; }
+.rc-in-prev { animation: rc-in-prev .22s ease-out; }
+@keyframes rc-in-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes rc-in-prev { from { opacity: 0; transform: translateX(-24px); } }
