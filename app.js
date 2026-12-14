@@ -3543,7 +3543,7 @@ function viewRace() {
       ${RACE_FILTERS.map(([v, txt]) => { const n = live.filter(r => raceMatch(r, v)).length; return `<button type="button" role="tab" data-rf="${v}" aria-selected="${f === v}"${n ? "" : ' class="zero"'}><span>${txt}</span><b>${n}</b></button>`; }).join("")}
     </div>
     <div class="gpx-tools race-tools"><span class="gpx-count">대회 ${list.length}개</span>
-      <div class="seg" role="group" aria-label="보기">${[["list", "목록"], ["cal", "달력"]].map(([v, txt]) => `<button type="button" data-rv="${v}" aria-pressed="${state.raceView === v}">${txt}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="보기">${[["cal", "달력"], ["list", "목록"]].map(([v, txt]) => `<button type="button" data-rv="${v}" aria-pressed="${state.raceView === v}">${txt}</button>`).join("")}</div>
     </div>
     ${state.raceView === "cal" ? raceCalHtml(all.filter(r => raceMatch(r, f)), t) : `
     ${months.map(m => `<h2 class="race-month">${monthTitle(m.k)}</h2><ul class="race-list">${m.rs.map(raceCard).join("")}</ul>`).join("")}
