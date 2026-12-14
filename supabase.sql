@@ -1342,7 +1342,22 @@ select name, kind, region, place, race_start::date, race_end::date, reg_open::da
   ('춘천마라톤', 'road', 'korea', '강원 춘천', null, null, null, null, '', '풀 · 10K', null, '2026년엔 10/25'),
   ('JTBC 서울마라톤', 'road', 'korea', '서울', null, null, null, null, '', '풀 · 10K', null, '보통 11월 초'),
   ('UTMB 몽블랑', 'trail', 'abroad', '프랑스 샤모니', '2027-08-22', '2027-08-28', '2027-01-19', '2027-01-28', '추첨 신청, 결과 2/2', 'UTMB · CCC · OCC · TDS 등', 'https://montblanc.utmb.world', 'TDS는 1/21 선착순'),
-  ('웨스턴 스테이츠 100', 'trail', 'abroad', '미국 캘리포니아', '2027-06-26', '2027-06-27', null, null, '추첨 끝남 (2026-12-05)', '100M', 'https://www.wser.org', '')
+  ('웨스턴 스테이츠 100', 'trail', 'abroad', '미국 캘리포니아', '2027-06-26', '2027-06-27', null, null, '추첨 끝남 (2026-12-05)', '100M', 'https://www.wser.org', ''),
+  ('한국서울 울트라 트레일런 17산', 'trail', 'korea', '서울 수서역', '2027-04-18', null, null, '2027-02-28', 'UTMB 인덱스 대회', '90K · 38K', null, '4/17로 적힌 곳도 있음'),
+  ('무등산 더블하트 국제트레일런', 'trail', 'korea', '광주 무등산', '2027-04-18', null, null, '2027-03-30', '', '51.8K · 36K · 16K', null, ''),
+  ('성남 트레일 레이스 SNTR Spring', 'trail', 'korea', '경기 성남 탄천', '2027-04-17', null, '2027-01-01', null, '', '65K · 21K', null, ''),
+  ('덕유산 육구종주', 'trail', 'korea', '전북 육십령', '2027-05-02', null, null, null, '', '33K', null, ''),
+  ('김완기배 지리산 종주', 'trail', 'korea', '전남 구례', '2027-08-15', null, null, null, '', '48K · 40K · 34K · 21K', null, ''),
+  ('아산 이순신트레일런', 'trail', 'korea', '충남 아산 신정호', '2027-09-26', null, null, null, '', '60K · 46K · 30K', null, ''),
+  ('여수해양마라톤', 'road', 'korea', '전남 여수 진남경기장', '2027-01-10', null, null, null, '', '풀 · 하프 · 10K · 5K', null, ''),
+  ('태화강 국제마라톤', 'road', 'korea', '울산 태화강 국가정원', '2027-03-27', null, null, null, '', '풀 · 하프 · 10K · 5K', null, ''),
+  ('합천벚꽃마라톤', 'road', 'korea', '경남 합천', '2027-03-28', null, null, null, '', '풀 · 하프 · 10K · 5K', null, ''),
+  ('인천 K-마라톤', 'road', 'korea', '인천아시아드주경기장', '2027-04-11', null, null, null, '', '풀 · 10K · 5K', null, ''),
+  ('청남대 울트라마라톤', 'road', 'korea', '충북 청남대', '2027-04-10', null, null, null, '', '100K', null, ''),
+  ('금강 울트라마라톤', 'road', 'korea', '세종 금강보행교', '2027-05-22', null, null, null, '', '100K · 50K', null, ''),
+  ('천안 흥타령 울트라마라톤', 'road', 'korea', '충남 천안삼거리공원', '2027-10-09', null, null, null, '', '100K · 60K', null, ''),
+  ('공주마라톤', 'road', 'korea', '충남 공주', null, null, null, null, '', '풀 · 하프 · 10K', null, '2026년엔 9/20'),
+  ('경주마라톤', 'road', 'korea', '경북 경주', null, null, null, null, '', '풀 · 하프 · 10K', null, '2026년엔 10/17')
 ) as v(name, kind, region, place, race_start, race_end, reg_open, reg_close, reg_note, distances, url, note)
 where not exists (select 1 from public.bingo_races);
 notify pgrst, 'reload schema';
