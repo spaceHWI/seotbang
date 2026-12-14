@@ -305,7 +305,7 @@ function liveApi() {
     placeRemove: (token, id) => rpc("bingo_place_remove", { p_token: token, p_place: id }),
     // 대회 캘린더: 누구나 보고, 운영진만 넣고 고치고 뺀다
     async listRaces() {
-      const { data, error } = await sb.from("bingo_races").select("id,name,kind,region,place,race_start,race_end,reg_open,reg_close,reg_note,distances,url,note").order("race_start", { ascending: true, nullsFirst: false });
+      const { data, error } = await sb.from("bingo_races").select("id,name,kind,region,place,race_start,race_end,reg_open,reg_close,reg_note,distances,url,reg_url,note").order("race_start", { ascending: true, nullsFirst: false });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -524,7 +524,7 @@ function demoApi() {
       db.races = db.races || [];
       const r = id ? db.races.find(r => r.id === id) : { id: uid() };
       if (!r) throw new Error("없는 대회입니다");
-      Object.assign(r, d, { url: d.url || null });
+      Object.assign(r, d, { url: d.url || null, reg_url: d.reg_url || null });
       if (!id) db.races.push(r);
       save(); return r.id;
     },
@@ -3647,7 +3647,9 @@ function openRace(id) {
         ${r.distances ? `<dt>거리</dt><dd>${esc(r.distances)}</dd>` : ""}
         ${r.note ? `<dt>메모</dt><dd>${esc(r.note)}</dd>` : ""}
       </dl>
-      ${r.url ? `<a class="btn gpx-dl" href="${esc(r.url)}" target="_blank" rel="noopener">공식 사이트</a>` : `<p class="small">공식 사이트 주소는 아직 적지 않았습니다.</p>`}
+      ${r.reg_url ? `<a class="btn gpx-dl" href="${esc(r.reg_url)}" target="_blank" rel="noopener">${st.k === "closed" ? "신청 사이트" : "신청하러 가기"}</a>` : ""}
+      ${r.url && r.url !== r.reg_url ? `<a class="btn ${r.reg_url ? "ghost " : ""}gpx-dl" href="${esc(r.url)}" target="_blank" rel="noopener">공식 사이트</a>` : ""}
+      ${!r.url && !r.reg_url ? `<p class="small">신청 사이트 주소는 아직 적지 않았습니다.</p>` : ""}
       ${state.adminToken ? `<button type="button" class="btn ghost" id="rc-edit">고치기</button><button type="button" class="linkish" id="rc-rm">이 대회 빼기</button>` : ""}
     </div>`;
   const close = () => { dlg.close(); };
@@ -3677,7 +3679,8 @@ function openRaceForm(r) {
       <div class="rf-row"><label class="field">신청 시작<input name="reg_open" type="date" value="${esc(v.reg_open)}"></label><label class="field">신청 마감<input name="reg_close" type="date" value="${esc(v.reg_close)}"></label></div>
       <label class="field">신청 메모<input name="reg_note" maxlength="60" autocomplete="off" value="${esc(v.reg_note)}" placeholder="예: 추첨제, 10시 오픈"></label>
       <label class="field">거리<input name="distances" maxlength="80" autocomplete="off" value="${esc(v.distances)}" placeholder="예: 100K · 50K · 20K"></label>
-      <label class="field">공식 사이트<input name="url" type="url" maxlength="300" autocomplete="off" value="${esc(v.url)}" placeholder="https://"></label>
+      <label class="field">신청 사이트<input name="reg_url" type="url" maxlength="300" autocomplete="off" value="${esc(v.reg_url)}" placeholder="https:// (신청하는 곳)"></label>
+      <label class="field">공식 사이트<input name="url" type="url" maxlength="300" autocomplete="off" value="${esc(v.url)}" placeholder="https:// (신청 사이트와 같으면 비워 두기)"></label>
       <label class="field">메모<input name="note" maxlength="100" autocomplete="off" value="${esc(v.note)}" placeholder="날짜 미정이면 예: 2026년엔 10/2~4"></label>
       <p class="small">모르는 날짜는 비워 두면 "미정"으로 보입니다. 하루짜리 대회는 끝나는 날을 비워 둡니다.</p>
       <button class="btn" id="rf-go">${r ? "고치기" : "넣기"}</button>
@@ -3686,12 +3689,13 @@ function openRaceForm(r) {
   $("#rf-form").onsubmit = e => {
     e.preventDefault();
     const f = e.target, val = n => f[n].value.trim();
-    const d = Object.fromEntries(["name", "kind", "region", "place", "race_start", "race_end", "reg_open", "reg_close", "reg_note", "distances", "url", "note"].map(n => [n, val(n)]));
+    const d = Object.fromEntries(["name", "kind", "region", "place", "race_start", "race_end", "reg_open", "reg_close", "reg_note", "distances", "url", "reg_url", "note"].map(n => [n, val(n)]));
     if (!d.name) { f.name.focus(); return toast("대회 이름을 적어 주십시오", true); }
     if (d.race_end && !d.race_start) { f.race_start.focus(); return toast("대회 날짜(시작)를 먼저 적어 주십시오", true); }
     if (d.race_end && d.race_end < d.race_start) { f.race_end.focus(); return toast("끝나는 날이 대회 날짜보다 앞입니다", true); }
     if (d.reg_open && d.reg_close && d.reg_close < d.reg_open) { f.reg_close.focus(); return toast("신청 마감이 신청 시작보다 앞입니다", true); }
     if (d.url && !/^https?:\/\/\S+\.\S+/.test(d.url)) { f.url.focus(); return toast("공식 사이트 주소를 https:// 로 시작하게 적어 주십시오", true); }
+    if (d.reg_url && !/^https?:\/\/\S+\.\S+/.test(d.reg_url)) { f.reg_url.focus(); return toast("신청 사이트 주소를 https:// 로 시작하게 적어 주십시오", true); }
     if (d.race_end === d.race_start) d.race_end = "";
     busy($("#rf-go"), async () => {
       const id = await api.raceSave(state.adminToken, r ? r.id : null, d);

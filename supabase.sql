@@ -1361,3 +1361,77 @@ select name, kind, region, place, race_start::date, race_end::date, reg_open::da
 ) as v(name, kind, region, place, race_start, race_end, reg_open, reg_close, reg_note, distances, url, note)
 where not exists (select 1 from public.bingo_races);
 notify pgrst, 'reload schema';
+
+-- 18) 대회 캘린더: 신청 사이트 주소 --------------------------------------------------
+-- 공식 사이트(url)와 따로, 신청하는 곳(reg_url). 17절 다음에 실행
+alter table public.bingo_races add column if not exists reg_url text check (reg_url is null or (reg_url ~ '^https?://' and char_length(reg_url) <= 300));
+
+create or replace function public.bingo_race_save(p_token text, p_race uuid, p_d jsonb)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid;
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if p_race is null then
+    if (select count(*) from bingo_races) >= 500 then raise exception '대회는 500개까지 넣을 수 있습니다'; end if;
+    insert into bingo_races (name) values (btrim(p_d->>'name')) returning id into v_id;
+  else
+    v_id := p_race;
+  end if;
+  update bingo_races set
+    name = btrim(p_d->>'name'),
+    kind = coalesce(nullif(p_d->>'kind', ''), 'trail'),
+    region = coalesce(nullif(p_d->>'region', ''), 'korea'),
+    place = btrim(coalesce(p_d->>'place', '')),
+    race_start = nullif(p_d->>'race_start', '')::date,
+    race_end = nullif(p_d->>'race_end', '')::date,
+    reg_open = nullif(p_d->>'reg_open', '')::date,
+    reg_close = nullif(p_d->>'reg_close', '')::date,
+    reg_note = btrim(coalesce(p_d->>'reg_note', '')),
+    distances = btrim(coalesce(p_d->>'distances', '')),
+    url = nullif(btrim(coalesce(p_d->>'url', '')), ''),
+    reg_url = nullif(btrim(coalesce(p_d->>'reg_url', '')), ''),
+    note = btrim(coalesce(p_d->>'note', '')),
+    updated_at = now()
+  where id = v_id;
+  if not found then raise exception '없는 대회입니다'; end if;
+  return v_id;
+end $$;
+
+-- 신청 사이트(2026-12-14 조사: 공식 사이트, CrewHub 대회 페이지의 신청 링크). 비어 있는 것만 채운다
+update public.bingo_races b set reg_url = v.reg_url, url = coalesce(b.url, v.url), updated_at = now()
+from (values
+  ('파타고니아 제주국제트레일러닝', 'https://www.jejutrail.com/28', null),
+  ('트랜스제주 by UTMB', 'https://transjeju.utmb.world/ko/races-runners/runners/Registration', null),
+  ('거제100K', 'https://www.geoje100k.kr/%EC%B0%B8%EA%B0%80%EC%8B%A0%EC%B2%AD', null),
+  ('장수트레일레이스 Spring', 'https://rocknrun.kr/JTR', 'https://rocknrun.kr/JTR'),
+  ('장수트레일레이스 Fall', 'https://rocknrun.kr/JTR', 'https://rocknrun.kr/JTR'),
+  ('무등산 더블하트 국제트레일런', 'https://www.cuk-sports.com/', 'https://www.cuk-sports.com/'),
+  ('성남 트레일 레이스 SNTR Spring', 'https://www.ktra.kr/83', 'https://www.ktra.kr/83'),
+  ('한국서울 울트라 트레일런 17산', 'http://koreatrail.net/', 'http://koreatrail.net/'),
+  ('지리산 화대종주 클라이마톤', 'http://koreatrail.net/', 'http://koreatrail.net/'),
+  ('김완기배 지리산 종주', 'http://koreatrail.net/', 'http://koreatrail.net/'),
+  ('덕유산 육구종주', 'http://koreatrail.net/', 'http://koreatrail.net/'),
+  ('설악 공룡능선 울트라트레일', 'http://koreatrail.net/', 'http://koreatrail.net/'),
+  ('아산 이순신트레일런', 'http://isunshintrail.com/', 'http://isunshintrail.com/'),
+  ('UTMB 몽블랑', 'https://montblanc.utmb.world/races-runners/registrationconditions', null),
+  ('대구마라톤', 'https://daegumarathon.daegu.go.kr/', 'https://daegumarathon.daegu.go.kr/'),
+  ('서울마라톤', 'https://seoul-marathon.com/', null),
+  ('태화강 국제마라톤', 'http://www.ulsanmaeilmara.com/', 'http://www.ulsanmaeilmara.com/'),
+  ('합천벚꽃마라톤', 'https://hcmrt.or.kr/ko/', 'https://hcmrt.or.kr/ko/'),
+  ('인천 K-마라톤', 'https://k-player.or.kr/incheon2027', 'https://k-player.or.kr/incheon2027'),
+  ('금강 울트라마라톤', 'https://gultra100k.kr/', 'https://gultra100k.kr/'),
+  ('천안 흥타령 울트라마라톤', 'http://www.chultra.kr/', 'http://www.chultra.kr/'),
+  ('여수해양마라톤', 'http://ysmarathon.co.kr/', 'http://ysmarathon.co.kr/'),
+  ('제주MBC 국제평화마라톤', 'http://43marathon.jejumbc.com/', 'http://43marathon.jejumbc.com/'),
+  ('제주감귤마라톤', 'https://marathon.ihalla.com/', null)
+) as v(name, reg_url, url)
+where b.name = v.name and b.reg_url is null;
+
+-- 같은 조사에서 새로 확인한 신청 기간·날짜
+update public.bingo_races set reg_open = '2027-01-01', reg_close = '2027-02-21', updated_at = now() where name = '태화강 국제마라톤' and reg_close is null;
+update public.bingo_races set reg_close = '2027-04-30', updated_at = now() where name = '금강 울트라마라톤' and reg_close is null;
+update public.bingo_races set reg_note = '신청 끝남 (2026년 11월)', updated_at = now() where name = '대구마라톤' and reg_note = '';
+update public.bingo_races set reg_note = '신청 끝남 (2026년 6월 매진)', updated_at = now() where name = '서울마라톤' and reg_note = '';
+update public.bingo_races set reg_note = '신청 끝남', updated_at = now() where name = '인천 K-마라톤' and reg_note = '';
+update public.bingo_races set race_start = '2027-03-28', note = '', updated_at = now() where name = '제주MBC 국제평화마라톤' and race_start is null;
+notify pgrst, 'reload schema';
