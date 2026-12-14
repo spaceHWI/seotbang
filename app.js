@@ -303,6 +303,14 @@ function liveApi() {
     placeAdd: (token, d) => rpc("bingo_place_add", { p_token: token, p_name: d.name, p_category: d.category, p_address: d.address, p_lat: d.lat, p_lng: d.lng, p_kakao_id: d.kakao_id || "", p_note: d.note || "" }),
     placeEdit: (token, id, d) => rpc("bingo_place_edit", { p_token: token, p_place: id, p_category: d.category, p_note: d.note, p_people: d.people }),
     placeRemove: (token, id) => rpc("bingo_place_remove", { p_token: token, p_place: id }),
+    // 대회 캘린더: 누구나 보고, 운영진만 넣고 고치고 뺀다
+    async listRaces() {
+      const { data, error } = await sb.from("bingo_races").select("id,name,kind,region,place,race_start,race_end,reg_open,reg_close,reg_note,distances,url,note").order("race_start", { ascending: true, nullsFirst: false });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    raceSave: (token, id, d) => rpc("bingo_race_save", { p_token: token, p_race: id || null, p_d: d }),
+    raceRemove: (token, id) => rpc("bingo_race_remove", { p_token: token, p_race: id }),
   };
 }
 
@@ -510,6 +518,17 @@ function demoApi() {
     async filmApprove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); const f = db.films.find(f => f.id === id); if (f) f.status = "approved"; save(); },
     async filmRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.films = db.films.filter(f => f.id !== id); save(); },
     async listPlaces() { return [...(db.places || [])].sort((a, b) => a.name.localeCompare(b.name, "ko")); },
+    async listRaces() { return [...(db.races || [])]; },
+    async raceSave(token, id, d) {
+      if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
+      db.races = db.races || [];
+      const r = id ? db.races.find(r => r.id === id) : { id: uid() };
+      if (!r) throw new Error("없는 대회입니다");
+      Object.assign(r, d, { url: d.url || null });
+      if (!id) db.races.push(r);
+      save(); return r.id;
+    },
+    async raceRemove(token, id) { if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.races = (db.races || []).filter(r => r.id !== id); save(); },
     async placeAdd(token, d) {
       if (db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오");
       db.places = db.places || [];
@@ -537,7 +556,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -553,20 +572,20 @@ function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (!c || !Array.isArray(c.players)) return false;
-    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [] });
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], votes: c.votes || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [], races: c.races || [] });
     lastSig = c.sig || "";
     return true;
   } catch { return false; }
 }
 async function refresh() {
-  const [players, subs, items, queue, shots, votes, gpx, films, places] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || [])]);
+  const [players, subs, items, queue, shots, votes, gpx, films, places, races] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listShotVotes().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || []), api.listRaces().catch(() => state.races || [])]);
   // 이미 받아 둔 GPX 경로(track)는 그대로 쓴다
   const tracks = new Map((state.gpx || []).filter(g => g.track).map(g => [g.id, g.track]));
   gpx.forEach(g => { if (!g.track && tracks.has(g.id)) g.track = tracks.get(g.id); });
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx; state.films = films; state.places = places;
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.votes = votes; state.gpx = gpx; state.films = films; state.places = places; state.races = races;
   state.walk = state.walk.filter(id => places.some(p => p.id === id));
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
-  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g), films, places }, sig = JSON.stringify(data);
+  const data = { players, subs, items, queue, shots, votes, gpx: gpx.map(({ track, ...g }) => g), films, places, races }, sig = JSON.stringify(data);
   const changed = sig !== lastSig; lastSig = sig;
   if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
   return changed;
@@ -624,6 +643,7 @@ function currentSection() {
   if (h.startsWith("shot")) return "shot";
   if (h.startsWith("dugeun")) return "dugeun";
   if (h.startsWith("gpx")) return "gpx";
+  if (h.startsWith("race")) return "race";
   return "";
 }
 // 첫 목록을 받기 전에 보여 줄 뼈대 화면
@@ -713,7 +733,7 @@ function renderNav() {
   const admin = "";
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
-  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX");
+  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX") + link("#/race", "race", "대회");
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
   const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
     : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
@@ -723,10 +743,10 @@ function renderNav() {
   updateBell();
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
   // 탭은 한 번만 그리고, 이동할 때는 표시만 옮겨서 밑판이 미끄러지듯 움직이게 한다.
-  const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun", "gpx"];
+  const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun", "gpx", "race"];
   if (!bar.firstChild) {
     const tab = (h, k, t, ic) => `<a href="${h}" data-k="${k}">${ic}<span>${t}</span></a>`;
-    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG) + tab("#/gpx", "gpx", "GPX", TAB_GPX);
+    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG) + tab("#/gpx", "gpx", "GPX", TAB_GPX) + tab("#/race", "race", "대회", TAB_RACE);
   }
   const idx = keys.indexOf(sec);
   bar.style.setProperty("--i", Math.max(0, idx));
@@ -3460,6 +3480,167 @@ function openGpxForm(g) {
   if (!dlg.open) dlg.showModal();
 }
 
+/* ---------- 대회 캘린더 ---------- */
+// 아이콘: 달력 + 깃발
+const TAB_RACE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17"/><path d="M10 18.500v-5.500h4.500l-1 1.250 1 1.250H10"/></svg>';
+const RACE_KIND = { trail: "트레일", road: "로드" };
+const RACE_REGION = { jeju: "제주", korea: "국내", abroad: "해외" };
+const RACE_FILTERS = [["", "전체"], ["open", "신청 중"], ["jeju", "제주"], ["trail", "트레일"], ["road", "로드"], ["abroad", "해외"]];
+// 날짜는 한국 시간 기준 "YYYY-MM-DD" 글자로 비교한다
+const todayStr = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+const dOf = s => new Date(s + "T00:00:00");
+const md = s => { const d = dOf(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const mdw = s => { const d = dOf(s); return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
+const daysTo = s => Math.round((dOf(s) - dOf(todayStr())) / 864e5);
+const raceOf = id => (state.races || []).find(r => r.id === id);
+const raceDone = (r, t = todayStr()) => !!r.race_start && (r.race_end || r.race_start) < t;
+// 신청 상태: open(신청 중) / soon(곧 시작) / closed(마감) / none(모름)
+function regState(r, t = todayStr()) {
+  if (r.reg_open && t < r.reg_open) return { k: "soon", text: `신청 ${md(r.reg_open)}부터` };
+  if (r.reg_close && t > r.reg_close) return { k: "closed", text: "신청 마감" };
+  if (r.reg_close) return { k: "open", text: `신청 중 · ${md(r.reg_close)} 마감` };
+  if (r.reg_open) return { k: "open", text: "신청 중" };
+  return { k: "none", text: "" };
+}
+const raceWhen = r => !r.race_start ? "날짜 미정" : r.race_end && r.race_end !== r.race_start ? `${mdw(r.race_start)} ~ ${mdw(r.race_end)}` : mdw(r.race_start);
+const raceRegText = r => {
+  const st = regState(r);
+  const span = r.reg_open && r.reg_close ? `${md(r.reg_open)} ~ ${md(r.reg_close)}` : r.reg_close ? `${md(r.reg_close)} 마감` : r.reg_open ? `${md(r.reg_open)}부터` : "";
+  return [st.k === "closed" ? "마감" : span, r.reg_note].filter(Boolean).join(" · ") || "미정";
+};
+function raceMatch(r, f) {
+  if (!f) return true;
+  if (f === "open") return regState(r).k === "open";
+  if (f === "trail" || f === "road") return r.kind === f;
+  return r.region === f;
+}
+
+function viewRace() {
+  const app = $("#app"), t = todayStr(), f = state.raceFilter || "";
+  const all = state.races || [];
+  const live = all.filter(r => !raceDone(r, t));
+  const past = all.filter(r => raceDone(r, t)).sort((a, b) => b.race_start.localeCompare(a.race_start));
+  const list = live.filter(r => raceMatch(r, f));
+  const dated = list.filter(r => r.race_start).sort((a, b) => a.race_start.localeCompare(b.race_start) || a.name.localeCompare(b.name, "ko"));
+  // 미정은 메모에 적힌 지난 대회 날짜("2026년엔 6/7", "9월") 순으로
+  const hint = r => { const m = /(\d{1,2})\/(\d{1,2})/.exec(r.note || "") || /(\d{1,2})월/.exec(r.note || ""); return m ? Number(m[1]) * 100 + Number(m[2] || 15) : 9999; };
+  const tbd = list.filter(r => !r.race_start).sort((a, b) => hint(a) - hint(b) || a.name.localeCompare(b.name, "ko"));
+  const openN = live.filter(r => regState(r, t).k === "open").length;
+  // 달마다 묶는다
+  const months = [];
+  dated.forEach(r => { const k = r.race_start.slice(0, 7); const m = months[months.length - 1]; if (m && m.k === k) m.rs.push(r); else months.push({ k, rs: [r] }); });
+  const monthTitle = k => { const [y, m] = k.split("-"); return `${y === t.slice(0, 4) ? "" : `${y}년 `}${Number(m)}월`; };
+  app.innerHTML = `
+    <section class="dg-head bib bib-mini">${PINS}
+      <div>
+        <h1>${TAB_RACE}대회</h1>
+        <p class="lede">트레일·로드 대회 날짜와 신청 기간</p>
+      </div>
+      ${state.adminToken ? `<button type="button" class="btn" id="race-new">대회 넣기</button>` : ""}
+    </section>
+    <p class="head-note">${openN ? `지금 신청할 수 있는 대회 <b>${openN}</b>개` : "신청 전에 공식 사이트에서 날짜를 꼭 확인해 주세요"}</p>
+    <div class="chips race-chips" role="tablist" aria-label="대회 종류">
+      ${RACE_FILTERS.map(([v, txt]) => { const n = live.filter(r => raceMatch(r, v)).length; return `<button type="button" role="tab" data-rf="${v}" aria-selected="${f === v}"${n ? "" : ' class="zero"'}><span>${txt}</span><b>${n}</b></button>`; }).join("")}
+    </div>
+    ${months.map(m => `<h2 class="race-month">${monthTitle(m.k)}</h2><ul class="race-list">${m.rs.map(raceCard).join("")}</ul>`).join("")}
+    ${tbd.length ? `<h2 class="race-month">날짜 미정</h2><ul class="race-list">${tbd.map(raceCard).join("")}</ul>` : ""}
+    ${!list.length ? `<p class="empty">${f ? "이 종류에는 다가오는 대회가 없습니다." : "아직 넣은 대회가 없습니다."}</p>` : ""}
+    ${past.length ? `<button type="button" class="linkish race-past-btn" id="race-past" aria-expanded="${state.racePast}">${state.racePast ? "지난 대회 접기" : `지난 대회 ${past.length}개 보기`}</button>
+      ${state.racePast ? `<ul class="race-list past">${past.map(raceCard).join("")}</ul>` : ""}` : ""}
+    <p class="small race-src">날짜는 각 대회 공식 사이트, 마라톤온라인, UTMB·ITRA를 보고 운영진이 적습니다. 바뀔 수 있으니 신청 전에 공식 사이트를 확인해 주세요.</p>`;
+  app.querySelectorAll("[data-rf]").forEach(b => (b.onclick = () => { state.raceFilter = b.dataset.rf; viewRace(); }));
+  app.querySelectorAll("[data-race]").forEach(b => (b.onclick = () => openRace(b.dataset.race)));
+  const pb = $("#race-past"); if (pb) pb.onclick = () => { state.racePast = !state.racePast; viewRace(); };
+  const nb = $("#race-new"); if (nb) nb.onclick = () => openRaceForm(null);
+}
+
+function raceCard(r) {
+  const st = regState(r), t = todayStr();
+  const dd = r.race_start && !raceDone(r, t) ? daysTo(r.race_start) : null;
+  const d = r.race_start ? dOf(r.race_start) : null;
+  return `<li><button type="button" class="race-card k-${r.kind} rs-${st.k}${raceDone(r, t) ? " done" : ""}" data-race="${esc(r.id)}">
+    <span class="race-date">${d ? `<b>${d.getDate()}</b><small>${r.race_end && r.race_end !== r.race_start ? `~${md(r.race_end)}` : WEEK[d.getDay()]}</small>` : `<b class="tbd">미정</b>`}</span>
+    <span class="race-body">
+      <span class="item-title">${esc(r.name)}</span>
+      <span class="item-meta">${PIN}${esc(r.place || RACE_REGION[r.region])}${r.distances ? ` · ${esc(r.distances)}` : ""}</span>
+      <span class="race-tags"><span class="tagc k">${RACE_KIND[r.kind] || ""}</span>${st.text ? `<span class="tagc reg ${st.k}">${st.text}</span>` : ""}${!r.race_start && r.note ? `<span class="race-hint">${esc(r.note)}</span>` : ""}</span>
+    </span>
+    ${dd !== null ? `<span class="race-dd">${dd === 0 ? "D-DAY" : `D-${dd}`}</span>` : ""}
+  </button></li>`;
+}
+
+function openRace(id) {
+  const r = raceOf(id), dlg = $("#dlg");
+  if (!r) return;
+  history.replaceState(null, "", `#/race/${r.id}`);
+  const st = regState(r);
+  dlg.innerHTML = `
+    <div class="sheet dg-sheet race-sheet">
+      <button type="button" class="close" id="rc-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <p class="it-tags"><span class="tagc st-open">${RACE_KIND[r.kind] || ""}</span><span class="tagc">${RACE_REGION[r.region] || ""}</span>${st.text ? `<span class="tagc reg ${st.k}">${st.text}</span>` : ""}</p>
+      <h2>${esc(r.name)}</h2>
+      <dl class="it-info">
+        <dt>대회</dt><dd>${raceWhen(r)}</dd>
+        <dt>신청</dt><dd>${esc(raceRegText(r))}</dd>
+        ${r.place ? `<dt>장소</dt><dd>${esc(r.place)}</dd>` : ""}
+        ${r.distances ? `<dt>거리</dt><dd>${esc(r.distances)}</dd>` : ""}
+        ${r.note ? `<dt>메모</dt><dd>${esc(r.note)}</dd>` : ""}
+      </dl>
+      ${r.url ? `<a class="btn gpx-dl" href="${esc(r.url)}" target="_blank" rel="noopener">공식 사이트</a>` : `<p class="small">공식 사이트 주소는 아직 적지 않았습니다.</p>`}
+      ${state.adminToken ? `<button type="button" class="btn ghost" id="rc-edit">고치기</button><button type="button" class="linkish" id="rc-rm">이 대회 빼기</button>` : ""}
+    </div>`;
+  const close = () => { dlg.close(); };
+  $("#rc-close").onclick = close;
+  dlg.addEventListener("close", () => { if (location.hash.startsWith("#/race/")) history.replaceState(null, "", "#/race"); }, { once: true });
+  const ed = $("#rc-edit", dlg); if (ed) ed.onclick = () => openRaceForm(r);
+  const rm = $("#rc-rm", dlg);
+  if (rm) rm.onclick = () => {
+    if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = "한 번 더 누르면 캘린더에서 빠집니다"; return; }
+    busy(rm, async () => { await api.raceRemove(state.adminToken, r.id); await refresh(); dlg.close(); viewRace(); toast("대회를 뺐습니다"); });
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
+// 운영진: 대회 넣기·고치기. 모르는 날짜는 비워 두면 "미정"
+function openRaceForm(r) {
+  const dlg = $("#dlg"), v = r || { kind: "trail", region: "jeju" };
+  const opt = (map, cur) => Object.entries(map).map(([k, txt]) => `<option value="${k}"${cur === k ? " selected" : ""}>${txt}</option>`).join("");
+  dlg.innerHTML = `
+    <form class="sheet race-form" id="rf-form" novalidate>
+      <button type="button" class="close" id="rf-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>${r ? "대회 고치기" : "대회 넣기"}</h2>
+      <label class="field">대회 이름<input name="name" maxlength="60" autocomplete="off" value="${esc(v.name)}" placeholder="예: 트랜스제주 by UTMB"></label>
+      <div class="rf-row"><label class="field">종류<select name="kind">${opt(RACE_KIND, v.kind)}</select></label><label class="field">지역<select name="region">${opt(RACE_REGION, v.region)}</select></label></div>
+      <label class="field">장소<input name="place" maxlength="40" autocomplete="off" value="${esc(v.place)}" placeholder="예: 서귀포 돈내코"></label>
+      <div class="rf-row"><label class="field">대회 날짜<input name="race_start" type="date" value="${esc(v.race_start)}"></label><label class="field">끝나는 날<input name="race_end" type="date" value="${esc(v.race_end)}"></label></div>
+      <div class="rf-row"><label class="field">신청 시작<input name="reg_open" type="date" value="${esc(v.reg_open)}"></label><label class="field">신청 마감<input name="reg_close" type="date" value="${esc(v.reg_close)}"></label></div>
+      <label class="field">신청 메모<input name="reg_note" maxlength="60" autocomplete="off" value="${esc(v.reg_note)}" placeholder="예: 추첨제, 10시 오픈"></label>
+      <label class="field">거리<input name="distances" maxlength="80" autocomplete="off" value="${esc(v.distances)}" placeholder="예: 100K · 50K · 20K"></label>
+      <label class="field">공식 사이트<input name="url" type="url" maxlength="300" autocomplete="off" value="${esc(v.url)}" placeholder="https://"></label>
+      <label class="field">메모<input name="note" maxlength="100" autocomplete="off" value="${esc(v.note)}" placeholder="날짜 미정이면 예: 2026년엔 10/2~4"></label>
+      <p class="small">모르는 날짜는 비워 두면 "미정"으로 보입니다. 하루짜리 대회는 끝나는 날을 비워 둡니다.</p>
+      <button class="btn" id="rf-go">${r ? "고치기" : "넣기"}</button>
+    </form>`;
+  $("#rf-close").onclick = () => (r ? openRace(r.id) : dlg.close());
+  $("#rf-form").onsubmit = e => {
+    e.preventDefault();
+    const f = e.target, val = n => f[n].value.trim();
+    const d = Object.fromEntries(["name", "kind", "region", "place", "race_start", "race_end", "reg_open", "reg_close", "reg_note", "distances", "url", "note"].map(n => [n, val(n)]));
+    if (!d.name) { f.name.focus(); return toast("대회 이름을 적어 주십시오", true); }
+    if (d.race_end && !d.race_start) { f.race_start.focus(); return toast("대회 날짜(시작)를 먼저 적어 주십시오", true); }
+    if (d.race_end && d.race_end < d.race_start) { f.race_end.focus(); return toast("끝나는 날이 대회 날짜보다 앞입니다", true); }
+    if (d.reg_open && d.reg_close && d.reg_close < d.reg_open) { f.reg_close.focus(); return toast("신청 마감이 신청 시작보다 앞입니다", true); }
+    if (d.url && !/^https?:\/\/\S+\.\S+/.test(d.url)) { f.url.focus(); return toast("공식 사이트 주소를 https:// 로 시작하게 적어 주십시오", true); }
+    if (d.race_end === d.race_start) d.race_end = "";
+    busy($("#rf-go"), async () => {
+      const id = await api.raceSave(state.adminToken, r ? r.id : null, d);
+      await refresh(); viewRace(); openRace(id || (r && r.id));
+      toast(r ? "고쳤습니다" : "넣었습니다");
+    });
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
 /* ---------- 라우터 ---------- */
 function route() {
   renderNav();
@@ -3487,6 +3668,13 @@ function route() {
     const id = h.slice(4);
     if (openGpxs().some(g => g.id === id)) openGpx(id);
     else { history.replaceState(null, "", "#/gpx"); toast("없는 GPX입니다. 지워진 것 같습니다", true); }
+  }
+  else if (h === "race") viewRace();
+  else if (h.startsWith("race/")) {
+    viewRace();
+    const id = h.slice(5);
+    if (state.races.some(r => r.id === id)) openRace(id);
+    else history.replaceState(null, "", "#/race");
   }
   else if (h.startsWith("u/")) viewUser(h.slice(2));
   else if (h === "admin") viewAdmin();
