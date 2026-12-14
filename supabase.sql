@@ -1249,3 +1249,100 @@ do $$ begin
     perform cron.unschedule(jobid) from cron.job where jobname = 'bingo-notify-keepalive';
   end if;
 end $$;
+
+-- 17) 대회 캘린더 -----------------------------------------------------------------
+-- 트레일러닝·로드 대회의 대회 날짜와 신청 기간. 누구나 보고, 넣고 고치고 빼기는 운영진만.
+-- 날짜를 모르면 비워 두고(미정) note 에 "2026년엔 10/2~4" 처럼 지난 대회 날짜를 적는다.
+create table if not exists public.bingo_races (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 60),
+  kind text not null default 'trail' check (kind in ('trail', 'road')),
+  region text not null default 'korea' check (region in ('jeju', 'korea', 'abroad')),
+  place text not null default '' check (char_length(place) <= 40),
+  race_start date,
+  race_end date check (race_end is null or (race_start is not null and race_end >= race_start)),
+  reg_open date,
+  reg_close date check (reg_close is null or reg_open is null or reg_close >= reg_open),
+  reg_note text not null default '' check (char_length(reg_note) <= 60),
+  distances text not null default '' check (char_length(distances) <= 80),
+  url text check (url is null or (url ~ '^https?://' and char_length(url) <= 300)),
+  note text not null default '' check (char_length(note) <= 100),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.bingo_races enable row level security;
+revoke all on public.bingo_races from anon, authenticated;
+grant select on public.bingo_races to anon, authenticated;
+drop policy if exists "bingo races read" on public.bingo_races;
+create policy "bingo races read" on public.bingo_races for select using (true);
+
+-- 운영진: 넣기(p_race 가 null)와 고치기를 한 함수로. p_d 는 표의 칸 이름을 그대로 쓴 json
+create or replace function public.bingo_race_save(p_token text, p_race uuid, p_d jsonb)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid;
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if p_race is null then
+    if (select count(*) from bingo_races) >= 500 then raise exception '대회는 500개까지 넣을 수 있습니다'; end if;
+    insert into bingo_races (name) values (btrim(p_d->>'name')) returning id into v_id;
+  else
+    v_id := p_race;
+  end if;
+  update bingo_races set
+    name = btrim(p_d->>'name'),
+    kind = coalesce(nullif(p_d->>'kind', ''), 'trail'),
+    region = coalesce(nullif(p_d->>'region', ''), 'korea'),
+    place = btrim(coalesce(p_d->>'place', '')),
+    race_start = nullif(p_d->>'race_start', '')::date,
+    race_end = nullif(p_d->>'race_end', '')::date,
+    reg_open = nullif(p_d->>'reg_open', '')::date,
+    reg_close = nullif(p_d->>'reg_close', '')::date,
+    reg_note = btrim(coalesce(p_d->>'reg_note', '')),
+    distances = btrim(coalesce(p_d->>'distances', '')),
+    url = nullif(btrim(coalesce(p_d->>'url', '')), ''),
+    note = btrim(coalesce(p_d->>'note', '')),
+    updated_at = now()
+  where id = v_id;
+  if not found then raise exception '없는 대회입니다'; end if;
+  return v_id;
+end $$;
+
+create or replace function public.bingo_race_remove(p_token text, p_race uuid)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not bingo__is_admin(p_token) then raise exception '운영진 로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  delete from bingo_races where id = p_race;
+  if not found then raise exception '없는 대회입니다'; end if;
+end $$;
+
+revoke execute on function public.bingo_race_save(text, uuid, jsonb), public.bingo_race_remove(text, uuid) from public;
+grant execute on function public.bingo_race_save(text, uuid, jsonb), public.bingo_race_remove(text, uuid) to anon, authenticated;
+
+-- 첫 데이터(2026-12-14 조사: 각 대회 공식 사이트, 마라톤온라인, UTMB·ITRA). 표가 비어 있을 때만 넣는다
+insert into public.bingo_races (name, kind, region, place, race_start, race_end, reg_open, reg_close, reg_note, distances, url, note)
+select name, kind, region, place, race_start::date, race_end::date, reg_open::date, reg_close::date, reg_note, distances, url, note from (values
+  ('파타고니아 제주국제트레일러닝', 'trail', 'jeju', '제주', '2027-04-08', '2027-04-11', null, null, '신청 일정 미정', '100K · 36K · 10K', 'https://www.jejutrail.com', '종목별 날짜는 아직 안 나옴'),
+  ('트랜스제주 by UTMB', 'trail', 'jeju', '제주', null, null, null, null, 'UTMB 인덱스 필요', '100M · 100K · 60K · 20K', 'https://transjeju.utmb.world', '2026년엔 10/2~4, 신청은 3/18 시작'),
+  ('한라산 트레일러닝', 'trail', 'jeju', '서귀포 돈내코', null, null, null, null, '', '100M · 100K · 50K · 36K · 10K', null, '2026년엔 6/6'),
+  ('제주 오름 트레일', 'trail', 'jeju', '제주', null, null, null, null, '', '30K', null, '2026년엔 6/13'),
+  ('제주 국제울트라마라톤', 'road', 'jeju', '제주 해안도로', null, null, null, null, '', '200K · 100K · 50K', null, '2026년엔 4/4'),
+  ('제주MBC 국제평화마라톤', 'road', 'jeju', '한림종합운동장', null, null, null, null, '', '하프 · 10K', null, '2026년엔 2/22'),
+  ('제주관광마라톤 축제', 'road', 'jeju', '구좌종합운동장', null, null, null, null, '', '풀 · 하프 · 10K', null, '2026년엔 6/7'),
+  ('제주감귤마라톤', 'road', 'jeju', '조천운동장', null, null, null, null, '', '풀 · 하프 · 10K', 'https://marathon.ihalla.com', '2026년엔 11/15'),
+  ('거제100K', 'trail', 'korea', '경남 거제', '2027-05-22', null, '2027-02-01', null, '10시 시작 예정', 'P100 · P64 · P37 · P15', 'https://www.geoje100k.kr', 'P100·P64는 ITRA·UTMB 인덱스 자격 필요'),
+  ('장수트레일레이스 Spring', 'trail', 'korea', '전북 장수', '2027-04-03', null, null, null, '', '70K · 38.7K · 20.1K', null, ''),
+  ('지리산 화대종주 클라이마톤', 'trail', 'korea', '전남 구례', '2027-05-16', null, null, '2027-04-30', '', '48K · 40K · 34K · 21K', null, ''),
+  ('설악 공룡능선 울트라트레일', 'trail', 'korea', '강원 한계령', '2027-09-26', null, null, '2027-08-15', '', '27K · 22K', null, ''),
+  ('장수트레일레이스 Fall', 'trail', 'korea', '전북 장수', '2027-09-25', null, null, null, '', '100K · JTR Miler · 40K', null, ''),
+  ('코리아50K', 'trail', 'korea', '경기 동두천', null, null, null, null, '', '50K · 20K · 10K', null, '2026년엔 4/25'),
+  ('서울100K', 'trail', 'korea', '서울', null, null, null, null, '', '100K · 50K · 20K', null, '2026년엔 9월'),
+  ('울주 트레일 나인피크', 'trail', 'korea', '울산 울주', null, null, null, null, '', '122K · 96K · 45K · 26K', null, '2026년엔 10/30~11/1'),
+  ('대구마라톤', 'road', 'korea', '대구 국채보상운동기념공원', '2027-02-28', null, null, null, '', '풀 · 10K · 5K', null, ''),
+  ('서울마라톤', 'road', 'korea', '서울 광화문광장', '2027-03-21', null, null, null, '', '풀 · 10K', 'https://seoul-marathon.com', ''),
+  ('춘천마라톤', 'road', 'korea', '강원 춘천', null, null, null, null, '', '풀 · 10K', null, '2026년엔 10/25'),
+  ('JTBC 서울마라톤', 'road', 'korea', '서울', null, null, null, null, '', '풀 · 10K', null, '보통 11월 초'),
+  ('UTMB 몽블랑', 'trail', 'abroad', '프랑스 샤모니', '2027-08-22', '2027-08-28', '2027-01-19', '2027-01-28', '추첨 신청, 결과 2/2', 'UTMB · CCC · OCC · TDS 등', 'https://montblanc.utmb.world', 'TDS는 1/21 선착순'),
+  ('웨스턴 스테이츠 100', 'trail', 'abroad', '미국 캘리포니아', '2027-06-26', '2027-06-27', null, null, '추첨 끝남 (2026-12-05)', '100M', 'https://www.wser.org', '')
+) as v(name, kind, region, place, race_start, race_end, reg_open, reg_close, reg_note, distances, url, note)
+where not exists (select 1 from public.bingo_races);
+notify pgrst, 'reload schema';

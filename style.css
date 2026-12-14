@@ -588,14 +588,14 @@ textarea { resize: vertical; }
   #nav .nav-sec { display: none; }
   .tabbar {
     --i: 0;
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 25;
+    display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; z-index: 25;
     left: .75rem; right: .75rem; bottom: calc(.625rem + env(safe-area-inset-bottom, 0px)); height: 3.25rem; padding: .25rem;
     border-radius: 999px; background: rgba(13,63,45,.62);
     -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
     box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,243,220,.14);
   }
   .tab-ind {
-    position: absolute; top: .25rem; bottom: .25rem; left: .25rem; width: calc((100% - .5rem) / 5); border-radius: 999px;
+    position: absolute; top: .25rem; bottom: .25rem; left: .25rem; width: calc((100% - .5rem) / 6); border-radius: 999px;
     background: rgba(253,177,42,.18); box-shadow: inset 0 0 0 1px rgba(253,177,42,.35);
     transform: translateX(calc(var(--i) * 100%)); transition: transform .42s cubic-bezier(.34,1.45,.5,1), opacity .2s;
   }
@@ -1238,3 +1238,35 @@ body.map-full { overflow: hidden; }
 #pu-box { display: grid; gap: .625rem; justify-items: start; margin: 0 0 .75rem; }
 #pu-box label { display: grid; gap: .25rem; }
 #pu-box input { font: inherit; padding: .5rem .625rem; border: 1px solid currentColor; border-radius: .5rem; min-width: 14rem; }
+/* 대회 캘린더 */
+.race-chips button b { margin-left: .3rem; font-variant-numeric: tabular-nums; opacity: .7; }
+.race-chips button[aria-selected=true] b { opacity: 1; }
+#app h2.race-month { margin: 1.5rem 0 .625rem; font-size: 1.125rem; }
+.race-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+@media (min-width: 40rem) { .race-list { grid-template-columns: 1fr 1fr; } }
+.race-list > li { display: flex; }
+.race-card { position: relative; display: grid; grid-template-columns: 3.25rem 1fr; gap: .75rem; align-items: start; width: 100%; padding: .75rem .875rem .75rem .75rem; border: 0; border-radius: 1.125rem; background: var(--cream); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--body); }
+@media (hover: hover) { .race-card:hover { background: #ffe2b5; } }
+.race-card.done { opacity: .6; }
+.race-date { display: grid; justify-items: center; align-content: center; gap: .125rem; min-height: 3.25rem; border-radius: .75rem; background: rgba(201,56,0,.1); color: var(--track-deep); }
+.race-card.k-road .race-date { background: rgba(20,87,63,.1); color: var(--forest); }
+.race-date b { font: 800 1.375rem/1 var(--body); font-variant-numeric: tabular-nums; }
+.race-date b.tbd { font-size: .875rem; }
+.race-date small { font-size: .6875rem; font-weight: 700; line-height: 1; }
+.race-body { display: grid; gap: .25rem; min-width: 0; padding-right: 2.75rem; }
+.race-card .item-title { font-size: .9688rem; }
+.race-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .375rem; margin-top: .125rem; }
+.race-tags .tagc { font-size: .75rem; padding: .05rem .45rem; }
+.tagc.k { border-color: rgba(15,53,38,.35); }
+.tagc.reg.open { background: var(--track); border-color: var(--track); color: var(--cream); }
+.tagc.reg.soon { background: var(--sun); border-color: var(--sun); }
+.tagc.reg.closed { border-color: rgba(15,53,38,.35); opacity: .7; }
+.race-hint { font-size: .75rem; opacity: .75; }
+.race-dd { position: absolute; top: .75rem; right: .875rem; font: 800 .75rem/1 var(--body); font-variant-numeric: tabular-nums; color: var(--forest); }
+.race-past-btn { display: block; margin: 1.5rem auto .75rem; color: var(--cream); }
+.race-list.past { margin-top: .5rem; }
+.race-src { margin: 1.75rem 0 0; text-align: center; opacity: .7; text-wrap: balance; }
+.race-sheet .it-tags .tagc.reg.closed { color: var(--ink); }
+.race-sheet .btn + .btn { margin-top: .5rem; }
+.rf-row { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.race-form input[type=date] { min-width: 0; width: 100%; }
