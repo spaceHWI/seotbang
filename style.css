@@ -1270,3 +1270,35 @@ body.map-full { overflow: hidden; }
 .race-sheet .btn + .btn { margin-top: .5rem; }
 .rf-row { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
 .race-form input[type=date] { min-width: 0; width: 100%; }
+/* 대회 캘린더: 달력 보기 */
+.race-tools { margin: 0 0 .75rem; }
+.race-cal { padding: 1rem .875rem .75rem; border-radius: 1.125rem; background: var(--cream); color: var(--ink); }
+.rc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+#app .rc-head h2 { margin: 0; color: var(--track-deep); font-size: 1.25rem; }
+.rc-nav { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--forest); cursor: pointer; }
+@media (hover: hover) { .rc-nav:hover { background: rgba(20,87,63,.1); } }
+.rc-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rc-wk, .rc-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.rc-wk { padding-bottom: .25rem; font-size: .75rem; font-weight: 700; text-align: center; opacity: .6; }
+.rc-wk span:first-child { color: var(--track-deep); opacity: 1; }
+.rc-grid { gap: 2px; }
+.rc-cell { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .2rem; min-height: 3rem; padding: .35rem 0 .25rem; border: 0; border-radius: .625rem; background: transparent; color: var(--ink); font-family: var(--body); }
+.rc-cell b { font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.rc-cell.past { opacity: .4; }
+.rc-cell.today b { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-top: -.15rem; border-radius: 999px; background: var(--forest); color: var(--cream); }
+button.rc-cell { cursor: pointer; }
+.rc-cell.has { background: rgba(253,177,42,.22); }
+.rc-cell.has b { font-weight: 800; }
+.rc-cell.rc-close { box-shadow: inset 0 0 0 1.5px var(--track); }
+.rc-cell.sel { background: var(--forest); color: var(--cream); box-shadow: none; }
+@media (hover: hover) { button.rc-cell:not(.sel):hover { background: #ffe2b5; } }
+.rc-dots { display: flex; align-items: center; gap: 3px; height: .5rem; }
+.rc-dots i, .rc-legend i { display: block; width: 6px; height: 6px; border-radius: 999px; }
+.rc-dots i.trail, .rc-legend i.trail { background: var(--track); }
+.rc-dots i.road, .rc-legend i.road { background: var(--forest); }
+.rc-cell.sel .rc-dots i.road { background: var(--cream); }
+.rc-dots small { font-size: .625rem; font-weight: 800; line-height: 1; }
+.rc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .875rem; margin: .75rem 0 0; font-size: .75rem; font-weight: 600; }
+.rc-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.rc-legend i.ring { width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--track); }
+.rc-legend .linkish { margin-left: auto; font-size: .75rem; color: var(--forest); }
