@@ -3589,10 +3589,9 @@ function raceCalHtml(rs, t) {
   for (let i = 0; i < lead; i++) cells.push(`<span class="rc-cell rc-blank" aria-hidden="true"></span>`);
   for (let d = 1; d <= days; d++) {
     const k = `${cur}-${pad(d)}`, rr = on[k] || [], cc = close[k] || [], oo = open[k] || [];
-    const kinds = [...new Set(rr.map(r => r.kind))];
     const cls = ["rc-cell", k === t ? "today" : "", k < t ? "past" : "", rr.length ? "has" : "", cc.length || oo.length ? "reg" : "", state.raceDay === k ? "sel" : ""].filter(Boolean).join(" ");
     cells.push(rr.length || cc.length || oo.length
-      ? `<button type="button" class="${cls}" data-rd="${k}" aria-pressed="${state.raceDay === k}" aria-label="${m}월 ${d}일${rr.length ? ` 대회 ${rr.length}개` : ""}${oo.length ? ` 신청 시작 ${oo.length}개` : ""}${cc.length ? ` 신청 마감 ${cc.length}개` : ""}"><b>${d}</b>${rr.length ? `<span class="rc-dots">${kinds.map(kd => `<i class="${kd}"></i>`).join("")}${rr.length > 1 ? `<small>${rr.length}</small>` : ""}</span>` : ""}${oo.length ? `<span class="rc-tag open">신청</span>` : ""}${cc.length ? `<span class="rc-tag end">마감</span>` : ""}</button>`
+      ? `<button type="button" class="${cls}" data-rd="${k}" aria-pressed="${state.raceDay === k}" aria-label="${m}월 ${d}일${rr.length ? ` 대회 ${rr.length}개` : ""}${oo.length ? ` 신청 시작 ${oo.length}개` : ""}${cc.length ? ` 신청 마감 ${cc.length}개` : ""}"><b>${d}</b>${rr.slice(0, 2).map(r => `<span class="rc-name ${r.kind}">${esc(r.name)}</span>`).join("")}${rr.length > 2 ? `<small class="rc-more">+${rr.length - 2}</small>` : ""}${oo.length ? `<span class="rc-tag open">신청</span>` : ""}${cc.length ? `<span class="rc-tag end">마감</span>` : ""}</button>`
       : `<span class="${cls}"><b>${d}</b></span>`);
   }
   const inMonth = r => (r.race_start && (ym(r.race_start) === cur || ym(r.race_end || r.race_start) === cur)) || (r.reg_close && ym(r.reg_close) === cur) || (r.reg_open && ym(r.reg_open) === cur);
