@@ -556,7 +556,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, raceView: localStorage.getItem("stb-race-view") === "list" ? "list" : "cal", raceMonth: "", raceDay: "", showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, raceView: localStorage.getItem("stb-race-view") === "list" ? "list" : "cal", raceMonth: "", raceDay: "", raceSlide: "", showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -3556,7 +3556,22 @@ function viewRace() {
   app.querySelectorAll("[data-race]").forEach(b => (b.onclick = () => openRace(b.dataset.race)));
   const pb = $("#race-past"); if (pb) pb.onclick = () => { state.racePast = !state.racePast; viewRace(); };
   app.querySelectorAll("[data-rv]").forEach(b => (b.onclick = () => { state.raceView = b.dataset.rv; localStorage.setItem("stb-race-view", state.raceView); viewRace(); }));
-  app.querySelectorAll("[data-rm]").forEach(b => (b.onclick = () => { state.raceMonth = b.dataset.rm; state.raceDay = ""; viewRace(); }));
+  app.querySelectorAll("[data-rm]").forEach(b => (b.onclick = () => { state.raceSlide = b.dataset.rm > state.raceMonth ? "next" : "prev"; state.raceMonth = b.dataset.rm; state.raceDay = ""; viewRace(); }));
+  // 달력을 손가락으로 좌우로 밀면 달 넘기기
+  const cal = app.querySelector(".race-cal");
+  if (cal) {
+    const g = cal.querySelector(".rc-grid");
+    if (state.raceSlide && g && !matchMedia("(prefers-reduced-motion: reduce)").matches) g.classList.add("rc-in-" + state.raceSlide);
+    state.raceSlide = "";
+    let sx = 0, sy = 0, on = false;
+    cal.addEventListener("touchstart", e => { if (e.touches.length !== 1) return (on = false); on = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    cal.addEventListener("touchend", e => {
+      if (!on) return; on = false;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      cal.querySelector(`.rc-head .rc-nav:${dx < 0 ? "last" : "first"}-of-type`)?.click();
+    }, { passive: true });
+  }
   app.querySelectorAll("[data-rd]").forEach(b => (b.onclick = () => { state.raceDay = state.raceDay === b.dataset.rd ? "" : b.dataset.rd; viewRace(); }));
   const nb = $("#race-new"); if (nb) nb.onclick = () => openRaceForm(null);
 }
