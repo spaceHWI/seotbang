@@ -1322,3 +1322,9 @@ button.rc-cell { cursor: pointer; }
 .rc-in-prev { animation: rc-in-prev .22s ease-out; }
 @keyframes rc-in-next { from { opacity: 0; transform: translateX(24px); } }
 @keyframes rc-in-prev { from { opacity: 0; transform: translateX(-24px); } }
+/* 달력 높이 고정: 6줄, 줄 높이 같게(이름이 길거나 많아도 칸 안에서 자름) */
+.rc-grid { grid-template-rows: repeat(6, 4.375rem); will-change: transform; }
+.rc-cell { min-height: 0; height: 100%; }
+.race-cal { overflow: hidden; }
+@keyframes rc-in-next { from { opacity: 0; transform: translateX(48px); } }
+@keyframes rc-in-prev { from { opacity: 0; transform: translateX(-48px); } }

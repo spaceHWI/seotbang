@@ -3563,14 +3563,31 @@ function viewRace() {
     const g = cal.querySelector(".rc-grid");
     if (state.raceSlide && g && !matchMedia("(prefers-reduced-motion: reduce)").matches) g.classList.add("rc-in-" + state.raceSlide);
     state.raceSlide = "";
-    let sx = 0, sy = 0, on = false;
-    cal.addEventListener("touchstart", e => { if (e.touches.length !== 1) return (on = false); on = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-    cal.addEventListener("touchend", e => {
-      if (!on) return; on = false;
-      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      cal.querySelector(`.rc-head .rc-nav:${dx < 0 ? "last" : "first"}-of-type`)?.click();
+    // 끄는 동안 달력이 손가락을 따라 움직이고, 충분히 밀면 그 방향으로 빠지며 옆 달로 넘어간다
+    let sx = 0, sy = 0, dx = 0, on = false, dir = "";
+    const reset = () => { if (!g) return; g.style.transition = "transform .2s ease-out, opacity .2s"; g.style.transform = ""; g.style.opacity = ""; };
+    cal.addEventListener("touchstart", e => { if (e.touches.length !== 1) return (on = false); on = true; dir = ""; dx = 0; sx = e.touches[0].clientX; sy = e.touches[0].clientY; if (g) g.style.transition = "none"; }, { passive: true });
+    cal.addEventListener("touchmove", e => {
+      if (!on || !g) return;
+      const mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+      if (!dir && Math.abs(mx) + Math.abs(my) > 8) dir = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+      if (dir !== "x") return;
+      dx = mx;
+      g.style.transform = `translateX(${dx}px)`;
+      g.style.opacity = String(1 - Math.min(Math.abs(dx) / g.offsetWidth, 1) * .6);
     }, { passive: true });
+    const end = () => {
+      if (!on) return; on = false;
+      if (dir !== "x" || Math.abs(dx) < Math.min(60, (g?.offsetWidth || 300) * .18)) return reset();
+      const nav = cal.querySelector(`.rc-head .rc-nav:${dx < 0 ? "last" : "first"}-of-type`);
+      if (!g || matchMedia("(prefers-reduced-motion: reduce)").matches) return nav?.click();
+      g.style.transition = "transform .14s ease-in, opacity .14s";
+      g.style.transform = `translateX(${dx < 0 ? -g.offsetWidth : g.offsetWidth}px)`;
+      g.style.opacity = "0";
+      setTimeout(() => nav?.click(), 140);
+    };
+    cal.addEventListener("touchend", end, { passive: true });
+    cal.addEventListener("touchcancel", () => { on = false; reset(); }, { passive: true });
   }
   app.querySelectorAll("[data-rd]").forEach(b => (b.onclick = () => { state.raceDay = state.raceDay === b.dataset.rd ? "" : b.dataset.rd; viewRace(); }));
   const nb = $("#race-new"); if (nb) nb.onclick = () => openRaceForm(null);
@@ -3609,6 +3626,8 @@ function raceCalHtml(rs, t) {
       ? `<button type="button" class="${cls}" data-rd="${k}" aria-pressed="${state.raceDay === k}" aria-label="${m}월 ${d}일${rr.length ? ` 대회 ${rr.length}개` : ""}${oo.length ? ` 신청 시작 ${oo.length}개` : ""}${cc.length ? ` 신청 마감 ${cc.length}개` : ""}"><b>${d}</b>${rr.slice(0, 2).map(r => `<span class="rc-name ${r.kind}">${esc(r.name)}</span>`).join("")}${rr.length > 2 ? `<small class="rc-more">+${rr.length - 2}</small>` : ""}${oo.length ? `<span class="rc-tag open">신청</span>` : ""}${cc.length ? `<span class="rc-tag end">마감</span>` : ""}</button>`
       : `<span class="${cls}"><b>${d}</b></span>`);
   }
+  // 어느 달이든 6줄로 채워 달을 넘겨도 달력 높이가 그대로
+  while (cells.length < 42) cells.push(`<span class="rc-cell rc-blank" aria-hidden="true"></span>`);
   const inMonth = r => (r.race_start && (ym(r.race_start) === cur || ym(r.race_end || r.race_start) === cur)) || (r.reg_close && ym(r.reg_close) === cur) || (r.reg_open && ym(r.reg_open) === cur);
   const pick = state.raceDay ? [...new Set([...(on[state.raceDay] || []), ...(open[state.raceDay] || []), ...(close[state.raceDay] || [])])] : rs.filter(inMonth);
   pick.sort((a, b) => (a.race_start || "9").localeCompare(b.race_start || "9"));
