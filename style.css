@@ -1289,7 +1289,6 @@ body.map-full { overflow: hidden; }
 button.rc-cell { cursor: pointer; }
 .rc-cell.has { background: rgba(253,177,42,.22); }
 .rc-cell.has b { font-weight: 800; }
-.rc-cell.rc-close { box-shadow: inset 0 0 0 1.5px var(--track); }
 .rc-cell.sel { background: var(--forest); color: var(--cream); box-shadow: none; }
 @media (hover: hover) { button.rc-cell:not(.sel):hover { background: #ffe2b5; } }
 .rc-dots { display: flex; align-items: center; gap: 3px; height: .5rem; }
@@ -1300,5 +1299,10 @@ button.rc-cell { cursor: pointer; }
 .rc-dots small { font-size: .625rem; font-weight: 800; line-height: 1; }
 .rc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .875rem; margin: .75rem 0 0; font-size: .75rem; font-weight: 600; }
 .rc-legend span { display: inline-flex; align-items: center; gap: .3rem; }
-.rc-legend i.ring { width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--track); }
 .rc-legend .linkish { margin-left: auto; font-size: .75rem; color: var(--forest); }
+.rc-cell { min-height: 3.375rem; gap: .15rem; }
+.rc-tag { display: block; padding: .05rem .25rem; border-radius: .3rem; font-size: .5625rem; font-weight: 800; font-style: normal; line-height: 1.25; letter-spacing: -.02em; white-space: nowrap; }
+.rc-tag.open { background: var(--forest); color: var(--cream); }
+.rc-tag.end { background: var(--cream); color: var(--track-deep); box-shadow: inset 0 0 0 1.2px var(--track-deep); }
+.rc-cell.sel .rc-tag.open { background: var(--cream); color: var(--forest); }
+.rc-legend em.rc-tag { display: inline-block; }

@@ -3566,14 +3566,14 @@ function raceCalHtml(rs, t) {
   const ym = d => d.slice(0, 7);
   const firstUp = rs.filter(r => r.race_start && !raceDone(r, t)).map(r => r.race_start).sort()[0];
   // 처음엔 가장 가까운 대회나 신청 마감이 있는 달
-  const next = rs.flatMap(r => [r.race_start, r.reg_close]).filter(d => d && d >= t).sort()[0];
+  const next = rs.flatMap(r => [r.race_start, r.reg_open, r.reg_close]).filter(d => d && d >= t).sort()[0];
   if (!state.raceMonth) state.raceMonth = ym(next || t);
   const cur = state.raceMonth, [y, m] = cur.split("-").map(Number);
   const shift = n => { const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
   const pad = n => String(n).padStart(2, "0");
   const days = new Date(y, m, 0).getDate(), lead = new Date(y, m - 1, 1).getDay();
   // 날마다: 대회(여러 날 대회는 기간 내내), 신청 마감
-  const on = {}, close = {};
+  const on = {}, close = {}, open = {};
   rs.forEach(r => {
     if (r.race_start) {
       const end = r.race_end || r.race_start;
@@ -3583,21 +3583,22 @@ function raceCalHtml(rs, t) {
       }
     }
     if (r.reg_close) (close[r.reg_close] = close[r.reg_close] || []).push(r);
+    if (r.reg_open) (open[r.reg_open] = open[r.reg_open] || []).push(r);
   });
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push(`<span class="rc-cell rc-blank" aria-hidden="true"></span>`);
   for (let d = 1; d <= days; d++) {
-    const k = `${cur}-${pad(d)}`, rr = on[k] || [], cc = close[k] || [];
+    const k = `${cur}-${pad(d)}`, rr = on[k] || [], cc = close[k] || [], oo = open[k] || [];
     const kinds = [...new Set(rr.map(r => r.kind))];
-    const cls = ["rc-cell", k === t ? "today" : "", k < t ? "past" : "", rr.length ? "has" : "", cc.length ? "rc-close" : "", state.raceDay === k ? "sel" : ""].filter(Boolean).join(" ");
-    cells.push(rr.length || cc.length
-      ? `<button type="button" class="${cls}" data-rd="${k}" aria-pressed="${state.raceDay === k}" aria-label="${m}월 ${d}일 대회 ${rr.length}개${cc.length ? `, 신청 마감 ${cc.length}개` : ""}"><b>${d}</b><span class="rc-dots">${kinds.map(kd => `<i class="${kd}"></i>`).join("")}${rr.length > 1 ? `<small>${rr.length}</small>` : ""}</span></button>`
+    const cls = ["rc-cell", k === t ? "today" : "", k < t ? "past" : "", rr.length ? "has" : "", cc.length || oo.length ? "reg" : "", state.raceDay === k ? "sel" : ""].filter(Boolean).join(" ");
+    cells.push(rr.length || cc.length || oo.length
+      ? `<button type="button" class="${cls}" data-rd="${k}" aria-pressed="${state.raceDay === k}" aria-label="${m}월 ${d}일${rr.length ? ` 대회 ${rr.length}개` : ""}${oo.length ? ` 신청 시작 ${oo.length}개` : ""}${cc.length ? ` 신청 마감 ${cc.length}개` : ""}"><b>${d}</b>${rr.length ? `<span class="rc-dots">${kinds.map(kd => `<i class="${kd}"></i>`).join("")}${rr.length > 1 ? `<small>${rr.length}</small>` : ""}</span>` : ""}${oo.length ? `<span class="rc-tag open">신청</span>` : ""}${cc.length ? `<span class="rc-tag end">마감</span>` : ""}</button>`
       : `<span class="${cls}"><b>${d}</b></span>`);
   }
-  const inMonth = r => (r.race_start && (ym(r.race_start) === cur || ym(r.race_end || r.race_start) === cur)) || (r.reg_close && ym(r.reg_close) === cur);
-  const pick = state.raceDay ? [...new Set([...(on[state.raceDay] || []), ...(close[state.raceDay] || [])])] : rs.filter(inMonth);
+  const inMonth = r => (r.race_start && (ym(r.race_start) === cur || ym(r.race_end || r.race_start) === cur)) || (r.reg_close && ym(r.reg_close) === cur) || (r.reg_open && ym(r.reg_open) === cur);
+  const pick = state.raceDay ? [...new Set([...(on[state.raceDay] || []), ...(open[state.raceDay] || []), ...(close[state.raceDay] || [])])] : rs.filter(inMonth);
   pick.sort((a, b) => (a.race_start || "9").localeCompare(b.race_start || "9"));
-  const title = state.raceDay ? `${m}월 ${Number(state.raceDay.slice(8))}일` : `${m}월 대회·마감`;
+  const title = state.raceDay ? `${m}월 ${Number(state.raceDay.slice(8))}일` : `${m}월 대회·신청`;
   const tbdN = rs.filter(r => !r.race_start && !raceDone(r, t)).length;
   return `
     <section class="race-cal" aria-label="${y}년 ${m}월 달력">
@@ -3608,7 +3609,7 @@ function raceCalHtml(rs, t) {
       </div>
       <div class="rc-wk" aria-hidden="true">${WEEK.map(w => `<span>${w}</span>`).join("")}</div>
       <div class="rc-grid">${cells.join("")}</div>
-      <p class="rc-legend"><span><i class="trail"></i>트레일</span><span><i class="road"></i>로드</span><span><i class="ring"></i>신청 마감</span>${cur !== ym(t) ? `<button type="button" class="linkish" data-rm="${ym(t)}">이번 달</button>` : firstUp && ym(firstUp) !== cur ? `<button type="button" class="linkish" data-rm="${ym(firstUp)}">다음 대회로</button>` : ""}</p>
+      <p class="rc-legend"><span><i class="trail"></i>트레일 대회</span><span><i class="road"></i>로드 대회</span><span><em class="rc-tag open">신청</em>신청 시작</span><span><em class="rc-tag end">마감</em>신청 마감</span>${cur !== ym(t) ? `<button type="button" class="linkish" data-rm="${ym(t)}">이번 달</button>` : firstUp && ym(firstUp) !== cur ? `<button type="button" class="linkish" data-rm="${ym(firstUp)}">다음 대회로</button>` : ""}</p>
     </section>
     <h2 class="race-month">${title}</h2>
     ${pick.length ? `<ul class="race-list">${pick.map(raceCard).join("")}</ul>` : `<p class="empty">${state.raceDay ? "이 날엔 대회가 없습니다." : "이 달엔 대회가 없습니다. 옆 달로 넘겨 보세요."}</p>`}
