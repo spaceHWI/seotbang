@@ -556,7 +556,7 @@ const api = LIVE ? liveApi() : demoApi();
 /* ---------- 상태 ---------- */
 const ME_KEY = "stb-bingo-me";
 const state = {
-  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
+  players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, raceView: localStorage.getItem("stb-race-view") === "cal" ? "cal" : "list", raceMonth: "", raceDay: "", showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
   me: (() => { try { const m = JSON.parse(localStorage.getItem(ME_KEY)); return m && m.token ? m : null; } catch { return null; } })(),
   adminToken: sessionStorage.getItem("stb-bingo-admin") || "",
   adminFilter: "pending", adminTab: "review",
@@ -3542,16 +3542,77 @@ function viewRace() {
     <div class="chips race-chips" role="tablist" aria-label="대회 종류">
       ${RACE_FILTERS.map(([v, txt]) => { const n = live.filter(r => raceMatch(r, v)).length; return `<button type="button" role="tab" data-rf="${v}" aria-selected="${f === v}"${n ? "" : ' class="zero"'}><span>${txt}</span><b>${n}</b></button>`; }).join("")}
     </div>
+    <div class="gpx-tools race-tools"><span class="gpx-count">대회 ${list.length}개</span>
+      <div class="seg" role="group" aria-label="보기">${[["list", "목록"], ["cal", "달력"]].map(([v, txt]) => `<button type="button" data-rv="${v}" aria-pressed="${state.raceView === v}">${txt}</button>`).join("")}</div>
+    </div>
+    ${state.raceView === "cal" ? raceCalHtml(all.filter(r => raceMatch(r, f)), t) : `
     ${months.map(m => `<h2 class="race-month">${monthTitle(m.k)}</h2><ul class="race-list">${m.rs.map(raceCard).join("")}</ul>`).join("")}
     ${tbd.length ? `<h2 class="race-month">날짜 미정</h2><ul class="race-list">${tbd.map(raceCard).join("")}</ul>` : ""}
-    ${!list.length ? `<p class="empty">${f ? "이 종류에는 다가오는 대회가 없습니다." : "아직 넣은 대회가 없습니다."}</p>` : ""}
-    ${past.length ? `<button type="button" class="linkish race-past-btn" id="race-past" aria-expanded="${state.racePast}">${state.racePast ? "지난 대회 접기" : `지난 대회 ${past.length}개 보기`}</button>
+    ${!list.length ? `<p class="empty">${f ? "이 종류에는 다가오는 대회가 없습니다." : "아직 넣은 대회가 없습니다."}</p>` : ""}`}
+    ${past.length && state.raceView !== "cal" ? `<button type="button" class="linkish race-past-btn" id="race-past" aria-expanded="${state.racePast}">${state.racePast ? "지난 대회 접기" : `지난 대회 ${past.length}개 보기`}</button>
       ${state.racePast ? `<ul class="race-list past">${past.map(raceCard).join("")}</ul>` : ""}` : ""}
     <p class="small race-src">날짜는 각 대회 공식 사이트, 마라톤온라인, UTMB·ITRA를 보고 운영진이 적습니다. 바뀔 수 있으니 신청 전에 공식 사이트를 확인해 주세요.</p>`;
   app.querySelectorAll("[data-rf]").forEach(b => (b.onclick = () => { state.raceFilter = b.dataset.rf; viewRace(); }));
   app.querySelectorAll("[data-race]").forEach(b => (b.onclick = () => openRace(b.dataset.race)));
   const pb = $("#race-past"); if (pb) pb.onclick = () => { state.racePast = !state.racePast; viewRace(); };
+  app.querySelectorAll("[data-rv]").forEach(b => (b.onclick = () => { state.raceView = b.dataset.rv; localStorage.setItem("stb-race-view", state.raceView); viewRace(); }));
+  app.querySelectorAll("[data-rm]").forEach(b => (b.onclick = () => { state.raceMonth = b.dataset.rm; state.raceDay = ""; viewRace(); }));
+  app.querySelectorAll("[data-rd]").forEach(b => (b.onclick = () => { state.raceDay = state.raceDay === b.dataset.rd ? "" : b.dataset.rd; viewRace(); }));
   const nb = $("#race-new"); if (nb) nb.onclick = () => openRaceForm(null);
+}
+
+// 달력 보기: 한 달 칸에 대회 날(트레일 주황·로드 초록 점)과 신청 마감일(테두리)을 찍고, 아래에 그 달(또는 고른 날)의 대회를 보여 준다
+function raceCalHtml(rs, t) {
+  const ym = d => d.slice(0, 7);
+  const firstUp = rs.filter(r => r.race_start && !raceDone(r, t)).map(r => r.race_start).sort()[0];
+  // 처음엔 가장 가까운 대회나 신청 마감이 있는 달
+  const next = rs.flatMap(r => [r.race_start, r.reg_close]).filter(d => d && d >= t).sort()[0];
+  if (!state.raceMonth) state.raceMonth = ym(next || t);
+  const cur = state.raceMonth, [y, m] = cur.split("-").map(Number);
+  const shift = n => { const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+  const pad = n => String(n).padStart(2, "0");
+  const days = new Date(y, m, 0).getDate(), lead = new Date(y, m - 1, 1).getDay();
+  // 날마다: 대회(여러 날 대회는 기간 내내), 신청 마감
+  const on = {}, close = {};
+  rs.forEach(r => {
+    if (r.race_start) {
+      const end = r.race_end || r.race_start;
+      for (let d = dOf(r.race_start); d <= dOf(end); d.setDate(d.getDate() + 1)) {
+        const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        (on[k] = on[k] || []).push(r);
+      }
+    }
+    if (r.reg_close) (close[r.reg_close] = close[r.reg_close] || []).push(r);
+  });
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(`<span class="rc-cell rc-blank" aria-hidden="true"></span>`);
+  for (let d = 1; d <= days; d++) {
+    const k = `${cur}-${pad(d)}`, rr = on[k] || [], cc = close[k] || [];
+    const kinds = [...new Set(rr.map(r => r.kind))];
+    const cls = ["rc-cell", k === t ? "today" : "", k < t ? "past" : "", rr.length ? "has" : "", cc.length ? "rc-close" : "", state.raceDay === k ? "sel" : ""].filter(Boolean).join(" ");
+    cells.push(rr.length || cc.length
+      ? `<button type="button" class="${cls}" data-rd="${k}" aria-pressed="${state.raceDay === k}" aria-label="${m}월 ${d}일 대회 ${rr.length}개${cc.length ? `, 신청 마감 ${cc.length}개` : ""}"><b>${d}</b><span class="rc-dots">${kinds.map(kd => `<i class="${kd}"></i>`).join("")}${rr.length > 1 ? `<small>${rr.length}</small>` : ""}</span></button>`
+      : `<span class="${cls}"><b>${d}</b></span>`);
+  }
+  const inMonth = r => (r.race_start && (ym(r.race_start) === cur || ym(r.race_end || r.race_start) === cur)) || (r.reg_close && ym(r.reg_close) === cur);
+  const pick = state.raceDay ? [...new Set([...(on[state.raceDay] || []), ...(close[state.raceDay] || [])])] : rs.filter(inMonth);
+  pick.sort((a, b) => (a.race_start || "9").localeCompare(b.race_start || "9"));
+  const title = state.raceDay ? `${m}월 ${Number(state.raceDay.slice(8))}일` : `${m}월 대회·마감`;
+  const tbdN = rs.filter(r => !r.race_start && !raceDone(r, t)).length;
+  return `
+    <section class="race-cal" aria-label="${y}년 ${m}월 달력">
+      <div class="rc-head">
+        <button type="button" class="rc-nav" data-rm="${shift(-1)}" aria-label="이전 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2>${y === Number(t.slice(0, 4)) ? "" : `${y}년 `}${m}월</h2>
+        <button type="button" class="rc-nav" data-rm="${shift(1)}" aria-label="다음 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="rc-wk" aria-hidden="true">${WEEK.map(w => `<span>${w}</span>`).join("")}</div>
+      <div class="rc-grid">${cells.join("")}</div>
+      <p class="rc-legend"><span><i class="trail"></i>트레일</span><span><i class="road"></i>로드</span><span><i class="ring"></i>신청 마감</span>${cur !== ym(t) ? `<button type="button" class="linkish" data-rm="${ym(t)}">이번 달</button>` : firstUp && ym(firstUp) !== cur ? `<button type="button" class="linkish" data-rm="${ym(firstUp)}">다음 대회로</button>` : ""}</p>
+    </section>
+    <h2 class="race-month">${title}</h2>
+    ${pick.length ? `<ul class="race-list">${pick.map(raceCard).join("")}</ul>` : `<p class="empty">${state.raceDay ? "이 날엔 대회가 없습니다." : "이 달엔 대회가 없습니다. 옆 달로 넘겨 보세요."}</p>`}
+    ${tbdN ? `<p class="small race-src">날짜 미정 대회 ${tbdN}개는 목록 보기에 있습니다.</p>` : ""}`;
 }
 
 function raceCard(r) {
