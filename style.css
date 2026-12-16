@@ -1328,3 +1328,18 @@ button.rc-cell { cursor: pointer; }
 .race-cal { overflow: hidden; }
 @keyframes rc-in-next { from { opacity: 0; transform: translateX(48px); } }
 @keyframes rc-in-prev { from { opacity: 0; transform: translateX(-48px); } }
+
+/* 서트샷 사진: 카드(1.125rem) 안쪽 여백 6px만큼 줄인 반경으로 같은 모양의 둥근 모서리 */
+.item.shot .item-photo { border-radius: calc(1.125rem - 6px); }
+
+/* 번호표 아래 대회 D-day 두 줄. 번호표 아래쪽 뜯는 칸처럼 점선으로 나눈다 */
+.bib-race { display: grid; gap: .375rem; margin: 1.125rem -.25rem .875rem; padding-top: .875rem; border-top: 2px dashed rgba(20,87,63,.28); text-align: left; }
+.br-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .625rem; min-height: 2.5rem; padding: .375rem .5rem .375rem .375rem; border-radius: .625rem; background: rgba(20,87,63,.07); color: var(--ink); text-decoration: none; }
+.br-row:active { background: rgba(20,87,63,.14); }
+.br-k { padding: .1875rem .5rem; border-radius: 999px; background: var(--forest); color: var(--cream); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.br-row:first-child .br-k { background: var(--lake); color: var(--ink); }
+.br-n { display: flex; align-items: baseline; gap: .3rem; min-width: 0; font-size: .875rem; font-weight: 700; }
+.br-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-more { flex: none; font-size: .75rem; font-weight: 600; color: var(--forest); }
+.br-d { font: 400 1.25rem/1 var(--display); color: var(--track); letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (hover: hover) { .br-row:hover { background: rgba(20,87,63,.12); } }

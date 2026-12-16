@@ -966,7 +966,34 @@ function calDay(title, lede) {
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}
     <p class="bib-note">${calNote(k)}</p>
+    ${raceDdayHtml()}
   </section>`;
+}
+// 번호표 아래 두 줄: 가장 가까운 신청 시작·마감, 가장 가까운 대회 날. 지난 것과 날짜 미정은 뺀다.
+// 같은 날이 여럿이면 제주 → 트레일 순으로 하나를 이름에 쓰고 "외 n"을 붙인다.
+function raceDdayHtml() {
+  const t = todayStr(), rs = state.races || [];
+  const rank = r => (r.region === "jeju" ? 0 : 2) + (r.kind === "trail" ? 0 : 1);
+  const pick = ev => {
+    if (!ev.length) return null;
+    const day = ev.reduce((m, e) => (e.d < m ? e.d : m), ev[0].d);
+    const same = ev.filter(e => e.d === day).sort((a, b) => (a.k === b.k ? 0 : a.k === "마감" ? -1 : 1) || rank(a.r) - rank(b.r) || a.r.name.localeCompare(b.r.name, "ko"));
+    const top = same.filter(e => e.k === same[0].k);
+    return { ...top[0], more: top.length - 1 };
+  };
+  const reg = pick(rs.flatMap(r => [r.reg_open && r.reg_open >= t && { r, d: r.reg_open, k: "시작" }, r.reg_close && r.reg_close >= t && { r, d: r.reg_close, k: "마감" }].filter(Boolean)));
+  const race = pick(rs.filter(r => r.race_start && (r.race_end || r.race_start) >= t).map(r => ({ r, d: r.race_start < t ? t : r.race_start, k: "대회" })));
+  if (!reg && !race) return "";
+  const dd = d => { const n = daysTo(d); return n <= 0 ? "D-DAY" : `D-${n}`; };
+  const row = (e, label) => `<a class="br-row" href="#/race/${esc(e.r.id)}">
+      <span class="br-k">${label}</span>
+      <span class="br-n"><span class="br-name">${esc(e.r.name)}</span>${e.more ? `<span class="br-more">외 ${e.more}</span>` : ""}</span>
+      <b class="br-d">${dd(e.d)}</b>
+    </a>`;
+  return `<div class="bib-race" aria-label="가까운 대회 일정">
+    ${reg ? row(reg, reg.k === "시작" ? "신청 시작" : "신청 마감") : ""}
+    ${race ? row(race, "다음 대회") : ""}
+  </div>`;
 }
 // 빙고판 위에 요일 자리처럼 B I N G O를 단다.
 const calSheet = board => `<div class="cal-sheet">
