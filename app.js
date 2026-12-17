@@ -636,6 +636,32 @@ const TAB_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 1
 const TAB_BINGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><g class="dots"><circle cx="8.500" cy="8.500" r="1"/><circle cx="12" cy="8.500" r="1"/><circle cx="15.500" cy="8.500" r="1"/><circle cx="8.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="15.500" cy="12" r="1"/><circle cx="8.500" cy="15.500" r="1"/><circle cx="12" cy="15.500" r="1"/><circle cx="15.500" cy="15.500" r="1"/></g></svg>';
 const TAB_SHOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500V7a3 3 0 0 1 3-3h1.500M15.500 4H17a3 3 0 0 1 3 3v1.500M20 15.500V17a3 3 0 0 1-3 3h-1.500M8.500 20H7a3 3 0 0 1-3-3v-1.500"/><circle cx="12" cy="12" r="3.500"/></svg>';
 const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500 4.800 13.400a4.900 4.900 0 0 1 7-6.900l.2.2.2-.2a4.900 4.900 0 0 1 7 6.900z"/><path d="M7.500 12h2.300l1.400-2.300 1.800 4.300 1.300-2h2.200"/></svg>';
+// 묶음 탭 아이콘: Lucide (sparkles, mountain), ISC 라이선스
+const TAB_EVENT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg>';
+const TAB_RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>';
+// 아래 탭 묶음: 이벤트 = 빙고·서트샷, 러닝 = GPX·대회
+const GROUPS = { event: [["bingo", "미션 빙고"], ["shot", "서트샷"]], run: [["gpx", "GPX"], ["race", "대회"]] };
+const groupOf = sec => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === sec)) || "";
+function lastIn(g) {
+  let k = ""; try { k = localStorage.getItem("stb-last-" + g) || ""; } catch { /* 못 읽음 */ }
+  return GROUPS[g].some(([x]) => x === k) ? k : GROUPS[g][0][0];
+}
+// 묶음 안에서 칸을 오가는 알약 버튼(머리 위)
+function renderSubnav(sec, grp) {
+  const el = $("#subnav"); if (!el) return;
+  if (!grp) { el.hidden = true; el.innerHTML = ""; el.dataset.g = ""; return; }
+  const items = GROUPS[grp];
+  if (el.dataset.g !== grp) {
+    el.innerHTML = `<span class="sub-ind" aria-hidden="true"></span>` + items.map(([k, t]) => `<a href="#/${k}" data-k="${k}">${t}</a>`).join("");
+    el.style.setProperty("--n", items.length);
+    el.dataset.g = grp; el.classList.add("still");
+  }
+  el.hidden = false;
+  el.setAttribute("aria-label", grp === "event" ? "이벤트" : "러닝");
+  el.style.setProperty("--i", Math.max(0, items.findIndex(([k]) => k === sec)));
+  el.querySelectorAll("a").forEach(a => { const on = a.dataset.k === sec; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  requestAnimationFrame(() => el.classList.remove("still"));
+}
 function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
   if (!h) return "home";
@@ -733,7 +759,12 @@ function renderNav() {
   const admin = "";
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
-  const links = link("#/bingo", "bingo", "빙고") + link("#/shot", "shot", "서트샷") + link("#/dugeun", "dugeun", "두근") + link("#/gpx", "gpx", "GPX") + link("#/race", "race", "대회");
+  // 섹션은 넷으로 묶는다: 홈 · 이벤트(빙고·서트샷) · 러닝(GPX·대회) · 두근. 주소(#/bingo 등)는 그대로.
+  const grp = groupOf(sec);
+  if (grp) try { localStorage.setItem("stb-last-" + grp, sec); } catch { /* 저장 못 함 */ }
+  const gHref = g => "#/" + lastIn(g);
+  const glink = (g, t) => `<a href="${gHref(g)}" class="nav-sec${grp === g ? " on" : ""}"${grp === g ? ' aria-current="page"' : ""}>${t}</a>`;
+  const links = glink("event", "이벤트") + glink("run", "러닝") + link("#/dugeun", "dugeun", "두근");
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
   const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
     : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
@@ -743,16 +774,19 @@ function renderNav() {
   updateBell();
   // 휴대폰에서는 섹션 이동을 화면 아래 탭으로
   // 탭은 한 번만 그리고, 이동할 때는 표시만 옮겨서 밑판이 미끄러지듯 움직이게 한다.
-  const bar = $("#tabbar"), keys = ["home", "bingo", "shot", "dugeun", "gpx", "race"];
+  const bar = $("#tabbar"), keys = ["home", "event", "run", "dugeun"], cur = grp || sec;
   if (!bar.firstChild) {
     const tab = (h, k, t, ic) => `<a href="${h}" data-k="${k}">${ic}<span>${t}</span></a>`;
-    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab("#/bingo", "bingo", "빙고", TAB_BINGO) + tab("#/shot", "shot", "서트샷", TAB_SHOT) + tab("#/dugeun", "dugeun", "두근", TAB_DG) + tab("#/gpx", "gpx", "GPX", TAB_GPX) + tab("#/race", "race", "대회", TAB_RACE);
+    bar.innerHTML = `<span class="tab-ind" aria-hidden="true"></span>` + tab("#/", "home", "홈", TAB_HOME) + tab(gHref("event"), "event", "이벤트", TAB_EVENT) + tab(gHref("run"), "run", "러닝", TAB_RUN) + tab("#/dugeun", "dugeun", "두근", TAB_DG);
   }
-  const idx = keys.indexOf(sec);
+  // 묶음 탭은 마지막에 보던 칸으로 간다
+  bar.querySelectorAll("a[data-k=event], a[data-k=run]").forEach(a => a.setAttribute("href", gHref(a.dataset.k)));
+  renderSubnav(sec, grp);
+  const idx = keys.indexOf(cur);
   bar.style.setProperty("--i", Math.max(0, idx));
   bar.classList.toggle("no-ind", idx < 0);
   bar.querySelectorAll("a[data-k]").forEach(a => {
-    const on = a.dataset.k === sec, was = a.classList.contains("on");
+    const on = a.dataset.k === cur, was = a.classList.contains("on");
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     if (on && !was && bar.dataset.ready) { a.classList.remove("pop"); void a.offsetWidth; a.classList.add("pop"); }
