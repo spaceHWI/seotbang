@@ -639,8 +639,8 @@ const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500 
 // 묶음 탭 아이콘: Lucide (sparkles, mountain), ISC 라이선스
 const TAB_EVENT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg>';
 const TAB_RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>';
-// 아래 탭 묶음: 이벤트 = 빙고·서트샷, 러닝 = GPX·대회
-const GROUPS = { event: [["bingo", "미션 빙고"], ["shot", "서트샷"]], run: [["gpx", "GPX"], ["race", "대회"]] };
+// 아래 탭 묶음: 이벤트 = 빙고·서트샷, 러닝 = 대회·GPX
+const GROUPS = { event: [["bingo", "미션 빙고"], ["shot", "서트샷"]], run: [["race", "대회"], ["gpx", "GPX"]] };
 const groupOf = sec => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === sec)) || "";
 function lastIn(g) {
   let k = ""; try { k = localStorage.getItem("stb-last-" + g) || ""; } catch { /* 못 읽음 */ }
@@ -759,7 +759,7 @@ function renderNav() {
   const admin = "";
   const sec = currentSection();
   const link = (h, k, t) => `<a href="${h}" class="nav-sec${sec === k ? " on" : ""}"${sec === k ? ' aria-current="page"' : ""}>${t}</a>`;
-  // 섹션은 넷으로 묶는다: 홈 · 이벤트(빙고·서트샷) · 러닝(GPX·대회) · 두근. 주소(#/bingo 등)는 그대로.
+  // 섹션은 넷으로 묶는다: 홈 · 이벤트(빙고·서트샷) · 러닝(대회·GPX) · 두근. 주소(#/bingo 등)는 그대로.
   const grp = groupOf(sec);
   if (grp) try { localStorage.setItem("stb-last-" + grp, sec); } catch { /* 저장 못 함 */ }
   const gHref = g => "#/" + lastIn(g);
