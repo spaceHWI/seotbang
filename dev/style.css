@@ -1400,7 +1400,7 @@ button.rc-cell { cursor: pointer; }
 .pod-fig.hug { width: 4.25rem; } .pod-1 .pod-fig.hug { width: 5.25rem; }
 .pod-fig.hug.sd { width: 4.75rem; } .pod-1 .pod-fig.hug.sd { width: 5.75rem; }
 .pod-stage .pod-fig.hug { transform: translateX(.9rem); }
-.pod-fig .pf-gift rect { fill: var(--cream); stroke: var(--track-deep); stroke-width: 1.6; }
+.pod-fig .pf-gift rect { fill: var(--cream); stroke: var(--track-deep); stroke-width: 1; }
 .pod-fig .pf-gift text { fill: var(--track-deep); stroke: none; font: 400 12px/1 var(--display); text-anchor: middle; }
 .pod-open .pod-stage { width: 100%; }
 .pod-open .pod-stage .pod-fig.hug { transform: none; opacity: .8; }
