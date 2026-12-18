@@ -1778,7 +1778,7 @@ const POSE_POINT_R = [-7, 9, 0, -30, 52, 138, 0, -42, -86, 12, 0, 2];
 const POSE_POINT_L = [7, 30, -52, -9, 0, 42, 86, -138, 0, -12, 0, -2];
 const hop = (p, h) => { const q = p.slice(); q[10] = h; return q; };
 // 상품 껴안기: 주저앉아 두 다리를 앞으로 뻗고, 상품을 가슴에 꼭 안은 채 볼을 비빈다 (제가 정한 값)
-const POSE_HUG = [10, 90, -4, 84, -10, 68, 76, 58, 86, 16, 0, 0, 5];
+const POSE_HUG = [10, 92, -6, 88, -4, 68, 76, 58, 86, 16, 0, 0, 1];
 function hugPose(ph) {
   const w = 2 * Math.PI * ph, rub = Math.sin(w), sq = Math.max(0, Math.sin(w / 2)) ** 6; // rub: 볼 비비기, sq: 가끔 꽉 껴안기
   const p = POSE_HUG.slice();
