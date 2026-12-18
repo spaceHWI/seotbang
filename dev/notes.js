@@ -23,15 +23,16 @@
   }
   function spot(n) { // 핀의 문서 좌표
     var el = null; try { el = n.sel ? document.querySelector(n.sel) : null; } catch (e) { el = null; }
-    if (el) { var r = el.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + scrollX + r.width * n.rx, y: r.top + scrollY + r.height * n.ry }; }
-    return { x: n.px * (document.documentElement.clientWidth / (n.vw || 390)), y: n.py };
+    var k = document.documentElement.clientWidth / (n.vw || 390), w = (n.w || 0) * k, h = (n.h || 0) * k;
+    if (el) { var r = el.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + scrollX + r.width * n.rx, y: r.top + scrollY + r.height * n.ry, w: w, h: h }; }
+    return { x: n.px * k, y: n.py, w: w, h: h };
   }
 
   var layer = document.createElement("div"); layer.id = "dn-layer"; document.body.appendChild(layer);
   var fab = document.createElement("div"); fab.id = "dn-fab";
   fab.innerHTML = '<button type="button" id="dn-pick">수정 메모 남기기</button><button type="button" id="dn-list">메모 <b id="dn-n">0</b></button>';
   document.body.appendChild(fab);
-  var cover = document.createElement("div"); cover.id = "dn-cover"; cover.hidden = true; cover.innerHTML = '<p>고칠 곳을 누르세요 <button type="button" id="dn-cancel">취소</button></p>'; document.body.appendChild(cover);
+  var cover = document.createElement("div"); cover.id = "dn-cover"; cover.hidden = true; cover.innerHTML = '<p>고칠 곳을 누르거나 끌어서 영역을 잡으세요 <button type="button" id="dn-cancel">취소</button></p>'; document.body.appendChild(cover);
   var pop = document.createElement("div"); pop.id = "dn-pop"; pop.hidden = true; document.body.appendChild(pop);
 
   function visible() { return notes.filter(function (n) { return n.page === page() && (showDone || !n.done); }); }
@@ -40,7 +41,7 @@
     document.getElementById("dn-n").textContent = open;
     layer.innerHTML = list.map(function (n) {
       var p = spot(n);
-      return '<button type="button" class="dn-pin' + (n.done ? " done" : "") + '" data-id="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px" aria-label="수정 메모 ' + n.no + '">' + n.no + "</button>";
+      return (p.w > 4 && p.h > 4 ? '<span class="dn-area' + (n.done ? " done" : "") + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + p.w + 'px;height:' + p.h + 'px"></span>' : "") + '<button type="button" class="dn-pin' + (n.done ? " done" : "") + '" data-id="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px" aria-label="수정 메모 ' + n.no + '">' + n.no + "</button>";
     }).join("");
   }
   async function load() {
@@ -58,14 +59,16 @@
     var top = y - scrollY + 18; if (top + pop.offsetHeight > innerHeight - 12) top = Math.max(12, y - scrollY - pop.offsetHeight - 18);
     pop.style.top = top + "px";
   }
-  function writeAt(cx, cy) {
-    var el = document.elementFromPoint(cx, cy);
+  function writeAt(cx, cy, bw, bh) { // (cx, cy) = 누른 곳 또는 드래그한 영역의 왼쪽 위, bw·bh = 영역 크기
+    bw = bw || 0; bh = bh || 0;
+    var el = document.elementFromPoint(cx + Math.min(bw / 2, 6), cy + Math.min(bh / 2, 6));
     if (!el || el.closest("#dn-fab, #dn-pop, #dn-layer, .dev-bar")) return;
     var r = el.getBoundingClientRect();
     var d = { page: page(), sel: selOf(el), rx: r.width ? (cx - r.left) / r.width : 0, ry: r.height ? (cy - r.top) / r.height : 0, px: cx + scrollX, py: cy + scrollY, vw: document.documentElement.clientWidth };
+    if (bw > 4 && bh > 4) { d.w = bw; d.h = bh; layer.insertAdjacentHTML("beforeend", '<span class="dn-area new" style="left:' + d.px + 'px;top:' + d.py + 'px;width:' + bw + 'px;height:' + bh + 'px"></span>'); }
     layer.insertAdjacentHTML("beforeend", '<span class="dn-pin new" style="left:' + d.px + 'px;top:' + d.py + 'px">+</span>');
     pop.innerHTML = '<form id="dn-form"><p class="dn-h">수정 메모</p><textarea name="body" maxlength="1000" rows="4" placeholder="여기를 어떻게 고칠까요?" required></textarea><input name="author" maxlength="30" placeholder="이름 (선택)" value="' + esc(myName()) + '"><div class="dn-row"><button type="button" class="dn-ghost" id="dn-x">취소</button><button type="submit">남기기</button></div></form>';
-    place(d.px, d.py);
+    place(d.px, d.py + bh);
     var f = document.getElementById("dn-form"); f.body.focus();
     document.getElementById("dn-x").onclick = function () { closePop(); draw(); };
     f.onsubmit = async function (e) {
@@ -100,11 +103,25 @@
 
   document.getElementById("dn-pick").onclick = function () { closePop(); picking = true; cover.hidden = false; };
   document.getElementById("dn-cancel").onclick = function (e) { e.stopPropagation(); picking = false; cover.hidden = true; };
-  cover.addEventListener("click", function (e) {
+  // 누르면 핀 하나, 끌면 그 영역을 상자로 잡는다
+  var drag = null, box = document.createElement("span"); box.id = "dn-box"; cover.appendChild(box);
+  cover.addEventListener("pointerdown", function (e) {
     if (e.target.id === "dn-cancel") return;
-    picking = false; cover.hidden = true;
-    writeAt(e.clientX, e.clientY);
+    e.preventDefault(); cover.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY }; box.style.cssText = "left:" + e.clientX + "px;top:" + e.clientY + "px;width:0;height:0"; box.hidden = false;
   });
+  cover.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var x = Math.min(drag.x, e.clientX), y = Math.min(drag.y, e.clientY);
+    box.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + Math.abs(e.clientX - drag.x) + "px;height:" + Math.abs(e.clientY - drag.y) + "px";
+  });
+  cover.addEventListener("pointerup", function (e) {
+    if (!drag) return;
+    var x = Math.min(drag.x, e.clientX), y = Math.min(drag.y, e.clientY), w = Math.abs(e.clientX - drag.x), h = Math.abs(e.clientY - drag.y);
+    drag = null; box.hidden = true; picking = false; cover.hidden = true;
+    if (w < 10 && h < 10) writeAt(e.clientX, e.clientY); else writeAt(x, y, w, h);
+  });
+  cover.addEventListener("pointercancel", function () { drag = null; box.hidden = true; });
   document.getElementById("dn-list").onclick = function () { closePop(); showList(); };
   layer.addEventListener("click", function (e) { var b = e.target.closest(".dn-pin[data-id]"); if (!b) return; var n = notes.find(function (x) { return String(x.id) === b.dataset.id; }); if (n) showNote(n); });
 
