@@ -1442,8 +1442,9 @@ async function pushPanel() {
     const ul = $("#pu-list"); if (!ul) return;
     ul.innerHTML = rows.length ? rows.map(t => `
       <li><div><b>${esc(t.label || "이름 없음")}</b><span>${t.last_error ? `보내기 실패(${esc(t.last_error)}). 지우고 다시 켜 주십시오` : t.last_ok_at ? `마지막 전송 ${new Date(t.last_ok_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "연결됨"}</span></div>
-        <span class="adm-btns"><button type="button" class="btn ghost small-btn" data-putest="${esc(t.id)}">시험 보내기</button><button type="button" class="btn ghost small-btn" data-pudel="${esc(t.id)}">지우기</button></span></li>`).join("")
+        <span class="adm-btns"><button type="button" class="btn ghost small-btn" data-pudev="${esc(t.id)}" data-on="${t.dev_notes ? "1" : ""}">${t.dev_notes ? "개발판 메모 알림 끄기" : "개발판 메모 알림 켜기"}</button><button type="button" class="btn ghost small-btn" data-putest="${esc(t.id)}">시험 보내기</button><button type="button" class="btn ghost small-btn" data-pudel="${esc(t.id)}">지우기</button></span></li>`).join("")
       : `<li><div><span>아직 푸시를 받는 기기가 없습니다.</span></div></li>`;
+    ul.querySelectorAll("[data-pudev]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("push_devnotes", { id: Number(b.dataset.pudev), on: !b.dataset.on }); toast(b.dataset.on ? "개발판 메모 알림을 껐습니다" : "이 기기로 개발판 메모 알림이 옵니다"); load(); })));
     ul.querySelectorAll("[data-putest]").forEach(b => (b.onclick = () => busy(b, async () => { await api.notify("push_test", { id: Number(b.dataset.putest) }); toast("시험 푸시를 보냈습니다"); load(); })));
     ul.querySelectorAll("[data-pudel]").forEach(b => (b.onclick = () => busy(b, async () => {
       const mine = b.dataset.pudel === localStorage.getItem("stb-push-id");
