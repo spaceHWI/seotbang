@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /mock/
+Disallow: /dev/
 
 Sitemap: https://seotbang.com/sitemap.xml
 Sitemap: https://seotbang.com/gpx/sitemap.xml
