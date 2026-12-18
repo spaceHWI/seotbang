@@ -1,0 +1,7 @@
+/* 개발판 표시 줄 */
+.dev-bar { position: sticky; top: 0; z-index: 60; margin: 0; padding: .4rem 1rem; background: #2b2b2b; color: #fff3dc; font-size: .8125rem; line-height: 1.5; text-align: center; }
+.dev-bar b { margin-right: .35rem; color: #ffd166; }
+.dev-bar a { color: #fff3dc; text-decoration: underline; }
+.dev-bar.dev-live { background: #b3261e; }
+.dev-bar.dev-live b { color: #fff; }
+.demo-bar { display: none; }
