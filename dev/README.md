@@ -12,7 +12,7 @@
 3. 확인이 끝나면 `sh dev/sync.sh push` 로 본 사이트에 옮기고 index.html `?v=` 번호를 올려 머지
 4. 새 DB 표가 필요한 이벤트는 SQL을 먼저 넣어야 실제 데이터 모드에서 시험할 수 있다(연습 모드는 SQL 없이도 됨, 데모 저장소에 맞춰 demoApi도 함께 만들 것)
 
-- 수정 메모 핀: 화면 오른쪽 아래 "수정 메모 남기기" → 고칠 곳 누르고 메모. Supabase `dev_notes` 표(dev/dev_notes.sql)에 저장, 누구나 보고 "고침 완료" 표시. "메모 n"으로 전체 목록
+- 수정 메모 핀: 화면 오른쪽 아래 "수정 메모 남기기" → 고칠 곳을 누르거나 끌어서 영역을 잡고 메모. 새 메모는 운영진 웹 푸시(kakao-notify, kind note)로 알림. Supabase `dev_notes` 표(dev/dev_notes.sql)에 저장, 누구나 보고 "고침 완료" 표시. "메모 n"으로 전체 목록
 - 연습 모드는 참가자가 없으면 예시 참가자 10명(가짜)을 채운다. 위 줄 "예시 랭킹 넣기"로 다시 넣기
 
 dev/app.js의 그림 주소는 `../assets/`(sync.sh가 바꿔 줌). dev/index.html은 config.js 대신 dev.js를 읽는다.

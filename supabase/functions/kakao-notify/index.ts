@@ -73,13 +73,13 @@ async function vapid(): Promise<{ pub: string; priv: string }> {
 }
 
 type PushSub = { id: number; endpoint: string; p256dh: string; auth: string };
-async function pushAll(title: string, body: string, only?: number): Promise<number> {
+async function pushAll(title: string, body: string, only?: number, url = `${SITE}/#/admin`): Promise<number> {
   const k = await vapid();
   webpush.setVapidDetails(SITE, k.pub, k.priv);
   const r = await rest(`bingo_push_subs?select=id,endpoint,p256dh,auth${only ? `&id=eq.${only}` : ""}&order=id`);
   const subs: PushSub[] = await r.json().catch(() => []);
   if (!Array.isArray(subs)) return 0;
-  const payload = JSON.stringify({ title, body, url: `${SITE}/#/admin` });
+  const payload = JSON.stringify({ title, body, url });
   let sent = 0;
   await Promise.all(subs.map(async (x) => {
     try {
@@ -115,6 +115,17 @@ Deno.serve(async (req) => {
   // ── 트리거·예약 작업 ──
   if (action === "notify") {
     if (!(await secretOk(req))) return out(401, { error: "권한이 없습니다" });
+    // 개발판 수정 메모(dev_notes)
+    if (b.kind === "note") {
+      const id = Number(b.id) || 0;
+      const r = await rest(`dev_notes?id=eq.${id}&select=page,body,author`);
+      const n = (await r.json().catch(() => []))?.[0];
+      if (!n) return out(200, { pushed: 0 });
+      const page = /^#\/[\w\/-]*$/.test(n.page) ? n.page : "#/";
+      const text = String(n.body).replace(/\s+/g, " ").slice(0, 120);
+      const pushed = await pushAll("서트방 개발판 수정 메모", `${n.author ? n.author + ": " : ""}${text}`, undefined, `${SITE}/dev/${page}`).catch(() => 0);
+      return out(200, { pushed });
+    }
     const kind = b.kind === "film" ? "film" : "sub";
     let who = "누군가";
     const pid = typeof b.player_id === "string" && /^[0-9a-f-]{36}$/.test(b.player_id) ? b.player_id : "";
