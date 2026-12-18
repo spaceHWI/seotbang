@@ -1636,8 +1636,8 @@ function viewBingo() {
       </section>
       ${boardHtml(state.me.id, true)}
       <p class="hint">칸을 누르면 인증샷을 올릴 수 있습니다.</p>
-      ${PRIZE_HTML}
       ${rankingHtml()}
+      ${PRIZE_HTML}
       <details class="fold"><summary>참여 방법·규칙 다시 보기</summary>${HOWTO}${RULES_HTML}</details>`;
     bindBoard(app);
     cheer();
@@ -1651,13 +1651,13 @@ function viewBingo() {
       </div>
       <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
     </section>
-    ${PRIZE_HTML}
     <details class="fold"><summary>참여 방법·규칙 보기</summary>${HOWTO}${RULES_HTML}</details>
     <section>
       <h2>빙고판 미리 보기</h2>
       ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span><span class="cell-title${t.length > 6 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
     </section>
-    ${rankingHtml()}`;
+    ${rankingHtml()}
+    ${PRIZE_HTML}`;
   $("#bingo-join").onclick = () => openLogin();
 }
 
@@ -1777,6 +1777,20 @@ const POSE_SWAY_L = [-10, 40, -36, -40, 36, 158, 8, -96, -70, -10, 0, -4];
 const POSE_POINT_R = [-7, 9, 0, -30, 52, 138, 0, -42, -86, 12, 0, 2];
 const POSE_POINT_L = [7, 30, -52, -9, 0, 42, 86, -138, 0, -12, 0, -2];
 const hop = (p, h) => { const q = p.slice(); q[10] = h; return q; };
+// 상품 껴안기: 주저앉아 두 다리를 앞으로 뻗고, 상품을 가슴에 꼭 안은 채 볼을 비빈다 (제가 정한 값)
+const POSE_HUG = [10, 90, -4, 84, -10, 68, 76, 58, 86, 16, 0, 0, 5];
+function hugPose(ph) {
+  const w = 2 * Math.PI * ph, rub = Math.sin(w), sq = Math.max(0, Math.sin(w / 2)) ** 6; // rub: 볼 비비기, sq: 가끔 꽉 껴안기
+  const p = POSE_HUG.slice();
+  p[0] += 2 * rub + 3 * sq; p[9] += 8 * rub; p[6] += 10 * sq; p[8] += 10 * sq; p[11] = .8 * rub;
+  return p;
+}
+// 껴안는 상품 그림 (몸 기울기와 상관없이 늘 수평). 1등 노다005, 2·3등은 미정이라 물음표 상자
+const HUG_PRIZE = {
+  1: `<image href="../assets/prize-norda005.webp" x="5" y="-41" width="40" height="18.1" preserveAspectRatio="xMidYMid meet"/>`,
+  2: `<g class="pf-gift"><rect x="7" y="-41" width="22" height="20" rx="3"/><text x="24.5" y="-28.5">?</text></g>`,
+  3: `<g class="pf-gift"><rect x="7" y="-41" width="22" height="20" rx="3"/><text x="24.5" y="-28.5">?</text></g>`,
+};
 // [시점(0~1), 자세]
 const DANCE = [
   [0, POSE_RUN], [.07, hop(POSE_V, 9)], [.15, POSE_SWAY_R], [.22, hop(POSE_V, 5)], [.30, POSE_SWAY_L], [.37, hop(POSE_V, 5)], [.45, POSE_SWAY_R],
@@ -1800,6 +1814,7 @@ function figJoints(p, spin = 1, k = 1, L = 1) { // L: 다리 길이 배수. p[12
     aA: `translate(0 -27) rotate(${r1(-p[5])})`, eA: `translate(0 15) rotate(${r1(-p[6])})`,
     aB: `translate(0 -27) rotate(${r1(-p[7])})`, eB: `translate(0 15) rotate(${r1(-p[8])})`,
     head: `rotate(${r1(p[9])} 0 -30)`,
+    unlean: `rotate(${r1(-p[0])} 20 -31)`,
   };
 }
 // 시상대 소품: 거북이 등딱지(등 뒤), 왕관(머리 위). 닉네임으로 붙인다.
@@ -1828,20 +1843,21 @@ const STROLLER = () => {
 const pushArms = p => { const q = p.slice(); q[5] = 76; q[6] = -16; q[7] = 72; q[8] = -12; q[10] = Math.min(q[10], 1.5); return q; };
 const figProps = name => Object.keys(FIG_PROPS).filter(k => FIG_PROPS[k].some(n => (name || "").includes(n)));
 const SD = .6; // SD(2등신) 몸: 팔다리·몸통을 줄이고 머리를 키운다
-const PODIUM_FIG = (name = "") => {
-  const props = figProps(name), round = props.includes("round"), sd = round || props.includes("sd"), k = sd ? SD : 1;
+const PODIUM_FIG = (name = "", prize = 0) => {
+  const hug = !!prize, props = figProps(name), round = props.includes("round"), sd = round || props.includes("sd"), k = sd ? SD : 1;
   const L = props.includes("longleg") ? LONG_LEG : 1, up = r1(footY(POSE_RUN) * (L - 1));
-  const push = props.includes("stroller");
-  const j = figJoints(push ? pushArms(POSE_RUN) : POSE_RUN, 1, k, L), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
+  const push = !hug && props.includes("stroller");
+  const j = figJoints(hug ? POSE_HUG : push ? pushArms(POSE_RUN) : POSE_RUN, 1, k, L), g = (key, inner) => `<g data-j="${key}" transform="${j[key]}">${inner}</g>`;
   const sc = inner => sd ? `<g transform="scale(${SD})">${inner}</g>` : inner;
   const leg = s => g("t" + s, `<path d="M0 0v${FIG.thigh * L}"/>` + g("k" + s, `<path d="M0 0v${FIG.shin * L}"/>`));
   const arm = s => g("a" + s, `<path d="M0 0v15"/>` + g("e" + s, `<path d="M0 0v14"/>`));
   // 머리를 목에 살짝 붙인다 (원래 위치에서 3.5 내림)
   const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("cat") ? CAT_EARS : "") + (props.includes("deer") ? DEER_HEAD : "");
   const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "") + (props.includes("santa") ? SANTA : "")}</g>`;
-  const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("deer") ? DEER_TAIL : "") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + g("head", head) + arm("A")));
-  const svg = `<svg viewBox="-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}${push ? STROLLER() : ""}</svg>`;
-  return `<span class="pod-fig${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""}${L !== 1 ? ` data-l="${L}"` : ""}${push ? " data-push" : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
+  const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("deer") ? DEER_TAIL : "") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + (hug ? g("unlean", HUG_PRIZE[prize]) : "") + g("head", head) + arm("A")));
+  const vb = hug ? `-16 ${r1(FIG_GROUND - 60)} 64 60` : `-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}`;
+  const svg = `<svg viewBox="${vb}" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}${push ? STROLLER() : ""}</svg>`;
+  return `<span class="pod-fig${hug ? " hug" : ""}${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""}${L !== 1 ? ` data-l="${L}"` : ""}${push ? " data-push" : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
 function figApply(fig, p, spin) {
   if (fig.hasAttribute("data-push") && !fig.classList.contains("dance")) p = pushArms(p);
@@ -1852,7 +1868,7 @@ const figRaf = new WeakMap();
 function podDance(fig) {
   cancelAnimationFrame(figRaf.get(fig));
   fig.classList.add("dance");
-  const done = () => { fig.classList.remove("dance"); figApply(fig, POSE_RUN, 1); };
+  const done = () => { fig.classList.remove("dance"); figApply(fig, fig.classList.contains("hug") ? POSE_HUG : POSE_RUN, 1); };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     // 움직임을 줄인 기기: 만세 자세로 잠깐 섰다가 돌아온다
     figApply(fig, POSE_V, 1); clearTimeout(fig._t); fig._t = setTimeout(done, 1200);
@@ -1907,12 +1923,12 @@ function runPose(ph) {
 }
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const STRIDE = 620; // 두 걸음(한 주기) 시간(ms), 제가 정한 값
+  const STRIDE = 620, HUG_MS = 1100; // 두 걸음(한 주기)·볼 비비기 한 번 시간(ms), 제가 정한 값
   const tick = now => {
     if (!document.hidden) {
       const figs = document.querySelectorAll(".pod-fig:not(.dance)");
       // 세 사람이 똑같이 움직이지 않게 자리마다 박자를 조금 어긋나게
-      figs.forEach((f, i) => figApply(f, runPose(now / STRIDE + i * .37), 1));
+      figs.forEach((f, i) => figApply(f, f.classList.contains("hug") ? hugPose(now / HUG_MS + i * .37) : runPose(now / STRIDE + i * .37), 1));
     }
     requestAnimationFrame(tick);
   };
@@ -1920,22 +1936,23 @@ function runPose(ph) {
 })();
 function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
-  if (!top.length) return "";
   const slot = (r, place) => r ? `<div class="pod pod-${place}">
-      <span class="pod-stage">${PODIUM_FIG(r.p.nickname)}${dogsHtml(r.lines.length)}</span>
+      <span class="pod-stage">${PODIUM_FIG(r.p.nickname, place)}${dogsHtml(r.lines.length)}</span>
       <a class="pod-step" href="#/u/${esc(r.p.id)}">
         <b class="pod-rank">${r.rank}</b>
         <span class="pod-name">${esc(r.p.nickname)}</span>
         <span class="pod-score">${r.lines.length ? `<b>${r.lines.length}</b>빙고` : `<b>${r.done.size}</b>칸`}</span>
       </a>
-    </div>` : `<div class="pod pod-${place} pod-empty"><span class="pod-step"></span></div>`;
+    </div>` : `<div class="pod pod-${place} pod-open">
+      <span class="pod-stage">${PODIUM_FIG("", place)}</span>
+      <span class="pod-step"><b class="pod-rank">${place}</b><span class="pod-name">비어 있음</span></span>
+    </div>`;
   return `<div class="podium" aria-label="1~3등">${slot(top[1], 2)}${slot(top[0], 1)}${slot(top[2], 3)}</div>`;
 }
 
 // 빙고판 아래에 붙는 현재 랭킹 (위에서 10명 + 내 순위)
 function rankingHtml() {
   const rows = ranked(), TOP = 10;
-  if (!rows.length) return "";
   const top = rows.slice(0, TOP);
   const mine = state.me ? rows.find(r => r.p.id === state.me.id) : null;
   if (mine && !top.includes(mine)) top.push(mine);
