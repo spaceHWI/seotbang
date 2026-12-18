@@ -1384,3 +1384,15 @@ button.rc-cell { cursor: pointer; }
 .sheet-no { margin: 0 0 .25rem; font-size: .8125rem; font-weight: 700; color: var(--track-deep); }
 .rules { margin: .75rem 0 0; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .875rem; line-height: 1.5; }
 @media (max-width: 22.5rem) { .grid { gap: 1px; } .cell { font-size: .5rem; } }
+/* 상품 */
+.prize { margin-top: 1.5rem; padding: 1.25rem 1rem 1rem; border-radius: 1.125rem; background: var(--cream); color: var(--ink); }
+.prize-h { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+#app .prize-h h2, .prize-h h2 { margin: 0; color: var(--track-deep); }
+.prize-h span { font-size: .8125rem; font-weight: 700; color: var(--forest); }
+.prize-1 { position: relative; margin: .75rem 0 0; padding: 2.25rem .25rem .75rem; border-radius: .875rem; background: #fff; text-align: center; }
+.prize-1 img { display: block; width: 100%; height: auto; }
+.prize-1 figcaption { margin-top: .25rem; font: 800 1.375rem/1.2 var(--body); letter-spacing: .02em; }
+.prize-rank { position: absolute; top: .75rem; left: .75rem; padding: .2rem .7rem; border-radius: 99px; background: var(--track-deep); color: var(--cream); font-weight: 800; font-size: .9375rem; }
+.prize-rest { margin: .75rem 0 0; padding: 0; list-style: none; display: grid; gap: .375rem; }
+.prize-rest li { display: flex; gap: .75rem; padding: .625rem .75rem; border-radius: .625rem; background: rgba(20,87,63,.08); font-size: .9375rem; }
+.prize-rest b { flex: none; min-width: 5.5rem; color: var(--forest); }

@@ -170,6 +170,20 @@ const RULES = [
   "모든 미션은 1월 1일 00시 이후 러닝으로만 인증할 수 있습니다.",
 ];
 const RULES_HTML = `<ul class="rules">${RULES.map(r => `<li>${r}</li>`).join("")}</ul>`;
+// 상품
+const PRIZE_HTML = `<section class="prize" aria-label="상품">
+  <div class="prize-h"><h2>상품</h2><span>1월 1일 ~ 3월 31일</span></div>
+  <figure class="prize-1">
+    <span class="prize-rank">1등</span>
+    <img src="../assets/prize-norda005.webp" alt="노다 005 러닝화" width="440" height="199" loading="lazy" decoding="async">
+    <figcaption>norda 005</figcaption>
+  </figure>
+  <ul class="prize-rest">
+    <li><b>2등</b><span>미정</span></li>
+    <li><b>3등</b><span>미정</span></li>
+    <li><b>7빙고 완성</b><span>완성한 사람 중 5명 추첨, 커피 쿠폰</span></li>
+  </ul>
+</section>`;
 
 // 칸 아이콘: Lucide (https://lucide.dev), ISC 라이선스. Copyright (c) Lucide Icons and Contributors.
 // 24x24, 선 굵기 2, 한 가지 색(currentColor). 트랙벙은 ellipse에 안쪽 레인 선 하나를 더했다.
@@ -1622,6 +1636,7 @@ function viewBingo() {
       </section>
       ${boardHtml(state.me.id, true)}
       <p class="hint">칸을 누르면 인증샷을 올릴 수 있습니다.</p>
+      ${PRIZE_HTML}
       ${rankingHtml()}
       <details class="fold"><summary>참여 방법·규칙 다시 보기</summary>${HOWTO}${RULES_HTML}</details>`;
     bindBoard(app);
@@ -1636,6 +1651,7 @@ function viewBingo() {
       </div>
       <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
     </section>
+    ${PRIZE_HTML}
     <details class="fold"><summary>참여 방법·규칙 보기</summary>${HOWTO}${RULES_HTML}</details>
     <section>
       <h2>빙고판 미리 보기</h2>
