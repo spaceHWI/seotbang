@@ -2,67 +2,188 @@
 (() => {
 "use strict";
 
-// [칸 제목, 덧붙는 조건]
+// 2027년 1분기(1/1~3/31) 7x7 미션 빙고. [칸에 보이는 짧은 이름, 덧붙는 조건]
 const CELLS = [
-  ["서트방 단체사진 참여", ""],
-  ["누적 상승 10,000m", ""],
-  ["오름 2개 연속 오르기", ""],
-  ["해안도로 러닝 중 일출 보기", ""],
-  ["백록담 다녀오기", ""],
-
-  ["야간 트레일 러닝", "19:00 이후"],
-  ["러닝 중 셀카 찍기", ""],
-  ["7분대 조깅", "30분 이상"],
-  ["장거리 40km-effort 이상", ""],
-  ["트랙벙 참여", ""],
-
-  ["월 마일리지 350km", ""],
-  ["모닝벙 후 모닝커피", ""],
-  ["연속 4일 러닝", ""],
-  ["멋진 풍경 사진 자랑하기", ""],
-  ["찍터벌", ""],
-
-  ["새로운 러닝 친구 사귀기", ""],
-  ["돈평돈", ""],
-  ["모닝런 후 아이싱", ""],
+  ["7분대", ""],
+  ["월 20일", ""],
+  ["한라산 일출", ""],
+  ["60K-E", ""],
+  ["사려니 20km", ""],
+  ["우중런", ""],
+  ["분기→ 750km", ""],
+  ["아이싱 5회", ""],
+  ["둘레길", ""],
+  ["월→ 300km", ""],
+  ["벙주", ""],
   ["5km TT", ""],
-  ["주 5일 러닝", ""],
-
-  ["PB 세우기", ""],
-  ["06:00 전 러닝", ""],
-  ["한라산에서 일출", ""],
-  ["소정방 폭포수 맞기", ""],
-  ["월 마일리지 200km", ""],
+  ["2백록", ""],
+  ["러닝 그림자", ""],
+  ["소정방", ""],
+  ["단사 5회", ""],
+  ["러닝화 세탁", ""],
+  ["주→ 100km", ""],
+  ["월↑ 10,000m+", ""],
+  ["7일 연속", ""],
+  ["일 2회", ""],
+  ["러닝 셀카", ""],
+  ["일↑ 1,500m+", ""],
+  ["백록담", ""],
+  ["1km*7", ""],
+  ["40K-E", ""],
+  ["모닝 커피", ""],
+  ["3윗세", ""],
+  ["돈평돈", ""],
+  ["프로틴", ""],
+  ["설연휴", ""],
+  ["침엽수림", ""],
+  ["한라산 별", ""],
+  ["월→ 150km", ""],
+  ["50회", ""],
+  ["해안도로 일출", ""],
+  ["야트", ""],
+  ["월↑ 3,000m+", ""],
+  ["무정차 10km", ""],
+  ["1100도로", ""],
+  ["10km 빌드업", ""],
+  ["찍터벌", ""],
+  ["꽃길 러닝", ""],
+  ["400m*10개", ""],
+  ["트랙벙 5회", ""],
+  ["오름 2개", ""],
+  ["행사 참여", ""],
+  ["05:01 전", ""],
+  ["분기↑ 25,000m+", ""],
 ];
-
-// 칸을 누르면 보이는 가이드. 비어 있으면 안 보인다.
+// 칸을 누르면 보이는 미션 이름
+const NAMES = [
+  "7분대 조깅 60분",
+  "월 누적 20일 러닝",
+  "한라산 일출",
+  "60km-effort 이상",
+  "사려니 숲길 왕복 20km",
+  "우중런",
+  "분기 누적 거리 750km",
+  "아이싱 도장깨기",
+  "둘레길",
+  "월 누적 거리 300km",
+  "벙주",
+  "5km TT",
+  "2백록",
+  "달리는 그림자샷",
+  "소정방 폭포수 맞기",
+  "단체사진 5회",
+  "러닝화 세탁",
+  "7일 누적 100km",
+  "월 누적 상승 10,000m",
+  "7일 연속 러닝",
+  "하루 두 탕",
+  "러닝 셀카",
+  "일 누적 상승 1,500m",
+  "백록담",
+  "1km 인터벌 7개",
+  "40km-effort 이상",
+  "모닝벙 후 모닝 커피",
+  "돈내코 출발 3윗세",
+  "돈평돈",
+  "러닝 후 단백질 섭취",
+  "설연휴",
+  "침엽수림 러닝",
+  "한라산에서 별 보기",
+  "월 누적 거리 150km",
+  "누적 러닝 50회",
+  "해안도로 러닝 중 일출",
+  "야간 트레일 러닝",
+  "월 누적 상승 3,000m",
+  "무정차 10km",
+  "1100도로 왕복",
+  "10k 빌드업",
+  "찍터벌",
+  "꽃길 러닝",
+  "400m 인터벌 10개",
+  "트랙 도장깨기",
+  "오름 2개 연속 오르기",
+  "서트방 행사 참여",
+  "05:01 전 러닝",
+  "분기 누적 상승 25,000m",
+];
+// 칸을 누르면 보이는 가이드
 const GUIDES = [
-  "서트방 모임 단체사진 중에 내가 나온 사진.",
-  "12월 한 달 누적 상승 10,000m. 기록 앱 월간 통계 화면 캡처로 인증.",
-  "한 번 운동에 오름 2곳 이상. 경로가 보이는 기록 캡처나 두 오름 정상 사진.",
-  "해안도로 달리다 본 일출 사진.",
-  "백록담 정상에서 찍은 사진.",
-  "19시 이후에 시작한 트레일 러닝. 시작 시간이 보이는 기록 캡처.",
-  "달리는 중에 찍은 셀카.",
-  "평균 페이스 7분대(7:00~7:59/km)로 30분 이상. 페이스와 시간이 보이는 기록 캡처.",
-  "상승 100m당 거리 1km로 환산. (미션 성공 예: 40km/0m+ 또는 30km/1000m+ 등)",
-  "서트방 트랙벙에 참여한 사진.",
-  "12월 누적 거리 350km 이상. 기록 앱 월간 통계 화면 캡처로 인증.",
-  "모닝벙 끝나고 같이 마신 커피 사진.",
-  "4일 연속 러닝. 날짜가 이어지는 기록 캘린더 캡처.",
-  "달리다 만난 멋진 풍경 사진.",
-  "다른 러너를 찍어 준 사진.",
-  "이번 달 처음 같이 달린 러닝 친구와 찍은 사진.",
-  "돈내코 탐방로로 평궤 대피소까지 갔다가 돈내코로 내려오는 코스. 경로가 보이는 기록 캡처나 평궤 대피소 사진.",
-  "모닝런 끝나고 막숙, 자구리 같은 바다에서 아이싱하는 사진.",
-  "5km 기록 측정. 거리와 시간이 보이는 기록 캡처.",
-  "한 주(월~일)에 5일 러닝. 그 주 기록 캘린더 캡처.",
-  "코스와 거리 상관없이 내 최고 기록. 이전 기록과 새 기록이 같이 보이게 캡처.",
-  "06:00 전에 시작한 러닝. 시작 시간이 보이는 기록 캡처.",
-  "사라오름, 평궤, 윗세, 백록담 등 한라산 꼭대기라면 어디든 됩니다. 그곳에서 본 일출 사진.",
-  "소정방 폭포 물줄기를 정수리에 맞아야 인정. 정수리에 물 맞는 사진.",
-  "12월 누적 거리 200km 이상. 기록 앱 월간 통계 화면 캡처로 인증.",
+  "평균 페이스 7'00\"~7'59\"/km로 최소 60분 이상 달리기. 상승고도 300m 이하.",
+  "한 달에 20일 이상 러닝.",
+  "해발 1,400m 이상에서 일출 시간대 태양이 확인되는 사진. 해가 보여야 함. 사라오름 전망대는 특별 인정. 흔들림, 수평, 초점, 일출 판별 불가 사진은 반려.",
+  "상승 100m당 거리 1km로 환산. 미션 성공 예: 60km/0m+ 또는 40km/2000m+ 등.",
+  "페이스 8'59\"/km(6.7km/h) 이하.",
+  "거리 5km 이상, 페이스 9'59\"/km(6km/h) 이하. 설중런 가능.",
+  "1/1부터 달린 거리 합산.",
+  "서귀포권 아이싱 포인트(막숙, 자구리, 태웃개, 구두미, 정모시, 돈내코, 논짓물, 베릿내, 솜반천, 소정방, 농개, 족지물 등)에서 무릎 이상 높이 아이싱 5회. 각 회차 5km 이상 러닝 기록 첨부.",
+  "2구간 돌오름길 8km, 3구간 동백길 11.3km, 4구간 수악길 11.5km 중 최소 한 구간 완주. 페이스 11'59\"/km(5km/h) 이하.",
+  "한 달 누적 거리 300km 이상.",
+  "서트방 벙 올리기. 본인 외 1인 이상 참여 시 인정.",
+  "정해진 거리를 얼마나 빠르게 달릴 수 있는지 자신의 현재 실력을 측정.",
+  "성판악이나 관음사 출발하여 두 번 오르내리기. 방향 무관. 시간 제한 없음.",
+  "달리는 포즈의 본인 그림자 사진. 5km 이상 달린 기록과 함께 인증.",
+  "5km 이상 러닝 후 전신이 폭삭 젖도록 정수리에 폭포수 맞는 사진.",
+  "본인이 나온 서트방 단체 사진. 단체 셀카 가능. 본인이 찍어 준 단체사진 불가.",
+  "비포 & 애프터 사진 인증.",
+  "7일 동안 누적 거리 100km 달리기. 시작 요일 무관.",
+  "한 달 누적 상승 10,000m 이상.",
+  "하루 30분 이상, 7일 연속 러닝한 기록 캡처. 시작 요일 무관.",
+  "1회 당 최소 5km. 두 운동 사이 최소 3시간의 휴식이 있어야 인정.",
+  "신원 식별이 가능해야 하고 달리면서 찍은 게 확인되어야 함. 5km 이상 달린 기록과 함께 인증.",
+  "운동 횟수 무관.",
+  "정상석 또는 정상목과 본인이 같이 나온 인증샷.",
+  "페이스 그래프 첨부.",
+  "상승 100m당 거리 1km로 환산. 미션 성공 예: 40km/0m+ 또는 30km/1000m+ 등.",
+  "서트방 아침 러닝벙 후 함께 마시는 커피의 단체샷. 5km 이상 달린 기록과 함께 인증.",
+  "돈내코-윗세오름-어리목-윗세오름-영실-윗세오름-돈내코. 약 35km/2450m. 시간 제한 없음.",
+  "돈내코 탐방로로 평궤 대피소까지 갔다가 돈내코로 내려오는 코스. 경로가 보이는 기록 캡처.",
+  "5km 이상 러닝 후 30분 이내 프로틴바, 쉐이크, 생선, 닭가슴살, 고기 등 섭취 인증.",
+  "2월 6~9일 설연휴 기간 중 5km 이상 3회 러닝.",
+  "편백나무, 삼나무 등 쭉쭉 뻗은 나무들로 이루어진 숲에서 달리는 내가 찍힌 사진. 5km 이상 달린 기록과 함께 인증.",
+  "해발 1,400m 이상에서 찍은 별 사진. 사라오름 전망대는 특별 인정.",
+  "한 달 누적 거리 150km 이상.",
+  "1회 당 최소 5km. 1/1부터 합산.",
+  "태양이 떠오르는 순간을 포착. 해가 보여야 함. 수평, 초점 등 기본 요건 충족 필. 5km 이상 달린 기록과 함께 인증.",
+  "19시 이후 시작한 거리 5km 이상, 코스 확인이 가능한 지도를 캡처. 페이스 11'59\"/km(5km/h) 이하.",
+  "한 달 누적 상승 3,000m 이상.",
+  "중간 멈춤 없이 10km 달리기. 페이스 7'59\"/km(7.5km/h) 이하.",
+  "탐라대 로터리 출발, 1100고지 반환 총 20km. 페이스 7'59\"/km(7.5km/h) 이하.",
+  "각자 수준에 맞는 페이스로 빌드업. 페이스 그래프 첨부.",
+  "서트방 벙에서 주행 중 대열 앞뒤를 오가며 촬영한 사진. 트랙 러닝, 종료 지점, 휴식 중 촬영 및 초점 나감, 성의 부족 사진 반려.",
+  "매화, 목련, 유채꽃, 벚꽃 등 꽃길 달리는 본인 사진. 셀카 가능. 3km 이상 달린 기록과 함께 인증.",
+  "페이스 그래프 첨부.",
+  "서트방 트랙벙 참여 5회. (안덕, 김영관, 강창학, 서귀고, 남원 등 서귀포권 트랙)",
+  "1회 러닝에 두 오름의 정상에 오르고 운동 경로 확인이 가능한 지도를 캡처 또는 두 정상에서 인증샷을 찍어 두 오름의 이름과 함께 업로드. 송악산, 한라산(백록담), 사라오름처럼 실제 정상이 출입 금지인 경우 개방된 정상 방문 인정. 거리 9km 이상. 페이스 11'59\"/km(5km/h) 이하.",
+  "서트방에서 진행하는 벼룩시장, 릴레이, 공식 대회 단체 참가 등 참여. 일반 벙 미인정.",
+  "거리 5km 이상. 시작 시간과 거리가 보이는 화면 캡처.",
+  "1/1부터 합산.",
 ];
+// 판 크기와 저장 번호. 12월 빙고(칸 0~24)와 섞이지 않게 이번 판 칸은 DB에 100번부터 저장한다.
+const N = 7, BASE = 100;
+const cellName = c => (c >= BASE && c < BASE + CELLS.length ? NAMES[c - BASE] : `12월 빙고 ${c + 1}번 칸`);
+// 공통 규칙
+const RULES = [
+  "1회 러닝 당 미션 하나 수행. 동시간대 러닝을 끊어 기록하면 인정하지 않습니다.",
+  "러닝 종료 3시간 후 다음 러닝 미션을 시작할 수 있습니다.",
+  "실내 트레드밀 인증 시 운동 종료 직후 콘솔(계기판) 전체화면 사진 제출. 기록 확인이 안 되거나 의심되면 승인하지 않습니다.",
+  "미션 이름에 \"누적\"이 들어간 미션은 달성일에 일반 미션 1개와 중복 인증할 수 있습니다.",
+  "모든 미션은 1월 1일 00시 이후 러닝으로만 인증할 수 있습니다.",
+];
+const RULES_HTML = `<ul class="rules">${RULES.map(r => `<li>${r}</li>`).join("")}</ul>`;
+// 상품
+const PRIZE_HTML = `<section class="prize" aria-label="상품">
+  <div class="prize-h"><h2>상품</h2><span>1월 1일 ~ 3월 31일</span></div>
+  <figure class="prize-1">
+    <span class="prize-rank">1등</span>
+    <img src="../assets/prize-norda005.webp" alt="노다 005 러닝화" width="440" height="199" loading="lazy" decoding="async">
+    <figcaption>norda 005</figcaption>
+  </figure>
+  <ul class="prize-rest">
+    <li><b>2등</b><span>미정</span></li>
+    <li><b>3등</b><span>미정</span></li>
+    <li><b>7빙고 완성</b><span>완성한 사람 중 5명 추첨, 커피 쿠폰</span></li>
+  </ul>
+</section>`;
 
 // 칸 아이콘: Lucide (https://lucide.dev), ISC 라이선스. Copyright (c) Lucide Icons and Contributors.
 // 24x24, 선 굵기 2, 한 가지 색(currentColor). 트랙벙은 ellipse에 안쪽 레인 선 하나를 더했다.
@@ -96,11 +217,11 @@ const ICONS = [
 const icon = i => `<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${ICONS[i]}</svg>`;
 
 const LINES = (() => {
-  const L = [];
-  for (let r = 0; r < 5; r++) L.push({ cells: [0,1,2,3,4].map(c => r*5+c), x1: .12, y1: r+.5, x2: 4.88, y2: r+.5 });
-  for (let c = 0; c < 5; c++) L.push({ cells: [0,1,2,3,4].map(r => r*5+c), x1: c+.5, y1: .12, x2: c+.5, y2: 4.88 });
-  L.push({ cells: [0,6,12,18,24], x1: .2, y1: .2, x2: 4.8, y2: 4.8 });
-  L.push({ cells: [4,8,12,16,20], x1: 4.8, y1: .2, x2: .2, y2: 4.8 });
+  const L = [], a = .12, b = N - .12, r = [...Array(N).keys()];
+  for (let y = 0; y < N; y++) L.push({ cells: r.map(x => y * N + x), x1: a, y1: y + .5, x2: b, y2: y + .5 });
+  for (let x = 0; x < N; x++) L.push({ cells: r.map(y => y * N + x), x1: x + .5, y1: a, x2: x + .5, y2: b });
+  L.push({ cells: r.map(k => k * N + k), x1: .2, y1: .2, x2: N - .2, y2: N - .2 });
+  L.push({ cells: r.map(k => k * N + (N - 1 - k)), x1: N - .2, y1: .2, x2: .2, y2: N - .2 });
   return L;
 })();
 
@@ -598,10 +719,10 @@ async function refreshQuietly() {
 setInterval(() => { if (!document.hidden && (state.me || state.adminToken)) refreshQuietly(); }, 120000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (state.me || state.adminToken)) refreshQuietly(); });
 
-const subsOf = pid => { const m = {}; for (const s of state.subs) if (s.player_id === pid) m[s.cell] = s; return m; };
+const subsOf = pid => { const m = {}; for (const s of state.subs) if (s.player_id === pid && s.cell >= BASE && s.cell < BASE + CELLS.length) m[s.cell - BASE] = s; return m; };
 function score(pid) {
   const m = subsOf(pid);
-  const done = new Set(Object.values(m).filter(s => s.status === "approved").map(s => s.cell));
+  const done = new Set(Object.keys(m).filter(k => m[k].status === "approved").map(Number));
   const lines = LINES.map((l, i) => l.cells.every(c => done.has(c)) ? i : -1).filter(i => i >= 0);
   return { done, lines };
 }
@@ -677,7 +798,7 @@ function skeleton() {
   const sec = currentSection(), bar = w => `<span class="sk sk-line" style="width:${w}"></span>`;
   const head = `<div class="sk-card sk-head">${bar("40%")}${bar("70%")}${bar("30%")}</div>`;
   let body;
-  if (sec === "bingo") body = `<div class="sk-grid">${'<span class="sk"></span>'.repeat(25)}</div>`;
+  if (sec === "bingo") body = `<div class="sk-grid">${'<span class="sk"></span>'.repeat(N * N)}</div>`;
   else if (sec === "shot" || sec === "dugeun" || sec === "gpx") body = `<div class="sk-cards">${'<span class="sk-item"><span class="sk sk-photo"></span><span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:50%"></span></span>'.repeat(4)}</div>`;
   else body = `<div class="sk-card sk-bib"><span class="sk sk-num"></span>${bar("55%")}${bar("75%")}</div>${'<div class="sk-card sk-ticket"><span class="sk sk-ic"></span><span class="sk-col">' + bar("45%") + bar("80%") + '</span></div>'.repeat(3)}`;
   $("#app").innerHTML = `<div class="skel" aria-busy="true" aria-label="불러오는 중">${sec === "home" || !sec ? "" : head}${body}</div>`;
@@ -702,7 +823,7 @@ function notis() {
   const itemOf = id => (state.items || []).find(i => i.id === id);
   if (me) {
     (state.subs || []).filter(x => x.player_id === me && x.status !== "pending" && x.reviewed_at).forEach(x =>
-      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${CELLS[x.cell][0]} 인증이 승인됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}` : `${CELLS[x.cell][0]} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}`));
+      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${cellName(x.cell)} 인증이 승인됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}` : `${cellName(x.cell)} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}`));
     (state.queue || []).forEach(q => {
       const it = itemOf(q.item_id); if (!it || q.player_id === me) return;
       if (it.player_id === me) add(`q:${q.item_id}:${q.player_id}`, q.created_at, isAuction(it) ? `${nickOf(q.player_id)} 님이 ${it.title}에 손들었습니다` : `${nickOf(q.player_id)} 님이 ${it.title}에 줄을 섰습니다`, `#/dugeun/${it.id}`);
@@ -715,7 +836,7 @@ function notis() {
     (state.gpx || []).filter(g => g.player_id === me && g.status === "removed").forEach(g => add(`gpx-rm:${g.id}`, g.removed_at, `GPX "${g.title}"를 운영진이 내렸습니다. 사유: ${g.removed_reason || "적지 않음"}`, "#/gpx"));
   }
   if (state.adminToken) {
-    (state.subs || []).filter(x => x.status === "pending").forEach(x => add(`a-sub:${x.id}:${x.created_at}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님 ${CELLS[x.cell][0]} 인증이 승인을 기다립니다`, "#/admin"));
+    (state.subs || []).filter(x => x.status === "pending").forEach(x => add(`a-sub:${x.id}:${x.created_at}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님 ${cellName(x.cell)} 인증이 승인을 기다립니다`, "#/admin"));
     (state.players || []).forEach(p => add(`a-p:${p.id}`, p.created_at, `[운영] ${p.nickname} 님이 가입했습니다`, `#/u/${p.id}`));
     (state.items || []).forEach(i => add(`a-i:${i.id}`, i.created_at, `[운영] ${nickOf(i.player_id)} 님이 두근에 ${i.title}을 올렸습니다`, `#/dugeun/${i.id}`));
     (state.shots || []).forEach(x => add(`a-s:${x.id}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님이 서트샷을 냈습니다`, `#/shot/${x.id}`));
@@ -825,9 +946,9 @@ function boardHtml(pid, mine) {
     const s = m[i], st = s ? s.status : "empty";
     const bg = "";
     const tag = st === "pending" || st === "rejected" ? `<span class="tag">${STATUS_WORD[st]}</span>` : "";
-    const label = `${title}${sub ? ", " + sub : ""}${s ? ", " + STATUS_WORD[st] : ""}`;
+    const label = `${NAMES[i]}${sub ? ", " + sub : ""}${s ? ", " + STATUS_WORD[st] : ""}`;
     return `<button type="button" class="cell is-${st}" data-cell="${i}" aria-label="${esc(label)}"${bg}>
-      ${st === "approved" ? photoTag(s.photo_url) : ""}<span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : icon(i)}<span class="cell-title${title.length > 11 ? " long" : ""}">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
+      ${st === "approved" ? photoTag(s.photo_url) : ""}<span class="cell-no">${i + 1}</span>${tag}${st === "approved" ? MARK : ""}<span class="cell-title${title.length > 6 ? " long" : ""}">${esc(title)}</span>${sub ? `<span class="cell-sub">${esc(sub)}</span>` : ""}
     </button>`;
   }).join("");
   const strokes = lines.map(i => {
@@ -837,14 +958,14 @@ function boardHtml(pid, mine) {
   }).join("");
   return calSheet(`<div class="board${mine ? " mine" : ""}" data-player="${esc(pid)}">
     <div class="grid">${cells}</div>
-    <svg class="lines" viewBox="0 0 5 5" preserveAspectRatio="none" aria-hidden="true">${strokes}</svg>
+    <svg class="lines" viewBox="0 0 ${N} ${N}" preserveAspectRatio="none" aria-hidden="true">${strokes}</svg>
   </div>`);
 }
 
 function tallyHtml(pid) {
   const { done, lines } = score(pid);
   const waiting = Object.values(subsOf(pid)).filter(s => s.status === "pending").length;
-  return `<p class="lede tally">채운 칸 ${done.size}/25${waiting ? ` · 확인 중 ${waiting}` : ""} · <b>${lines.length}</b>빙고</p>`;
+  return `<p class="lede tally">채운 칸 ${done.size}/${CELLS.length}${waiting ? ` · 확인 중 ${waiting}` : ""} · <b>${lines.length}</b>빙고</p>`;
 }
 
 function bindBoard(root) {
@@ -869,7 +990,7 @@ async function shrink(file, MAX = 1280, Q = 0.78) {
 }
 
 function openCell(pid, cell, mine) {
-  const dlg = $("#dlg"), [title, sub] = CELLS[cell];
+  const dlg = $("#dlg"), title = NAMES[cell], sub = CELLS[cell][1];
   const s = subsOf(pid)[cell], st = s ? s.status : "empty";
   const owner = state.players.find(p => p.id === pid);
   const note = {
@@ -882,7 +1003,7 @@ function openCell(pid, cell, mine) {
   dlg.innerHTML = `
     <form method="dialog" class="sheet">
       <button class="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="sheet-ic">${icon(cell)}</div>
+      <p class="sheet-no">${cell + 1}번 칸 · ${esc(CELLS[cell][0])}</p>
       <h2>${esc(title)}</h2>
       ${sub ? `<p class="cond">${esc(sub)}</p>` : ""}
       ${GUIDES[cell] ? `<p class="guide">${esc(GUIDES[cell])}</p>` : ""}
@@ -903,7 +1024,7 @@ function openCell(pid, cell, mine) {
     </form>`;
   // 지우기는 두 번 눌러야 실행된다
   const twice = (b, run) => { if (!b) return; let armed = false; b.onclick = () => { if (!armed) { armed = true; b.textContent = "한 번 더 누르면 지워집니다. 칸이 다시 비워집니다."; return; } busy(b, run); }; };
-  twice($("#del-ok", dlg), async () => { await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("인증샷을 지웠습니다"); });
+  twice($("#del-ok", dlg), async () => { await api.cancel(state.me, BASE + cell); await refresh(); dlg.close(); route(); toast("인증샷을 지웠습니다"); });
   twice($("#del-adm", dlg), async () => { await api.adminDeleteSub(state.adminToken, s.id); await refresh(); dlg.close(); route(); toast("인증샷을 지웠습니다"); });
   if (canUpload) {
     let blob = null;
@@ -916,13 +1037,13 @@ function openCell(pid, cell, mine) {
     };
     send.onclick = () => busy(send, async () => {
       send.textContent = "올리는 중…";
-      try { await api.submit(state.me, cell, blob); } finally { send.textContent = "인증샷 올리기"; }
+      try { await api.submit(state.me, BASE + cell, blob); } finally { send.textContent = "인증샷 올리기"; }
       await refresh(); dlg.close(); route();
       toast("인증샷을 올렸습니다. 운영진이 확인하면 칸이 채워집니다");
     });
     const cancel = $("#cancel", dlg);
     if (cancel) cancel.onclick = () => busy(cancel, async () => {
-      await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("올린 사진을 지웠습니다");
+      await api.cancel(state.me, BASE + cell); await refresh(); dlg.close(); route(); toast("올린 사진을 지웠습니다");
     });
   }
   dlg.showModal();
@@ -956,10 +1077,10 @@ function doorsHtml() {
       <b>${title}</b>
       <span class="door-sub">${sub}</span>
     </a>`;
-  const mini = `<span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span>`;
+  const mini = `<span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : (i % (N + 1) === 0 ? "on" : "")}"></i>`).join("")}</span>`;
   return `<h2 class="home-h">이번 달</h2>
   <nav class="doors" aria-label="둘러볼 곳">
-    ${door("#/bingo", mini, mine ? mine.done.size : 25, "칸", "미션 빙고", `참가자 ${state.players.length}명`)}
+    ${door("#/bingo", mini, mine ? mine.done.size : CELLS.length, "칸", "미션 빙고", `참가자 ${state.players.length}명`)}
     ${door("#/shot", CAM, state.shots.length, "장", "올해의 서트샷", SHOT_SUB[shotPhase()])}
     ${door("#/dugeun", BEAT, open, "개", "두근", "두 번째 주인을 만나는 근사한 물건")}
     ${door("#/gpx", `<span class="gpx-door">${TAB_GPX}</span>`, openGpxs().length, "개", "GPX", "서트방 러너들의 코스")}
@@ -983,9 +1104,9 @@ function kstToday() {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: d.getUTCDay(), t: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) };
 }
 function calNote(k) {
-  const start = Date.UTC(2026, 11, 1), end = Date.UTC(2026, 11, 30);
+  const start = Date.UTC(2027, 0, 1), end = Date.UTC(2027, 2, 31);
   if (k.t < start) return `미션 빙고까지 D-${Math.round((start - k.t) / DAY)}`;
-  if (k.t > end) return "12월 미션 빙고 끝";
+  if (k.t > end) return "1분기 미션 빙고 끝";
   return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
 const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
@@ -1515,8 +1636,9 @@ function viewBingo() {
       </section>
       ${boardHtml(state.me.id, true)}
       <p class="hint">칸을 누르면 인증샷을 올릴 수 있습니다.</p>
+      ${PRIZE_HTML}
       ${rankingHtml()}
-      <details class="fold"><summary>참여 방법 다시 보기</summary>${HOWTO}</details>`;
+      <details class="fold"><summary>참여 방법·규칙 다시 보기</summary>${HOWTO}${RULES_HTML}</details>`;
     bindBoard(app);
     cheer();
     return;
@@ -1524,15 +1646,16 @@ function viewBingo() {
   app.innerHTML = `
     <section class="dg-head bib bib-mini">${PINS}
       <div>
-        <h1>${TAB_BINGO}12월 미션 빙고</h1>
+        <h1>${TAB_BINGO}1분기 미션 빙고</h1>
         <p class="lede">${calNote(kstToday())}</p>
       </div>
       <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
     </section>
-    <details class="fold"><summary>참여 방법 보기</summary>${HOWTO}</details>
+    ${PRIZE_HTML}
+    <details class="fold"><summary>참여 방법·규칙 보기</summary>${HOWTO}${RULES_HTML}</details>
     <section>
       <h2>빙고판 미리 보기</h2>
-      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title${t.length > 11 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
+      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span><span class="cell-title${t.length > 6 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}`;
   $("#bingo-join").onclick = () => openLogin();
@@ -1945,7 +2068,7 @@ async function viewAdmin() {
         <a href="${esc(s.photo_url)}" target="_blank" rel="noopener"><img src="${esc(thumbOf(s.photo_url))}" data-full="${esc(s.photo_url)}" alt="${esc(name(s.player_id))}의 인증샷" loading="lazy" decoding="async"></a>
         <div class="q-body">
           <p class="q-who">${esc(name(s.player_id))}</p>
-          <p class="q-what">${esc(CELLS[s.cell][0])}${CELLS[s.cell][1] ? ` <small>${esc(CELLS[s.cell][1])}</small>` : ""}</p>
+          <p class="q-what">${esc(cellName(s.cell))}</p>
           <p class="small">${new Date(s.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 올림${s.reject_reason ? ` / ${s.status === "approved" ? "코멘트" : "반려 사유"}: ${esc(s.reject_reason)}` : ""}</p>
           <div class="q-act">
             ${s.status !== "approved" ? `<button type="button" class="btn" data-act="approved">승인</button>` : ""}
@@ -1976,7 +2099,7 @@ async function viewAdmin() {
       <form class="sheet" id="reject-form">
         <button type="button" class="close" id="reject-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2>${ok ? "승인하기" : "반려하기"}</h2>
-        <p>${esc(name(s.player_id))} · ${esc(CELLS[s.cell][0])}</p>
+        <p>${esc(name(s.player_id))} · ${esc(cellName(s.cell))}</p>
         ${ok ? `<img class="proof" src="${esc(s.photo_url)}" alt="인증샷" style="max-height:14rem">` : ""}
         <label class="field">${ok ? "코멘트" : "반려 사유"}<input name="reason" maxlength="200" placeholder="${ok ? "예: 일출 멋지네요! " : ""}참가자에게 보입니다. 비워 둬도 됩니다" autocomplete="off"></label>
         <button class="btn" id="reject-go">${ok ? "승인하기" : "반려하기"}</button>
