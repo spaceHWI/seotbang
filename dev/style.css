@@ -1366,3 +1366,21 @@ button.rc-cell { cursor: pointer; }
 @media (hover: hover) { .subnav a:not(.on):hover { opacity: 1; } }
 .subnav + main { padding-top: .75rem; }
 @media (prefers-reduced-motion: reduce) { .sub-ind { transition: none; } }
+
+/* ---------- 7x7 빙고 (2027 1분기) ---------- */
+.grid { grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cell { padding: .15rem; font-size: clamp(.5rem, 2.2vw, .8125rem); line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
+.cell-title.long { font-size: .9em; line-height: 1.1; }
+.cell-no, .cal-sheet .cell-no { font-size: .8em; top: .25em; left: .3em; }
+.cal-sheet .cell { padding-top: 1em; }
+.cell.is-pending, .cell.is-rejected, .cal-sheet .cell.is-pending, .cal-sheet .cell.is-rejected { padding-top: 1.4em; }
+.cell .tag { font-size: .72em; }
+.cell.is-approved .cell-title { padding: 1em .1rem .2rem; font-size: .8em; }
+.mini { grid-template-columns: repeat(7, 5px); gap: 1px; }
+.mini i { width: 5px; height: 5px; }
+.mini.big { grid-template-columns: repeat(7, 7px); gap: 1.5px; }
+.mini.big i { width: 7px; height: 7px; }
+.sk-grid { grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.sheet-no { margin: 0 0 .25rem; font-size: .8125rem; font-weight: 700; color: var(--track-deep); }
+.rules { margin: .75rem 0 0; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .875rem; line-height: 1.5; }
+@media (max-width: 22.5rem) { .grid { gap: 1px; } .cell { font-size: .5rem; } }
