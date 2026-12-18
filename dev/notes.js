@@ -1,0 +1,117 @@
+// 개발판 수정 메모: 화면 아무 곳이나 눌러 핀을 꽂고 메모를 남긴다. 메모는 Supabase dev_notes 표에 저장돼 누구나(운영진·Claude) 본다.
+(function () {
+  "use strict";
+  var URL_ = "https://tnjdvpwshqlgupggjtux.supabase.co", KEY = "sb_publishable_wrlmuFTHT2UMFJt-za7jfA_zKPneZqg";
+  if (!window.supabase) return;
+  var sb = window.supabase.createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "stb-dev-notes" } });
+  var notes = [], picking = false, showDone = false, err = "";
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var page = function () { return (location.hash || "#/").split("?")[0]; };
+  var store = window.localStorage;
+  var myName = function () { try { return store.getItem("stb-dev-note-name") || ""; } catch (e) { return ""; } };
+
+  // 눌린 자리의 요소를 다시 찾을 수 있는 주소(선택자)로 만든다
+  function selOf(el) {
+    var parts = [];
+    while (el && el.nodeType === 1 && el !== document.body) {
+      if (el.id && !/^dn-/.test(el.id)) { parts.unshift("#" + CSS.escape(el.id)); break; }
+      var i = 1, s = el; while ((s = s.previousElementSibling)) i++;
+      parts.unshift(el.tagName.toLowerCase() + ":nth-child(" + i + ")");
+      el = el.parentElement;
+    }
+    return (parts[0] && parts[0][0] === "#" ? "" : "body > ") + parts.join(" > ");
+  }
+  function spot(n) { // 핀의 문서 좌표
+    var el = null; try { el = n.sel ? document.querySelector(n.sel) : null; } catch (e) { el = null; }
+    if (el) { var r = el.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + scrollX + r.width * n.rx, y: r.top + scrollY + r.height * n.ry }; }
+    return { x: n.px * (document.documentElement.clientWidth / (n.vw || 390)), y: n.py };
+  }
+
+  var layer = document.createElement("div"); layer.id = "dn-layer"; document.body.appendChild(layer);
+  var fab = document.createElement("div"); fab.id = "dn-fab";
+  fab.innerHTML = '<button type="button" id="dn-pick">수정 메모 남기기</button><button type="button" id="dn-list">메모 <b id="dn-n">0</b></button>';
+  document.body.appendChild(fab);
+  var cover = document.createElement("div"); cover.id = "dn-cover"; cover.hidden = true; cover.innerHTML = '<p>고칠 곳을 누르세요 <button type="button" id="dn-cancel">취소</button></p>'; document.body.appendChild(cover);
+  var pop = document.createElement("div"); pop.id = "dn-pop"; pop.hidden = true; document.body.appendChild(pop);
+
+  function visible() { return notes.filter(function (n) { return n.page === page() && (showDone || !n.done); }); }
+  function draw() {
+    var list = visible(), open = notes.filter(function (n) { return !n.done; }).length;
+    document.getElementById("dn-n").textContent = open;
+    layer.innerHTML = list.map(function (n) {
+      var p = spot(n);
+      return '<button type="button" class="dn-pin' + (n.done ? " done" : "") + '" data-id="' + n.id + '" style="left:' + p.x + 'px;top:' + p.y + 'px" aria-label="수정 메모 ' + n.no + '">' + n.no + "</button>";
+    }).join("");
+  }
+  async function load() {
+    var r = await sb.from("dev_notes").select("*").order("id");
+    if (r.error) { err = /relation|does not exist|schema cache/i.test(r.error.message) ? "메모 표(dev_notes)가 아직 없어요. SQL을 먼저 넣어야 해요." : r.error.message; notes = []; }
+    else { err = ""; notes = r.data.map(function (n, i) { n.no = i + 1; return n; }); }
+    draw();
+  }
+
+  function closePop() { pop.hidden = true; pop.innerHTML = ""; }
+  function place(x, y) { // 창을 누른 자리 근처에(화면 안으로)
+    pop.hidden = false;
+    var w = Math.min(320, innerWidth - 24), left = Math.max(12, Math.min(x - scrollX - w / 2, innerWidth - w - 12));
+    pop.style.width = w + "px"; pop.style.left = left + "px";
+    var top = y - scrollY + 18; if (top + pop.offsetHeight > innerHeight - 12) top = Math.max(12, y - scrollY - pop.offsetHeight - 18);
+    pop.style.top = top + "px";
+  }
+  function writeAt(cx, cy) {
+    var el = document.elementFromPoint(cx, cy);
+    if (!el || el.closest("#dn-fab, #dn-pop, #dn-layer, .dev-bar")) return;
+    var r = el.getBoundingClientRect();
+    var d = { page: page(), sel: selOf(el), rx: r.width ? (cx - r.left) / r.width : 0, ry: r.height ? (cy - r.top) / r.height : 0, px: cx + scrollX, py: cy + scrollY, vw: document.documentElement.clientWidth };
+    layer.insertAdjacentHTML("beforeend", '<span class="dn-pin new" style="left:' + d.px + 'px;top:' + d.py + 'px">+</span>');
+    pop.innerHTML = '<form id="dn-form"><p class="dn-h">수정 메모</p><textarea name="body" maxlength="1000" rows="4" placeholder="여기를 어떻게 고칠까요?" required></textarea><input name="author" maxlength="30" placeholder="이름 (선택)" value="' + esc(myName()) + '"><div class="dn-row"><button type="button" class="dn-ghost" id="dn-x">취소</button><button type="submit">남기기</button></div></form>';
+    place(d.px, d.py);
+    var f = document.getElementById("dn-form"); f.body.focus();
+    document.getElementById("dn-x").onclick = function () { closePop(); draw(); };
+    f.onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = f.querySelector("[type=submit]"); btn.disabled = true; btn.textContent = "남기는 중…";
+      d.body = f.body.value.trim(); d.author = f.author.value.trim() || null;
+      try { store.setItem("stb-dev-note-name", d.author || ""); } catch (er) { /* 저장 불가 */ }
+      var r = await sb.from("dev_notes").insert(d);
+      if (r.error) { btn.disabled = false; btn.textContent = "남기기"; alertIn(f, /relation|does not exist|schema cache/i.test(r.error.message) ? "메모 표(dev_notes)가 아직 없어요." : r.error.message); return; }
+      closePop(); await load();
+    };
+  }
+  function alertIn(f, msg) { var p = f.querySelector(".dn-err") || f.appendChild(Object.assign(document.createElement("p"), { className: "dn-err" })); p.textContent = msg; }
+  function showNote(n) {
+    var p = spot(n);
+    pop.innerHTML = '<p class="dn-h">' + n.no + '번 메모' + (n.author ? " · " + esc(n.author) : "") + '<small>' + esc(new Date(n.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })) + '</small></p><p class="dn-body">' + esc(n.body) + '</p><div class="dn-row"><button type="button" class="dn-ghost" id="dn-x">닫기</button><button type="button" id="dn-done">' + (n.done ? "다시 열기" : "고침 완료") + "</button></div>";
+    place(p.x, p.y);
+    document.getElementById("dn-x").onclick = closePop;
+    document.getElementById("dn-done").onclick = async function () { this.disabled = true; await sb.from("dev_notes").update({ done: !n.done }).eq("id", n.id); closePop(); await load(); };
+  }
+  function showList() {
+    var all = notes.filter(function (n) { return showDone || !n.done; });
+    pop.innerHTML = '<p class="dn-h">수정 메모 ' + all.length + '개<label class="dn-chk"><input type="checkbox" id="dn-sd"' + (showDone ? " checked" : "") + '> 완료도 보기</label></p>' + (err ? '<p class="dn-err">' + esc(err) + "</p>" : "") +
+      '<ol class="dn-list">' + (all.length ? all.map(function (n) { return '<li class="' + (n.done ? "done" : "") + '"><a href="' + esc(n.page) + '" data-go="' + n.id + '"><b>' + n.no + "</b> " + esc(n.body) + '<small>' + esc(n.page) + (n.author ? " · " + esc(n.author) : "") + "</small></a></li>"; }).join("") : "<li>아직 메모가 없어요.</li>") + "</ol>" +
+      '<div class="dn-row"><button type="button" class="dn-ghost" id="dn-x">닫기</button></div>';
+    pop.hidden = false; pop.style.width = Math.min(360, innerWidth - 24) + "px"; pop.style.left = Math.max(12, innerWidth - Math.min(360, innerWidth - 24) - 12) + "px"; pop.style.top = "";
+    pop.style.bottom = "4.5rem"; pop.classList.add("dn-sheet");
+    document.getElementById("dn-x").onclick = function () { pop.classList.remove("dn-sheet"); pop.style.bottom = ""; closePop(); };
+    document.getElementById("dn-sd").onchange = function () { showDone = this.checked; draw(); showList(); };
+    pop.querySelectorAll("[data-go]").forEach(function (a) { a.onclick = function () { var n = notes.find(function (x) { return String(x.id) === a.dataset.go; }); pop.classList.remove("dn-sheet"); pop.style.bottom = ""; closePop(); setTimeout(function () { var s = spot(n); scrollTo({ top: Math.max(0, s.y - innerHeight / 2), behavior: "smooth" }); draw(); }, 400); }; });
+  }
+
+  document.getElementById("dn-pick").onclick = function () { closePop(); picking = true; cover.hidden = false; };
+  document.getElementById("dn-cancel").onclick = function (e) { e.stopPropagation(); picking = false; cover.hidden = true; };
+  cover.addEventListener("click", function (e) {
+    if (e.target.id === "dn-cancel") return;
+    picking = false; cover.hidden = true;
+    writeAt(e.clientX, e.clientY);
+  });
+  document.getElementById("dn-list").onclick = function () { closePop(); showList(); };
+  layer.addEventListener("click", function (e) { var b = e.target.closest(".dn-pin[data-id]"); if (!b) return; var n = notes.find(function (x) { return String(x.id) === b.dataset.id; }); if (n) showNote(n); });
+
+  // 화면이 다시 그려지거나 크기가 바뀌면 핀 자리를 다시 잡는다
+  var t; var redraw = function () { clearTimeout(t); t = setTimeout(draw, 120); };
+  new MutationObserver(function (m) { if (m.some(function (x) { return !layer.contains(x.target) && !pop.contains(x.target); })) redraw(); }).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  addEventListener("resize", redraw); addEventListener("hashchange", function () { closePop(); redraw(); });
+  setInterval(function () { if (!document.hidden) load(); }, 60000);
+  load();
+})();
