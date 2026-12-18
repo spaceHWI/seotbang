@@ -73,10 +73,10 @@ async function vapid(): Promise<{ pub: string; priv: string }> {
 }
 
 type PushSub = { id: number; endpoint: string; p256dh: string; auth: string };
-async function pushAll(title: string, body: string, only?: number, url = `${SITE}/#/admin`): Promise<number> {
+async function pushAll(title: string, body: string, only?: number, url = `${SITE}/#/admin`, devNotes = false): Promise<number> {
   const k = await vapid();
   webpush.setVapidDetails(SITE, k.pub, k.priv);
-  const r = await rest(`bingo_push_subs?select=id,endpoint,p256dh,auth${only ? `&id=eq.${only}` : ""}&order=id`);
+  const r = await rest(`bingo_push_subs?select=id,endpoint,p256dh,auth${only ? `&id=eq.${only}` : ""}${devNotes ? "&dev_notes=is.true" : ""}&order=id`);
   const subs: PushSub[] = await r.json().catch(() => []);
   if (!Array.isArray(subs)) return 0;
   const payload = JSON.stringify({ title, body, url });
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
       if (!n) return out(200, { pushed: 0 });
       const page = /^#\/[\w\/-]*$/.test(n.page) ? n.page : "#/";
       const text = String(n.body).replace(/\s+/g, " ").slice(0, 120);
-      const pushed = await pushAll("서트방 개발판 수정 메모", `${n.author ? n.author + ": " : ""}${text}`, undefined, `${SITE}/dev/${page}`).catch(() => 0);
+      const pushed = await pushAll("서트방 개발판 수정 메모", `${n.author ? n.author + ": " : ""}${text}`, undefined, `${SITE}/dev/${page}`, true).catch(() => 0); // 개발판 메모 알림을 켠 기기에만
       return out(200, { pushed });
     }
     const kind = b.kind === "film" ? "film" : "sub";
@@ -163,9 +163,15 @@ Deno.serve(async (req) => {
     return out(200, { ok: true, id: rows[0].id, sent });
   }
   if (action === "push_list") {
-    const r = await rest("bingo_push_subs?select=id,endpoint,label,last_ok_at,last_error,created_at&order=id");
+    const r = await rest("bingo_push_subs?select=id,endpoint,label,last_ok_at,last_error,created_at,dev_notes&order=id");
     const rows = await r.json().catch(() => []);
     return out(200, { subs: Array.isArray(rows) ? rows.map((x: { endpoint: string }) => ({ ...x, endpoint: x.endpoint.slice(-24) })) : [] });
+  }
+  if (action === "push_devnotes") { // 이 기기로 개발판 수정 메모 알림도 받기 켜기·끄기
+    const id = Number(b.id);
+    if (!Number.isInteger(id)) return out(400, { error: "없는 연결입니다" });
+    await rest(`bingo_push_subs?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ dev_notes: b.on === true }) });
+    return out(200, { ok: true });
   }
   if (action === "push_remove") {
     const id = Number(b.id);

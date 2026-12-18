@@ -44,3 +44,7 @@ grant select on public.dev_notes to service_role;
 drop trigger if exists dev_notes_notify on public.dev_notes;
 create trigger dev_notes_notify after insert on public.dev_notes for each row execute function public.dev__notify_note();
 notify pgrst, 'reload schema';
+
+-- 개발판 메모 알림은 운영진 "알림"에서 켠 기기에만 간다(기본 꺼짐)
+alter table public.bingo_push_subs add column if not exists dev_notes boolean not null default false;
+notify pgrst, 'reload schema';
