@@ -5,3 +5,30 @@
 .dev-bar.dev-live { background: #b3261e; }
 .dev-bar.dev-live b { color: #fff; }
 .demo-bar { display: none; }
+/* 수정 메모 */
+#dn-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 70; }
+.dn-pin { position: absolute; transform: translate(-50%, -100%); min-width: 1.6rem; height: 1.6rem; padding: 0 .35rem; border: 2px solid #fff; border-radius: 1rem 1rem 1rem .15rem; background: #e5383b; color: #fff; font: 700 .8125rem/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.dn-pin.done { background: #7a7a7a; opacity: .7; }
+.dn-pin.new { background: #2b2b2b; display: grid; place-items: center; }
+#dn-fab { position: fixed; right: .75rem; bottom: 5.5rem; z-index: 75; display: flex; flex-direction: column; gap: .375rem; align-items: flex-end; }
+#dn-fab button { padding: .5rem .8rem; border: 0; border-radius: 99px; background: #2b2b2b; color: #fff3dc; font: 700 .8125rem/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
+#dn-fab #dn-pick { background: #e5383b; color: #fff; }
+#dn-fab b { color: #ffd166; }
+#dn-cover { position: fixed; inset: 0; z-index: 80; cursor: crosshair; background: rgba(229,56,59,.08); outline: 3px dashed #e5383b; outline-offset: -3px; }
+#dn-cover p { position: fixed; left: 50%; top: 3.25rem; transform: translateX(-50%); margin: 0; padding: .5rem .75rem; border-radius: 99px; background: #2b2b2b; color: #fff; font: 700 .875rem/1.2 system-ui, sans-serif; white-space: nowrap; }
+#dn-cover button { margin-left: .5rem; padding: .2rem .6rem; border: 0; border-radius: 99px; background: #fff3dc; color: #2b2b2b; font-weight: 700; cursor: pointer; }
+#dn-pop { position: fixed; z-index: 90; padding: .875rem; border-radius: .875rem; background: #fff; color: #1d1d1b; box-shadow: 0 8px 28px rgba(0,0,0,.35); font: 400 .9375rem/1.45 system-ui, sans-serif; max-height: 70vh; overflow: auto; }
+#dn-pop .dn-h { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin: 0 0 .5rem; font-weight: 700; }
+#dn-pop .dn-h small { font-weight: 400; color: #777; }
+#dn-pop textarea, #dn-pop input:not([type=checkbox]) { width: 100%; box-sizing: border-box; margin: 0 0 .5rem; padding: .5rem; border: 1px solid #ccc; border-radius: .5rem; font: inherit; }
+#dn-pop .dn-row { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .25rem; }
+#dn-pop .dn-row button { padding: .45rem .9rem; border: 0; border-radius: 99px; background: #e5383b; color: #fff; font: 700 .875rem/1.2 system-ui, sans-serif; cursor: pointer; }
+#dn-pop .dn-row .dn-ghost { background: #eee; color: #333; }
+#dn-pop .dn-body { margin: 0 0 .5rem; white-space: pre-wrap; }
+#dn-pop .dn-err { margin: .25rem 0; color: #c1121f; font-size: .8125rem; }
+#dn-pop .dn-chk { font-weight: 400; font-size: .8125rem; }
+#dn-pop .dn-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .375rem; }
+#dn-pop .dn-list a { display: block; padding: .5rem; border-radius: .5rem; background: #f4f1ea; color: inherit; text-decoration: none; }
+#dn-pop .dn-list b { color: #e5383b; margin-right: .25rem; }
+#dn-pop .dn-list small { display: block; color: #777; font-size: .75rem; }
+#dn-pop .dn-list .done a { opacity: .55; text-decoration: line-through; }
