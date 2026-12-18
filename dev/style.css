@@ -1410,3 +1410,8 @@ button.rc-cell { cursor: pointer; }
 .pod-1.pod-open .pod-step { min-height: 5rem; }
 .pod-2.pod-open .pod-step { min-height: 4rem; }
 @media (min-width: 40.01rem) { .pod-fig.hug { width: 4.25rem; } .pod-1 .pod-fig.hug { width: 5.25rem; } .pod-stage .pod-fig.hug { transform: translateX(1.2rem); } }
+
+/* 운영진 알림 기기 목록: 버튼이 셋이라 좁은 화면에선 이름 아래로 내려 보냄 */
+#pu-list li { flex-wrap: wrap; }
+#pu-list li > div { flex: 1 1 12rem; }
+#pu-list .adm-btns { flex-wrap: wrap; flex: 0 1 auto; }
