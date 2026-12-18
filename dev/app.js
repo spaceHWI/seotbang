@@ -1777,19 +1777,14 @@ const POSE_SWAY_L = [-10, 40, -36, -40, 36, 158, 8, -96, -70, -10, 0, -4];
 const POSE_POINT_R = [-7, 9, 0, -30, 52, 138, 0, -42, -86, 12, 0, 2];
 const POSE_POINT_L = [7, 30, -52, -9, 0, 42, 86, -138, 0, -12, 0, -2];
 const hop = (p, h) => { const q = p.slice(); q[10] = h; return q; };
-// 상품 껴안기: 주저앉아 두 다리를 앞으로 뻗고, 상품을 가슴에 꼭 안은 채 볼을 비빈다 (제가 정한 값)
-const POSE_HUG = [10, 92, -6, 88, -4, 68, 76, 58, 86, 16, 0, 0, 1];
-function hugPose(ph) {
-  const w = 2 * Math.PI * ph, rub = Math.sin(w), sq = Math.max(0, Math.sin(w / 2)) ** 6; // rub: 볼 비비기, sq: 가끔 꽉 껴안기
-  const p = POSE_HUG.slice();
-  p[0] += 2 * rub + 3 * sq; p[9] += 8 * rub; p[6] += 10 * sq; p[8] += 10 * sq; p[11] = .8 * rub;
-  return p;
-}
+// 상품 껴안기: 똑바로 서서 상품을 가슴에 꼭 안고 가만히 있는다 (제가 정한 값)
+const POSE_HUG = [4, 4, 0, -4, 0, 70, 78, 60, 88, 22, 0, 0];
+const hugPose = () => POSE_HUG;
 // 껴안는 상품 그림 (몸 기울기와 상관없이 늘 수평). 1등 노다005, 2·3등은 미정이라 물음표 상자
 const HUG_PRIZE = {
-  1: `<image href="../assets/prize-norda005.webp" x="5" y="-41" width="40" height="18.1" preserveAspectRatio="xMidYMid meet"/>`,
-  2: `<g class="pf-gift"><rect x="7" y="-41" width="22" height="20" rx="3"/><text x="24.5" y="-28.5">?</text></g>`,
-  3: `<g class="pf-gift"><rect x="7" y="-41" width="22" height="20" rx="3"/><text x="24.5" y="-28.5">?</text></g>`,
+  1: `<image href="../assets/prize-norda005.webp" x="1" y="-43" width="46" height="20.8" preserveAspectRatio="xMidYMid meet"/>`,
+  2: `<g class="pf-gift"><rect x="4" y="-43" width="24" height="23" rx="3"/><text x="22" y="-33">?</text></g>`,
+  3: `<g class="pf-gift"><rect x="4" y="-43" width="24" height="23" rx="3"/><text x="22" y="-33">?</text></g>`,
 };
 // [시점(0~1), 자세]
 const DANCE = [
@@ -1855,7 +1850,7 @@ const PODIUM_FIG = (name = "", prize = 0) => {
   const face = round ? `<circle cx="0" cy="-44" r="15"/><circle cx="-11" cy="-55" r="5"/><circle cx="11" cy="-55" r="5"/>` : sd ? `<circle cx="0" cy="-45" r="21"/>` : props.includes("alien") ? ALIEN : `<circle cx="0" cy="-42.5" r="8"/>` + (props.includes("cat") ? CAT_EARS : "") + (props.includes("deer") ? DEER_HEAD : "");
   const head = `<g transform="translate(0 ${sd ? 0 : 3.5})">${face + (props.includes("crown") ? CROWN : "") + (props.includes("santa") ? SANTA : "")}</g>`;
   const body = g("lean", sc(arm("B") + (props.includes("cat") ? CAT_TAIL : "") + (props.includes("deer") ? DEER_TAIL : "") + (props.includes("shell") ? SHELL : "") + (round ? `<ellipse class="pf-body" cx="0" cy="-14" rx="16" ry="17"/>` : `<path class="pf-torso" d="M0 -1v-26"/>`) + (hug ? g("unlean", HUG_PRIZE[prize]) : "") + g("head", head) + arm("A")));
-  const vb = hug ? `-16 ${r1(FIG_GROUND - 60)} 64 60` : `-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}`;
+  const vb = hug ? `-18 ${r1(FIG_GROUND - 91)} 66 91` : `-30 ${r1(FIG_GROUND - 91 - up)} 60 ${r1(91 + up)}`;
   const svg = `<svg viewBox="${vb}" aria-hidden="true">${g("root", sc(leg("B") + leg("A")) + body)}${push ? STROLLER() : ""}</svg>`;
   return `<span class="pod-fig${hug ? " hug" : ""}${sd ? " sd" : ""}${props.includes("cat") ? " cat" : ""}"${sd ? ` data-k="${SD}"` : ""}${L !== 1 ? ` data-l="${L}"` : ""}${push ? " data-push" : ""} role="button" tabindex="0" aria-label="춤추기">${svg}</span>`;
 };
