@@ -1795,11 +1795,19 @@ function runPose(ph) {
   };
   requestAnimationFrame(tick);
 })();
+// 올빙고(모든 칸 완성) 1등 머리 위 불꽃놀이. 자리·색·박자는 제가 정한 값
+const FW_COLORS = ["var(--track)", "var(--sun)", "var(--lake)", "var(--cream)", "#ff7aa8", "var(--peach)"];
+const FW_BURSTS = [[18, 46, 0], [80, 34, .55], [48, 8, 1.1], [6, 14, 1.75], [92, 4, 2.3], [34, 30, 2.9], [66, 52, 3.4]]; // [가로 %, 높이 %, 시작(초)]
+const fireworksHtml = () => `<span class="fw" aria-hidden="true">${FW_BURSTS.map(([x, y, d], b) => {
+  const c = FW_COLORS[b % FW_COLORS.length], c2 = FW_COLORS[(b + 2) % FW_COLORS.length], n = 14 + (b % 3) * 2;
+  const sparks = Array.from({ length: n }, (_, i) => `<i style="--a:${r1(360 / n * i + b * 9)}deg;--c:${i % 2 ? c2 : c}"></i>`).join("");
+  return `<span class="fw-b" style="left:${x}%;top:${y}%;--dl:${d}s;--sz:${(.85 + (b % 3) * .2).toFixed(2)}"><b class="fw-rk" style="--c:${c}"></b><b class="fw-fl"></b>${sparks}</span>`;
+}).join("")}</span>`;
 function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   if (!top.length) return "";
-  const slot = (r, place) => r ? `<div class="pod pod-${place}">
-      <span class="pod-stage">${PODIUM_FIG(r.p.nickname)}${dogsHtml(r.lines.length)}</span>
+  const slot = (r, place) => r ? `<div class="pod pod-${place}${place === 1 && r.done.size >= CELLS.length ? " allbingo" : ""}">
+      <span class="pod-stage">${place === 1 && r.done.size >= CELLS.length ? fireworksHtml() : ""}${PODIUM_FIG(r.p.nickname)}${dogsHtml(r.lines.length)}</span>
       <a class="pod-step" href="#/u/${esc(r.p.id)}">
         <b class="pod-rank">${r.rank}</b>
         <span class="pod-name">${esc(r.p.nickname)}</span>

@@ -1415,3 +1415,25 @@ button.rc-cell { cursor: pointer; }
 #pu-list li { flex-wrap: wrap; }
 #pu-list li > div { flex: 1 1 12rem; }
 #pu-list .adm-btns { flex-wrap: wrap; flex: 0 1 auto; }
+
+/* 올빙고 1등 불꽃놀이 */
+.podium:has(.allbingo) { margin-top: 5rem; }
+.pod-1.allbingo .pod-stage { z-index: 2; }
+.fw { position: absolute; left: -45%; right: -45%; bottom: 55%; height: 7.5rem; pointer-events: none; }
+.fw-b { position: absolute; width: 0; height: 0; --cy: 4s; }
+.fw-b i { position: absolute; left: -.1rem; top: 0; width: .2rem; height: calc(.85rem * var(--sz)); border-radius: 1rem; background: linear-gradient(var(--c), #fff8ec); transform-origin: 50% 0; opacity: 0; animation: fw-spark var(--cy) cubic-bezier(.15,.7,.3,1) infinite; animation-delay: var(--dl); }
+.fw-b .fw-fl { position: absolute; left: -.55rem; top: -.55rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: radial-gradient(#fff8ec, rgba(255,248,236,0) 70%); opacity: 0; animation: fw-flash var(--cy) ease-out infinite; animation-delay: var(--dl); }
+.fw-b .fw-rk { position: absolute; left: -.08rem; top: 0; width: .16rem; height: 1.4rem; border-radius: 1rem; background: linear-gradient(#fff8ec, var(--c) 40%, transparent); opacity: 0; animation: fw-rise var(--cy) ease-out infinite; animation-delay: calc(var(--dl) - .45s); }
+@keyframes fw-rise { 0% { opacity: 0; transform: translateY(4.5rem); } 2% { opacity: 1; } 11% { opacity: 1; transform: translateY(0); } 12%, 100% { opacity: 0; transform: translateY(0); } }
+@keyframes fw-flash { 0% { opacity: 0; transform: scale(.3); } 3% { opacity: 1; transform: scale(1.6); } 14%, 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes fw-spark {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scaleY(.3); }
+  3% { opacity: 1; }
+  24% { opacity: 1; transform: rotate(var(--a)) translateY(calc(1.9rem * var(--sz))) scaleY(1); }
+  40% { opacity: .5; transform: rotate(var(--a)) translateY(calc(2.3rem * var(--sz))) translateX(0) scaleY(.35); }
+  48%, 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(2.45rem * var(--sz))) scaleY(.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-b .fw-rk, .fw-b .fw-fl { display: none; }
+  .fw-b i { animation: none; opacity: .9; transform: rotate(var(--a)) translateY(calc(1.4rem * var(--sz))); }
+}
