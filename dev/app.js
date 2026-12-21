@@ -34,7 +34,7 @@ const CELLS = [
   ["3윗세", ""],
   ["돈평돈", ""],
   ["프로틴", ""],
-  ["설연휴", ""],
+  ["무정차 10km", ""],
   ["침엽수림", ""],
   ["한라산 별", ""],
   ["월→ 150km", ""],
@@ -42,7 +42,7 @@ const CELLS = [
   ["해안도로 일출", ""],
   ["야트", ""],
   ["월↑ 3,000m+", ""],
-  ["무정차 10km", ""],
+  ["설연휴", ""],
   ["1100도로", ""],
   ["10km 빌드업", ""],
   ["찍터벌", ""],
@@ -86,7 +86,7 @@ const NAMES = [
   "돈내코 출발 3윗세",
   "돈평돈",
   "러닝 후 단백질 섭취",
-  "설연휴",
+  "무정차 10km",
   "침엽수림 러닝",
   "한라산에서 별 보기",
   "월 누적 거리 150km",
@@ -94,7 +94,7 @@ const NAMES = [
   "해안도로 러닝 중 일출",
   "야간 트레일 러닝",
   "월 누적 상승 3,000m",
-  "무정차 10km",
+  "설연휴",
   "1100도로 왕복",
   "10k 빌드업",
   "찍터벌",
@@ -108,7 +108,7 @@ const NAMES = [
 ];
 // 칸을 누르면 보이는 가이드
 const GUIDES = [
-  "평균 페이스 7'00\"~7'59\"/km로 최소 60분 이상 달리기. 상승고도 300m 이하.",
+  "평균 페이스 7'00\"~7'59\"/km로 최소 60분 이상 달리기. 상승고도 50m 이하.",
   "한 달에 20일 이상 러닝.",
   "해발 1,400m 이상에서 일출 시간대 태양이 확인되는 사진. 해가 보여야 함. 사라오름 전망대는 특별 인정. 흔들림, 수평, 초점, 일출 판별 불가 사진은 반려.",
   "상승 100m당 거리 1km로 환산. 미션 성공 예: 60km/0m+ 또는 40km/2000m+ 등.",
@@ -138,7 +138,7 @@ const GUIDES = [
   "돈내코-윗세오름-어리목-윗세오름-영실-윗세오름-돈내코. 약 35km/2450m. 시간 제한 없음. 단, 영실 및 어리목 입산 c/o 12시, 윗세오름에서 남벽분기점 방면 c/o 13시, 남벽분기점 하산 c/o 14시 엄수.",
   "돈내코 탐방로로 평궤 대피소까지 갔다가 돈내코로 내려오는 코스. 경로가 보이는 기록 캡처.",
   "5km 이상 러닝 후 30분 이내 프로틴바, 쉐이크, 생선, 닭가슴살, 고기 등 섭취 인증.",
-  "2월 6~9일 설연휴 기간 중 5km 이상 3회 러닝.",
+  "중간 멈춤 없이 10km 달리기. 페이스 7'59\"/km(7.5km/h) 이하.",
   "편백나무, 삼나무 등 쭉쭉 뻗은 나무들로 이루어진 숲에서 달리는 내가 찍힌 사진. 5km 이상 달린 기록과 함께 인증.",
   "해발 1,400m 이상에서 찍은 별 사진. 사라오름 전망대는 특별 인정.",
   "한 달 누적 거리 150km 이상.",
@@ -146,7 +146,7 @@ const GUIDES = [
   "태양이 떠오르는 순간을 포착. 해가 보여야 함. 수평, 초점 등 기본 요건 충족 필. 5km 이상 달린 기록과 함께 인증.",
   "19시 이후 시작한 거리 5km 이상, 코스 확인이 가능한 지도를 캡처. 페이스 11'59\"/km(5km/h) 이하.",
   "한 달 누적 상승 3,000m 이상.",
-  "중간 멈춤 없이 10km 달리기. 페이스 7'59\"/km(7.5km/h) 이하.",
+  "2월 6~9일 설연휴 기간 중 5km 이상 3회 러닝.",
   "탐라대 로터리 출발, 1100고지 반환 총 20km. 페이스 7'59\"/km(7.5km/h) 이하.",
   "각자 수준에 맞는 페이스로 빌드업. 페이스 그래프 첨부.",
   "서트방 벙에서 주행 중 대열 앞뒤를 오가며 촬영한 사진. 트랙 러닝, 종료 지점, 휴식 중 촬영 및 초점 나감, 성의 부족 사진 반려.",
@@ -994,7 +994,7 @@ function openCell(pid, cell, mine) {
   const s = subsOf(pid)[cell], st = s ? s.status : "empty";
   const owner = state.players.find(p => p.id === pid);
   const note = {
-    empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : "아직 인증샷이 없습니다.",
+    empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : pid ? "아직 인증샷이 없습니다." : "가입하면 이 칸에 인증샷을 올릴 수 있습니다.",
     pending: "운영진 확인 중.",
     approved: "승인 완료." + (s && s.reject_reason ? ` 운영진 코멘트: ${s.reject_reason}` : ""),
     rejected: "반려됐습니다." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine ? " 사진을 다시 올려 주십시오." : ""),
@@ -1655,11 +1655,13 @@ function viewBingo() {
     <details class="fold"><summary>참여 방법·규칙 보기</summary>${HOWTO}${RULES_HTML}</details>
     <section>
       <h2>빙고판 미리 보기</h2>
-      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span><span class="cell-title${t.length > 6 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
+      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<button type="button" class="cell is-empty" data-cell="${i}" aria-label="${esc(NAMES[i])}"><span class="cell-no">${i + 1}</span><span class="cell-title${t.length > 6 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</button>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}
     ${PRIZE_HTML}`;
   $("#bingo-join").onclick = () => openLogin();
+  // 미리 보기 판도 칸을 누르면 미션 설명이 보인다
+  app.querySelectorAll(".board .cell").forEach(c => (c.onclick = () => openCell(null, +c.dataset.cell, false)));
 }
 
 // 새 빙고 줄이 생기면 빙고판 위에서 축하 영상을 한 번 틀어 준다.
