@@ -212,14 +212,17 @@
     // 양옆이 뾰족한 뜨개 천. 화면보다 넓어서 멈춰 있을 때는 빈틈이 없다
     const TOOTH = 8, side = TOOTH + 3 + Math.ceil(W * .015 / cw), cols = Math.ceil(W / cw) + side * 2;
     const tooth = r => Math.abs(r % (TOOTH * 2) - TOOTH);
-    put(patch(cols, rows, cw, ch, (i, r) => {
+    const cloth = (i, r) => {
       const t = tooth(r), e = Math.min(i, cols - 1 - i); if (e < t) return null; if (e < t + 2) return C.cream;
       if (r === bandAt || r === bandAt + 2) return C.cream; if (r === bandAt + 1) return i % 2 ? C.cream : C.track; if (r > bandAt) return C.wine;
       const a = mod(i, 12), b = mod(r + (Math.floor(i / 12) % 2) * 7, 14), px = (i - a + 5.5 - side) * cw, py = (r - b + 5.5) * ch, gap = cw * 3;
       if (hos.some(h => px > h.x - gap && px < h.x + h.w + gap && py > h.y - gap && py < h.y + h.h + gap)) return C.forest; // 글자 자리에는 눈을 비운다
       return (a === 5 && b > 3 && b < 7) || (b === 5 && a > 3 && a < 7) ? C.cream : C.forest;
-    }), "xm-s-cloth", -side * cw, 0);
+    };
+    put(patch(cols, rows, cw, ch, cloth), "xm-s-cloth", -side * cw, 0);
     box.prepend(box.lastChild);
+    // 아래 띠는 산타 앞에 한 겹 더 둔다. 산타가 들썩일 때 띠를 덮지 않고 띠 뒤로 들어간다
+    put(patch(cols, rows - bandAt, cw, ch, (i, r) => cloth(i, r + bandAt)), "xm-s-band", -side * cw, bandAt * ch);
     const bandTop = (bandAt + 3) * ch, room = H - bandTop, mw = Math.min(W * .88, room * .56 * 7.2), msg = word("메리 크리스마스", mw, Math.max(2.2, mw / 190), C.cream);
     put(msg, "xm-s-msg", (W - parseFloat(msg.style.width)) / 2, bandTop + (room - parseFloat(msg.style.height)) / 2);
   }
