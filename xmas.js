@@ -162,13 +162,104 @@
     document.querySelectorAll(".xm-knit, .xm-edge, .xm-top, .xm-band").forEach(e => e.remove());
     document.querySelectorAll(".bib-knit").forEach(b => { b.classList.remove("bib-knit"); const h = b.querySelector("h1"); if (h.textContent === "메리 크리스마스") h.textContent = "12월의 서트방"; });
   }
+  // ---------- 깜짝 산타: 화면이 다 뜬 뒤 오른쪽에서 들어와 호호호 웃고 왼쪽으로 나간다. 한 번 들어올 때 한 번만 ----------
+  const YARN = { r: C.track, d: "#c93800", w: "#fffdf6", s: "#e3cfa8", p: C.peach, c: "#f58a5b", k: "#0f3526", b: "#c98a4b", y: C.sun, m: C.wine, e: C.cream };
+  // 글자 하나가 한 코, 뒤의 숫자는 이어지는 코 수
+  const SANTA = ".66/.66/.66/.66/.66/.66/.30r9.27/.27r15.24/.25r19.22/.24r22.20/.22r18dr6.19/.21r18d4r6.17/.21r19d4r6.16/.20r22d3r6.15/.19r25d2r5.15/.18r27d2r5.14/.18r28d2r5.13/.17r29d3r4.13/.17r30d2r5.12/.17r31d2r4.12/.16r32d2r5.11/.16r33d2r4.11/.16r33d2r5.10/.16r33d2r5.10/.14w35rdr5.10/.14w36d2r4.10/.13w37d2r4.10/.13w37d2r5.9/.13w37.r6.9/.13w37.2r5.9/.14w36.4rw3.8/.15w34.4w7.6/.5k3.9p4w7p7w7p5.6w7.6/.3k6.7p6wp18wp5.5w9.5/.3k7.6p31.5w9.5/.2k9.k.3p31.5w9.5/.2k12.2p7k4p9k4p8.4w9.5/.2k12.2p6k6p7k6p7.4w9.5/.2k12.2p6k2p2k2p7k2p2k2p7.5w8.5/.2k11.2wp31w.5w7.6/.2k10.3w2p2c3p9rp9c3p3w.7w4.7/.2k9.4w2c6p6r5p5c6pw2.18/.3k8.4w3c6p4r7p4c6w3.18/.3k5.e3.3w4c5p4r7p4c6w4.17/.3k.3e6.2w5c3p5r7p4c4w6.17/.4e9.2w7cp2w4r5w4p2c2w7.5b.11/.2e11.2w15r3w16.4b3.10/.2e10.3w34.4b7.6/.3e6d3.3w16sw17.4b7.6/.3e4d5.3w15s3w16.b10.6/.3e2d8.2w14s5w15b10.7/.4d9.2w3s2w7s3w3s3w7s2w4b11.6/.5d9.w4s10w2mw3s9w4b4y5b4.5/.5d10w8s2w4m5w4s3w7b4y6b4.4/.5d10w13m7w13b15.3/.5d10w13m7w13b16.2/.6d9w14m5w14b16.2/.6d10w32b2k4b11./.6d10w3sw23s2w2b2k6b10./.7d9w3sw23sw3bk7b11/.7d10w2s2w21s2w3bk8b10/.8d9w3sw21sw3rk9b10/.9d8w3s2w19s2w3rk9b10/.9d9w3sw19sw3r3k8b10/.10d8w3s2w17s2w3r3k7b11/.12d6rw3s2w16sw3r3e2k5b12/.12r2d3r2w4s2w6sw7sw4r3e7b12/.11r9w4sw6sw6s2w3r4e9b10/.11r10w3s2w5sw5s2w3r4e10b10/.11r10w4s2w4sw4s2w4r5d2e7b10/.10r12w9sw4sw4r6d7eb11/.10r13w8sw8r7d7b12/.10r14w7sw7r8d8b11/.10r15w6sw6r9d8b11/.9r18w10r10d8b11/.9r19w7r12d8b11/.9r21w3r14d8b11/.9r20e7r11d8b11/.9r19e8r11d8b11/.8r20e8r11d8rb10/.8r20e8r11d8rb10/.8r20e8r13d5r2b9./.8r20e8r14d4r2b9./.8r20e8r16dr3b9./.8r20e8r20b8.2/.8r20e8r20b8.2/.8r20e8r20b7.3/.8r20e8r21b5.4/.8r20e8r21b4.5/.7r21e8r21b3.6/.7r21e8r21b2.7/.7r21e8r21b.8/.7r21y9r20.9/.7r20y10r20.9/.7k20y10k20.9/.7k20y3k5y2k20.9/.7k20y3k5y2k20.9/.7k20y3k5y2k20.9/.7k20y3k5y2k20.9/.7k20y10k20.9/.7k20y10k20.9/.7r20y10r20.9/.7r21e8r21.9/.7r21e8r21.9/.7r21e8r21.9/.7r21e8r21.9".split("/");
+  const LAUGH = {"51": ".4d9.2w3s2w7s3m3s3w7s2w4b11.6", "52": ".5d9.w4s9m7s9w4b4y5b4.5", "53": ".5d10w8s2w2m9w2s3w7b4y6b4.4", "54": ".5d10w12m10w11b15.3", "55": ".5d10w11m11w11b16.2", "56": ".6d9w11m11w11b16.2", "57": ".6d10w10m11w11b2k4b11.", "58": ".6d10w3sw7m2r5m3w6s2w2b2k6b10.", "59": ".7d9w3sw7m2r6mw7sw3bk7b11", "60": ".7d10w2s2w7mr5mw7s2w3bk8b10", "61": ".8d9w3sw8m2rm2w8sw3rk9b10"}; // 웃느라 입을 벌린 줄만 바꿔 뜬다
+  const SANTA_COLS = 66, SANTA_SEEN = "sb_xmas_santa";
+  const unroll = s => s.replace(/(\D)(\d+)/g, (_, c, n) => c.repeat(+n));
+  // 빈 코(null)는 비워 두는 뜨개 조각
+  function patch(cols, rows, cw, ch, at) {
+    const d = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2), c = document.createElement("canvas"), x = c.getContext("2d");
+    const X = i => Math.round(i * cw * d), Y = r => Math.round(r * ch * d);
+    c.width = X(cols); c.height = Y(rows); c.style.cssText = `width:${cols * cw}px;height:${rows * ch}px`;
+    for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) { const v = at(i, r); if (v) { x.fillStyle = dark(v); x.fillRect(X(i), Y(r), X(i + 1) - X(i), Y(r + 1) - Y(r)); } }
+    for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) { const v = at(i, r); if (v) { const s = stitch(v, Math.round(cw * d), ch * d); x.drawImage(s.c, X(i), Y(r) - s.pad); } }
+    return c;
+  }
+  // 글자를 코로 바꾼다. width(px)에 맞추고 코 너비는 cw
+  function word(text, width, cw, color) {
+    const ch = cw * .85, S = 8, f = document.createElement("canvas"), x = f.getContext("2d", { willReadFrequently: true });
+    const font = n => `${n}px "Black Han Sans", "Pretendard Variable", sans-serif`;
+    x.font = font(100); let m = x.measureText(text);
+    const n = 100 * width / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * S / cw; x.font = font(n); m = x.measureText(text);
+    const cols = Math.ceil((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / S), rows = Math.ceil((m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / S / .85);
+    f.width = cols * S; f.height = rows * S; x.font = font(n);
+    x.setTransform(1, 0, 0, 1 / .85, 0, 0); x.fillText(text, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+    const p = x.getImageData(0, 0, f.width, f.height).data;
+    return patch(cols, rows, cw, ch, (i, r) => {
+      let sum = 0; for (let a = 1; a < S; a += 2) for (let b = 1; b < S; b += 2) sum += p[((r * S + a) * f.width + i * S + b) * 4 + 3];
+      return sum > 16 * 140 ? color : null;
+    });
+  }
+  function santaScene(box) {
+    const W = innerWidth, H = innerHeight, tall = W < H * .9;
+    const band = Math.min(H * .14, tall ? W * .25 : 130);
+    const cw = tall ? Math.min(W / 60, (H - band) * .74 / 90) : (H - band) * .96 / 90, ch = cw * .87;
+    const put = (c, cls, left, top) => { c.className = cls; c.style.left = left + "px"; c.style.top = top + "px"; box.append(c); return c; };
+    const rows = Math.ceil(H / ch), bandAt = Math.round((H - band) / ch);
+    const high = 90, sw = SANTA_COLS * cw;
+    const left = tall ? (W - sw) / 2 + cw : W * .54, top = (bandAt - high) * ch;
+    [0, 1].forEach(open => {
+      const g = SANTA.map((s, r) => unroll((open && LAUGH[r]) || s));
+      put(patch(SANTA_COLS, high, cw, ch, (i, r) => YARN[g[r][i]]), "xm-s-santa" + (open ? " open" : ""), left, top);
+    });
+    const hw = tall ? Math.min(W * .25, top * .62 + 40) : W * .14, fine = Math.max(2.6, cw * .5);
+    const hos = [0, 1, 2].map(n => {
+      const c = word("호", hw, fine, n === 1 ? C.sun : C.cream), h = parseFloat(c.style.height);
+      const x = tall ? W / 2 + (n - 1) * hw * 1.2 - hw / 2 : W * .07 + n * hw * 1.15, y = tall ? Math.max(12, (top + 6 * ch - h) / 2) + [10, -6, 10][n] : H * .3 - n * H * .07;
+      put(c, "xm-s-ho", x, y);
+      c.style.animationDelay = 900 + n * 330 + "ms";
+      return { x, y, w: hw, h };
+    });
+    // 양옆이 뾰족한 뜨개 천. 화면보다 넓어서 멈춰 있을 때는 빈틈이 없다
+    const TOOTH = 8, side = TOOTH + 3 + Math.ceil(W * .015 / cw), cols = Math.ceil(W / cw) + side * 2;
+    const tooth = r => Math.abs(r % (TOOTH * 2) - TOOTH);
+    put(patch(cols, rows, cw, ch, (i, r) => {
+      const t = tooth(r), e = Math.min(i, cols - 1 - i); if (e < t) return null; if (e < t + 2) return C.cream;
+      if (r === bandAt || r === bandAt + 2) return C.cream; if (r === bandAt + 1) return i % 2 ? C.cream : C.track; if (r > bandAt) return C.wine;
+      const a = mod(i, 12), b = mod(r + (Math.floor(i / 12) % 2) * 7, 14), px = (i - a + 5.5 - side) * cw, py = (r - b + 5.5) * ch, gap = cw * 3;
+      if (hos.some(h => px > h.x - gap && px < h.x + h.w + gap && py > h.y - gap && py < h.y + h.h + gap)) return C.forest; // 글자 자리에는 눈을 비운다
+      return (a === 5 && b > 3 && b < 7) || (b === 5 && a > 3 && a < 7) ? C.cream : C.forest;
+    }), "xm-s-cloth", -side * cw, 0);
+    box.prepend(box.lastChild);
+    const bandTop = (bandAt + 3) * ch, room = H - bandTop, mw = Math.min(W * .88, room * .56 * 7.2), msg = word("메리 크리스마스", mw, Math.max(2.2, mw / 190), C.cream);
+    put(msg, "xm-s-msg", (W - parseFloat(msg.style.width)) / 2, bandTop + (room - parseFloat(msg.style.height)) / 2);
+  }
+  function santa() {
+    try { if (sessionStorage.getItem(SANTA_SEEN)) return; } catch { return; }
+    const app = document.getElementById("app"), d = document.createElement("dialog");
+    d.className = "xm-santa"; d.setAttribute("aria-label", "호호호, 메리 크리스마스");
+    // 준비하는 동안에도 열린 창으로 두면 "홈 화면에 추가" 안내가 산타 뒤로 미뤄진다(app.js autoA2hs)
+    d.hidden = true; d.setAttribute("open", ""); document.body.append(d);
+    const wait = ms => new Promise(r => setTimeout(r, ms)), born = Date.now();
+    const loaded = () => document.readyState === "complete" && app.childElementCount && !app.querySelector(".skel");
+    const busy = () => document.hidden || document.querySelector("dialog[open]:not(.xm-santa)");
+    (async () => {
+      while (!loaded()) { if (document.querySelector(".kakao-wait") || Date.now() - born > 20000) return; await wait(150); }
+      await Promise.race([document.fonts.load('40px "Black Han Sans"', "호메리크스마").catch(() => {}), wait(2500)]);
+      await wait(900); // 홈이 다 보인 다음에
+      while (busy()) await wait(500);
+      if (Date.now() >= UNTIL) return;
+      const box = el("div", "xm-s-box"); santaScene(box); d.append(box);
+      d.removeAttribute("open"); d.hidden = false; d.showModal();
+      try { sessionStorage.setItem(SANTA_SEEN, "1"); } catch { /* 저장 불가 */ }
+      await new Promise(done => {
+        d.onclick = d.onclose = done; // 누르면 바로 닫힌다
+        box.addEventListener("animationend", e => { if (e.target === box) done(); });
+        setTimeout(done, 7000);
+      });
+    })().catch(() => {}).finally(() => { if (d.open) d.close(); d.remove(); });
+  }
+
   function start() {
     const app = document.getElementById("app"); if (!app) return;
     let W = root.clientWidth, t = 0;
     const seen = new MutationObserver(() => { if (Date.now() >= UNTIL) { seen.disconnect(); return off(); } dress(); });
     seen.observe(app, { childList: true });
     addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (root.classList.contains("xmas") && root.clientWidth !== W) { W = root.clientWidth; dress(); } }, 150); });
-    dress();
+    dress(); santa();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
