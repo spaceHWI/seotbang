@@ -71,7 +71,7 @@
 
   // ---------- 번호표 니트: 25 위로 눈이 내리고, 러너는 제자리에서 달리고 나무와 하트가 지나간다 ----------
   const ROWS = 40, SNOW = [5, 23], PATH = [24, 37], STEP = 13;
-  let tick = 0, knitted = calm ? ROWS : 0;
+  let tick = 0;
   const pose = k => (calm ? 0 : mod(tick + (mod(k, 4) === 1 ? 0 : 2), 4)); // 옆 러너와 발을 엇갈린다
   const sheetAt = cols => {
     const mid = cols >> 1, x0 = mid - 12;
@@ -108,10 +108,6 @@
       const c = sheets[0] && sheets[0].copies[0];
       if (!c || !c.isConnected) { clearInterval(timer); return; }
       if (document.hidden) return;
-      if (knitted < ROWS) {
-        const from = knitted; knitted = Math.min(ROWS, knitted + 4);
-        sheets.forEach(s => s.k.draw(s.at, from, knitted)); paintSheets(); return;
-      }
       if (c.getBoundingClientRect().bottom < 0) return; // 화면 밖이면 쉰다
       tick++;
       sheets.forEach(s => { if (tick % 4 === 0) s.k.draw(s.at, SNOW[0], SNOW[1]); s.k.draw(s.at, PATH[0], PATH[1]); }); paintSheets();
@@ -137,7 +133,7 @@
         const c = document.createElement("canvas"); c.width = k.el.width; c.height = k.el.height; c.setAttribute("aria-hidden", "true");
         box.replaceChildren(c); return c;
       });
-      if (knitted) k.draw(at, 0, knitted);
+      k.draw(at); // 한 단씩 뜨지 않고 처음부터 다 뜬 채로 보여 준다
       sheets = [{ k, at, copies }]; paintSheets(); run();
     } else { sheets = []; clearInterval(timer); }
     document.querySelectorAll("#app .door").forEach(d => { let e = d.querySelector(".xm-edge"); if (!e) { e = el("span", "xm-edge"); d.prepend(e); } edge(e, d.clientWidth); });
@@ -253,11 +249,18 @@
     })().catch(() => {}).finally(() => { if (d.open) d.close(); d.remove(); });
   }
 
+  // app.js가 홈을 그리는 바로 그때 입혀야 원래 번호표가 잠깐 비치지 않는다. 그래서 문서를 다 읽기 전부터 지켜본다
+  let watched = null;
+  const seen = new MutationObserver(() => { if (Date.now() >= UNTIL) { seen.disconnect(); return off(); } dress(); });
+  function watch() {
+    const app = document.getElementById("app"); if (!app || watched) return;
+    watched = app; early.disconnect(); seen.observe(app, { childList: true });
+  }
+  const early = new MutationObserver(watch);
+  early.observe(root, { childList: true, subtree: true });
   function start() {
-    const app = document.getElementById("app"); if (!app) return;
+    watch(); early.disconnect(); if (!watched) return;
     let W = root.clientWidth, t = 0;
-    const seen = new MutationObserver(() => { if (Date.now() >= UNTIL) { seen.disconnect(); return off(); } dress(); });
-    seen.observe(app, { childList: true });
     addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (root.classList.contains("xmas") && root.clientWidth !== W) { W = root.clientWidth; dress(); } }, 150); });
     dress(); santa();
   }
