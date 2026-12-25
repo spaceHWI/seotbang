@@ -181,11 +181,8 @@ function liveApi() {
       if (error) throw new Error(error.message);
       return data.map(x => ({ ...x, photo_url: sb.storage.from(BUCKET).getPublicUrl(x.photo_path).data.publicUrl }));
     },
-    async listShotVotes() {
-      const { data, error } = await sb.from("bingo_shot_votes").select("shot_id,player_id,created_at").order("created_at");
-      if (error) throw new Error(error.message);
-      return data;
-    },
+    // 누가 뽑았는지는 내려오지 않는다: player_id는 내 표만 채워지고 남의 표는 null
+    listShotVotes: () => rpc("bingo_shot_vote_list", { p_token: state.me ? state.me.token : null }),
     async shotPost(me, title, blob) {
       const path = `${me.id}/80-${Date.now()}.jpg`;
       await putPhoto(path, blob, me.token);
@@ -731,7 +728,7 @@ function notis() {
     });
     (state.items || []).filter(i => i.status === "done" && i.buyer_id === me).forEach(i => add(`buy:${i.id}`, i.created_at, `${i.title}을 사게 됐습니다. 판매자 연락처를 확인해 주십시오`, `#/dugeun/${i.id}`));
     const myShots = new Set((state.shots || []).filter(x => x.player_id === me).map(x => x.id));
-    (state.votes || []).filter(v => myShots.has(v.shot_id) && v.player_id !== me).forEach(v => add(`v:${v.shot_id}:${v.player_id}`, v.created_at, `${nickOf(v.player_id)} 님이 내 서트샷에 투표했습니다`, `#/shot/${v.shot_id}`));
+    (state.votes || []).filter(v => myShots.has(v.shot_id) && v.player_id !== me).forEach(v => add(`v:${v.shot_id}:${v.created_at}`, v.created_at, "내 서트샷에 새 표가 들어왔습니다", `#/shot/${v.shot_id}`));
     (state.gpx || []).filter(g => g.player_id === me && g.status === "removed").forEach(g => add(`gpx-rm:${g.id}`, g.removed_at, `GPX "${g.title}"를 운영진이 내렸습니다. 사유: ${g.removed_reason || "적지 않음"}`, "#/gpx"));
   }
   if (state.adminToken) {
@@ -2176,7 +2173,7 @@ function bindMembers(app) {
   }));
 }
 
-/* ---------- 올해의 서트샷 (사진 출품 + 기명 투표) ---------- */
+/* ---------- 올해의 서트샷 (사진 출품 + 무기명 투표) ---------- */
 const SHOT = {
   submitEnd: Date.parse("2026-12-24T23:59:59+09:00"),
   voteStart: Date.parse("2026-12-26T00:00:00+09:00"),
@@ -2193,7 +2190,7 @@ const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M1
 const SHOT_HOWTO = `
   <ol class="howto">
     <li><b>출품하기</b><span>12월 24일 (목)까지. 단체 사진, 웃긴 순간, 잊지 못할 추억 등 자유 주제. 사진만, 또는 제목과 함께.</span></li>
-    <li><b>대국민 투표</b><span>12월 26일 (토) ~ 30일 (수). 마음에 드는 사진은 여러 장 골라도 되고, 누가 뽑았는지 이름이 보입니다.</span></li>
+    <li><b>대국민 투표</b><span>12월 26일 (토) ~ 30일 (수). 마음에 드는 사진은 여러 장 골라도 되고, 누가 뽑았는지는 보이지 않습니다.</span></li>
     <li><b>올해의 서트샷</b><span>가장 많이 뽑힌 사진이 올해의 서트샷.</span></li>
   </ol>`;
 const votesOf = id => state.votes.filter(v => v.shot_id === id);
@@ -2235,7 +2232,15 @@ function viewShot() {
     ${state.shots.length ? `<details class="fold"><summary>진행 방법 보기</summary>${SHOT_HOWTO}</details>` : ""}`;
   const nb = $("#shot-new");
   if (nb) nb.onclick = () => (!state.me ? needLogin() : mineCount >= 2 ? toast("출품은 한 사람당 2장까지입니다. 바꾸려면 내 출품작을 먼저 지워야 합니다", true) : openShotForm());
-  app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
+  app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => { openShot(b.dataset.shot); syncVotes(); }));
+}
+
+// 표만 다시 받아, 그사이 남이 뽑은 것까지 숫자를 맞춘다
+async function syncVotes() {
+  const votes = await api.listShotVotes().catch(() => null);
+  if (!votes || JSON.stringify(votes) === JSON.stringify(state.votes)) return;
+  state.votes = votes;
+  if (location.hash.startsWith("#/shot")) route(true);
 }
 
 function openShot(id) {
@@ -2250,19 +2255,25 @@ function openShot(id) {
       ${proofTag(x.photo_url, x.title || "출품 사진")}
       ${x.title ? `<h2>${esc(x.title)}</h2>` : ""}
       <dl class="it-info"><dt>출품</dt><dd>${esc(nickOf(x.player_id))}</dd>${showVotes ? `<dt>투표</dt><dd>${votes.length}표</dd>` : ""}</dl>
-      ${showVotes && votes.length ? `<p class="voters"><b>투표한 사람</b> ${votes.map(v => esc(nickOf(v.player_id))).join(", ")}</p>` : ""}
       ${phase === "vote" && !mine ? `<button type="button" class="btn${voted ? " ghost" : ""}" id="sh-vote">${voted ? "투표 취소" : "이 사진에 투표"}</button>` : ""}
       ${phase === "vote" && mine ? `<p class="note">내 출품작에는 투표할 수 없습니다.</p>` : ""}
       ${phase === "submit" ? `<p class="note">투표는 12월 26일 (토)부터 30일 (수)까지.</p>` : phase === "wait" ? `<p class="note">접수 마감. 투표는 12월 26일 (토)부터.</p>` : ""}
       ${(mine && phase === "submit") || state.adminToken ? `<button type="button" class="linkish" id="sh-del">${mine && phase === "submit" ? "이 출품작 지우기" : "운영진 권한으로 지우기"}</button>` : ""}
     </div>`;
-  const again = async () => { await refresh(); if (location.hash.replace(/^#\/?/, "").startsWith("shot")) viewShot(); state.shots.some(s => s.id === id) ? openShot(id) : dlg.close(); };
   $("#sh-close").onclick = () => dlg.close();
   if (location.hash !== `#/shot/${id}`) history.replaceState(null, "", `#/shot/${id}`);
   const vb = $("#sh-vote");
   if (vb) vb.onclick = () => {
     if (!state.me) { dlg.close(); return needLogin(); }
-    busy(vb, async () => { await api.shotVote(state.me, id, !voted); await again(); toast(voted ? "투표를 취소했습니다" : "투표했습니다"); });
+    busy(vb, async () => {
+      await api.shotVote(state.me, id, !voted);
+      // 목록 전체를 다시 받기 전에 숫자부터 바꾼다
+      state.votes = state.votes.filter(v => !(v.shot_id === id && v.player_id === state.me.id));
+      if (!voted) state.votes.push({ shot_id: id, player_id: state.me.id, created_at: new Date().toISOString() });
+      route(true);
+      toast(voted ? "투표를 취소했습니다" : "투표했습니다");
+      syncVotes();
+    });
   };
   const del = $("#sh-del");
   if (del) {
