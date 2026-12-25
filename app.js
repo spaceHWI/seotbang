@@ -592,11 +592,31 @@ async function refresh() {
 }
 // 화면은 바로 그리고, 새 목록은 뒤에서 받아 바뀐 게 있을 때만 다시 그린다(열린 창이 없을 때).
 async function refreshQuietly() {
-  try { if ((await refresh()) && !$("#dlg").open) route(); updateBell(); } catch { /* 다음에 다시 */ }
+  // 화면 안 입력칸에 글을 쓰는 중이면 다시 그리지 않는다(쓰던 글이 지워지지 않게)
+  const typing = () => { const a = document.activeElement; return !!a && !!a.closest("#app") && a.matches("input, textarea, select"); };
+  try { if ((await refresh()) && !$("#dlg").open && !typing()) route(true); updateBell(); } catch { /* 다음에 다시 */ }
 }
 // 화면을 켜 둔 동안 2분마다 새 소식을 확인한다
 setInterval(() => { if (!document.hidden && (state.me || state.adminToken)) refreshQuietly(); }, 120000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (state.me || state.adminToken)) refreshQuietly(); });
+
+// 다시 그려도 옆으로 넘겨 둔 줄(배너, 사진, 칩)은 그 자리에 둔다
+const SIDE_ROWS = ".hc-track, .films-track, .chips";
+function keepSide(draw) {
+  const was = [...document.querySelectorAll(SIDE_ROWS)].map(e => e.scrollLeft);
+  draw();
+  document.querySelectorAll(SIDE_ROWS).forEach((e, i) => { if (was[i]) { e.style.scrollBehavior = "auto"; e.scrollLeft = was[i]; e.style.scrollBehavior = ""; } });
+}
+// 칩을 눌러 다시 그린 뒤: 고른 칩이 화면 안에 다 보이게 한다
+function redrawChips(draw) {
+  keepSide(draw);
+  const row = $(".chips"), on = row && row.querySelector("[aria-selected=true]");
+  if (!on) return;
+  const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
+  if (a.left < b.left + 16) row.scrollLeft -= b.left + 16 - a.left;
+  else if (a.right > b.right - 16) row.scrollLeft += a.right - b.right + 16;
+  on.focus({ preventScroll: true });
+}
 
 const subsOf = pid => { const m = {}; for (const s of state.subs) if (s.player_id === pid) m[s.cell] = s; return m; };
 function score(pid) {
@@ -816,6 +836,11 @@ document.addEventListener("error", e => {
   const t = e.target;
   if (t && t.tagName === "IMG" && t.dataset.full && t.getAttribute("src") !== t.dataset.full) t.src = t.dataset.full;
 }, true);
+// 창 안의 큰 사진: 목록에 이미 받아 둔 작은 사진을 밑에 깔고 자리도 미리 잡아서, 큰 사진이 오는 동안 창이 덜컥거리지 않게 한다
+function proofTag(url, alt, style = "") {
+  const t = [...document.images].find(i => i.dataset.full === url && i.naturalWidth);
+  return `<img class="proof" src="${esc(url)}" alt="${esc(alt)}"${t ? ` width="${t.naturalWidth}" height="${t.naturalHeight}"` : ""} style="${t ? `background-image:url('${esc(cssUrl(t.currentSrc || t.src))}');` : ""}${style}">`;
+}
 const photoTag = (url, cls = "ph") => `<img class="${cls}" src="${esc(thumbOf(url))}" data-full="${esc(url)}" alt="" loading="lazy" decoding="async">`;
 
 /* ---------- 빙고판 ---------- */
@@ -873,7 +898,7 @@ function openCell(pid, cell, mine) {
   const s = subsOf(pid)[cell], st = s ? s.status : "empty";
   const owner = state.players.find(p => p.id === pid);
   const note = {
-    empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : "아직 인증샷이 없습니다.",
+    empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : owner ? "아직 인증샷이 없습니다." : "",
     pending: "운영진 확인 중.",
     approved: "승인 완료." + (s && s.reject_reason ? ` 운영진 코멘트: ${s.reject_reason}` : ""),
     rejected: "반려됐습니다." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine ? " 사진을 다시 올려 주십시오." : ""),
@@ -887,8 +912,8 @@ function openCell(pid, cell, mine) {
       ${sub ? `<p class="cond">${esc(sub)}</p>` : ""}
       ${GUIDES[cell] ? `<p class="guide">${esc(GUIDES[cell])}</p>` : ""}
       ${!mine && owner ? `<p class="by">${esc(owner.nickname)} 님의 칸</p>` : ""}
-      ${s ? `<img class="proof" src="${esc(s.photo_url)}" alt="인증샷">` : ""}
-      <p class="note is-${st}">${esc(note)}</p>
+      ${s ? `${proofTag(s.photo_url, "인증샷")}` : ""}
+      ${note ? `<p class="note is-${st}">${esc(note)}</p>` : ""}
       ${canUpload ? `
         <label class="pick">
           <input type="file" accept="image/*" id="file">
@@ -927,10 +952,19 @@ function openCell(pid, cell, mine) {
   }
   dlg.showModal();
 }
-$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
 // 창이 열릴 때 닫기 버튼에 초점 테두리가 생겨 크게 보이지 않게 한다(자판으로 옮겨 가면 테두리는 그대로 보인다)
 { const d = $("#dlg"), show = d.showModal.bind(d); d.showModal = () => { show(); const c = d.querySelector(".close"); if (c && document.activeElement === c) c.blur(); }; }
 // 상세 창을 닫으면 주소에서 그 id를 뗀다(안 떼면 새 소식을 받아 다시 그릴 때 닫은 창이 또 열린다)
+// 창 바깥을 누르면 닫는다. 쓰던 내용이 있으면 닫지 않는다(X로만). 안에서 끌다가 바깥에서 뗀 것도 닫지 않는다
+{
+  const dlg = $("#dlg");
+  const dirty = () => [...dlg.querySelectorAll("input, textarea, select")].some(i =>
+    i.type === "file" ? i.files.length : i.type === "checkbox" || i.type === "radio" ? i.checked !== i.defaultChecked
+    : i.tagName === "SELECT" ? [...i.options].some(o => o.selected !== o.defaultSelected) && i.selectedIndex > 0 : i.value !== i.defaultValue);
+  let down = false;
+  dlg.addEventListener("pointerdown", e => { down = e.target === dlg; });
+  dlg.addEventListener("click", e => { if (down && e.target === dlg && !dirty() && !dlg.querySelector(".login-sheet input")) dlg.close(); down = false; });
+}
 $("#dlg").addEventListener("close", () => { const m = /^#\/(dugeun|gpx|shot)\//.exec(location.hash); if (m) history.replaceState(null, "", `#/${m[1]}`); });
 // 로그인을 마치고 창을 닫을 때는 보던 상세 주소를 그대로 둔다(로그인 뒤 그 상세가 다시 열리게)
 const closeKeepHash = () => { const d = $("#dlg"), h = location.hash; if (!d.open) return; d.addEventListener("close", () => { if (location.hash !== h) history.replaceState(null, "", h); }, { once: true }); d.close(); };
@@ -938,7 +972,7 @@ const closeKeepHash = () => { const d = $("#dlg"), h = location.hash; if (!d.ope
 /* ---------- 화면: 시작 / 내 빙고판 ---------- */
 const HOWTO = `
   <ol class="howto">
-    <li><b>가입하기</b><span>톡방 닉네임, 비밀번호, 연락처만 적으면 끝.</span></li>
+    <li><b>가입하기</b><span>카카오로 로그인하고 닉네임과 연락처만 적으면 끝.</span></li>
     <li><b>칸을 눌러 인증샷 올리기</b><span>미션 한 날, 그 칸 누르고 사진 한 장.</span></li>
     <li><b>승인되면 칸이 채워집니다</b><span>가로·세로·대각선 한 줄이 차면 빙고 줄이 그어집니다.</span></li>
   </ol>`;
@@ -1532,10 +1566,12 @@ function viewBingo() {
     <details class="fold"><summary>참여 방법 보기</summary>${HOWTO}</details>
     <section>
       <h2>빙고판 미리 보기</h2>
-      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<div class="cell is-empty"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title${t.length > 11 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</div>`).join("")}</div></div>`)}
+      ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<button type="button" class="cell is-empty" data-cell="${i}" aria-label="${esc(t + (s ? ", " + s : ""))}"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title${t.length > 11 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</button>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}`;
   $("#bingo-join").onclick = () => openLogin();
+  // 미리 보기 판도 칸을 누르면 미션 설명이 보인다
+  app.querySelectorAll(".board .cell").forEach(c => (c.onclick = () => openCell(null, +c.dataset.cell, false)));
 }
 
 // 새 빙고 줄이 생기면 빙고판 위에서 축하 영상을 한 번 틀어 준다.
@@ -1835,7 +1871,12 @@ function rankingHtml() {
 function viewAll() {
   const rows = ranked();
   $("#app").innerHTML = `
-    <h1>참가자 ${rows.length}명</h1>
+    <section class="dg-head bib bib-mini">${PINS}
+      <div>
+        <h1>${TAB_BINGO}현재 랭킹</h1>
+        <p class="lede">참가자 ${rows.length}명</p>
+      </div>
+    </section>
     ${rows.length ? rosterHtml(rows)
     : `<p class="empty">아직 참가자가 없습니다. <a href="#/">첫 번째로 가입하기</a></p>`}`;
 }
@@ -1985,7 +2026,7 @@ async function viewAdmin() {
         <button type="button" class="close" id="reject-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2>${ok ? "승인하기" : "반려하기"}</h2>
         <p>${esc(name(s.player_id))} · ${esc(CELLS[s.cell][0])}</p>
-        ${ok ? `<img class="proof" src="${esc(s.photo_url)}" alt="인증샷" style="max-height:14rem">` : ""}
+        ${ok ? `${proofTag(s.photo_url, "인증샷", "max-height:14rem")}` : ""}
         <label class="field">${ok ? "코멘트" : "반려 사유"}<input name="reason" maxlength="200" placeholder="${ok ? "예: 일출 멋지네요! " : ""}참가자에게 보입니다. 비워 둬도 됩니다" autocomplete="off"></label>
         <button class="btn" id="reject-go">${ok ? "승인하기" : "반려하기"}</button>
       </form>`;
@@ -2206,7 +2247,7 @@ function openShot(id) {
   dlg.innerHTML = `
     <div class="sheet dg-sheet">
       <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <img class="proof" src="${esc(x.photo_url)}" alt="${esc(x.title || "출품 사진")}">
+      ${proofTag(x.photo_url, x.title || "출품 사진")}
       ${x.title ? `<h2>${esc(x.title)}</h2>` : ""}
       <dl class="it-info"><dt>출품</dt><dd>${esc(nickOf(x.player_id))}</dd>${showVotes ? `<dt>투표</dt><dd>${votes.length}표</dd>` : ""}</dl>
       ${showVotes && votes.length ? `<p class="voters"><b>투표한 사람</b> ${votes.map(v => esc(nickOf(v.player_id))).join(", ")}</p>` : ""}
@@ -2404,7 +2445,7 @@ function viewDugeun() {
         </span>
       </button></li>`; }).join("")}</ul>`
     : `<p class="empty">${cat ? `${esc(cat)}에는 아직 올라온 물건이 없습니다.` : "아직 올라온 물건이 없습니다. 첫 물건을 기다립니다."}</p>`}`;
-  app.querySelectorAll("[data-cat]").forEach(b => (b.onclick = () => { state.cat = b.dataset.cat; viewDugeun(); }));
+  app.querySelectorAll("[data-cat]").forEach(b => (b.onclick = () => { state.cat = b.dataset.cat; redrawChips(viewDugeun); }));
   app.querySelectorAll("[data-item]").forEach(b => (b.onclick = () => openItem(b.dataset.item)));
   $("#dg-new").onclick = () => (state.me ? openItemForm() : needLogin());
   if (state.me) showContactLine();
@@ -2508,7 +2549,7 @@ function openItem(id, picked) {
   dlg.innerHTML = `
     <div class="sheet dg-sheet">
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <img class="proof" src="${esc(item.photo_url)}" alt="${esc(item.title)} 사진">
+      ${proofTag(item.photo_url, `${item.title} 사진`)}
       <p class="it-tags"><span class="tagc">${esc(item.category)}</span><span class="tagc mode-${auction ? "auction" : "queue"}">${auction ? "경매" : "줄 세우기"}</span><span class="tagc st-${item.status}">${ITEM_STATUS[item.status]}</span></p>
       <h2>${esc(item.title)}</h2>
       <p class="it-price">${auction ? `<small>시작 가격</small> ` : ""}${won(item.price)}</p>
@@ -2635,7 +2676,7 @@ function openItemForm(item) {
     <form class="sheet dg-sheet" id="it-form" novalidate>
       <button type="button" class="close" id="it-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>${ed ? "물건 고치기" : "물건 올리기"}</h2>
-      ${ed ? `<img class="proof" src="${esc(item.photo_url)}" alt="${esc(item.title)} 사진">` : `<label class="pick"><input type="file" accept="image/*" id="it-file"><span>사진 고르기</span></label>
+      ${ed ? `${proofTag(item.photo_url, `${item.title} 사진`)}` : `<label class="pick"><input type="file" accept="image/*" id="it-file"><span>사진 고르기</span></label>
       <img class="proof" id="it-prev" alt="고른 사진 미리보기" hidden>`}
       <label class="field">물건 이름<input name="title" maxlength="40" placeholder="예: 러닝화 270mm, 요가 매트" autocomplete="off"></label>
       <label class="field">카테고리<select name="category"><option value="">고르기</option>${CATS.map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
@@ -3615,13 +3656,13 @@ function viewRace() {
       <div class="seg" role="group" aria-label="보기">${[["cal", "달력"], ["list", "목록"]].map(([v, txt]) => `<button type="button" data-rv="${v}" aria-pressed="${state.raceView === v}">${txt}</button>`).join("")}</div>
     </div>
     ${state.raceView === "cal" ? raceCalHtml(all.filter(r => raceMatch(r, f)), t) : `
-    ${months.map(m => `<h2 class="race-month">${monthTitle(m.k)}</h2><ul class="race-list">${m.rs.map(raceCard).join("")}</ul>`).join("")}
-    ${tbd.length ? `<h2 class="race-month">날짜 미정</h2><ul class="race-list">${tbd.map(raceCard).join("")}</ul>` : ""}
+    ${months.map(m => `<h2 class="race-month">${monthTitle(m.k)}</h2><ul class="race-list">${m.rs.map(r => raceCard(r, m.k)).join("")}</ul>`).join("")}
+    ${tbd.length ? `<h2 class="race-month">날짜 미정</h2><ul class="race-list">${tbd.map(r => raceCard(r)).join("")}</ul>` : ""}
     ${!list.length ? `<p class="empty">${f ? "이 종류에는 다가오는 대회가 없습니다." : "아직 넣은 대회가 없습니다."}</p>` : ""}`}
     ${past.length && state.raceView !== "cal" ? `<button type="button" class="linkish race-past-btn" id="race-past" aria-expanded="${state.racePast}">${state.racePast ? "지난 대회 접기" : `지난 대회 ${past.length}개 보기`}</button>
-      ${state.racePast ? `<ul class="race-list past">${past.map(raceCard).join("")}</ul>` : ""}` : ""}
+      ${state.racePast ? `<ul class="race-list past">${past.map(r => raceCard(r)).join("")}</ul>` : ""}` : ""}
     <p class="small race-src">날짜는 각 대회 공식 사이트, 마라톤온라인, UTMB·ITRA를 보고 운영진이 적습니다. 바뀔 수 있으니 신청 전에 공식 사이트를 확인해 주세요.</p>`;
-  app.querySelectorAll("[data-rf]").forEach(b => (b.onclick = () => { state.raceFilter = b.dataset.rf; viewRace(); }));
+  app.querySelectorAll("[data-rf]").forEach(b => (b.onclick = () => { state.raceFilter = b.dataset.rf; redrawChips(viewRace); }));
   app.querySelectorAll("[data-race]").forEach(b => (b.onclick = () => openRace(b.dataset.race)));
   const pb = $("#race-past"); if (pb) pb.onclick = () => { state.racePast = !state.racePast; viewRace(); };
   app.querySelectorAll("[data-rv]").forEach(b => (b.onclick = () => { state.raceView = b.dataset.rv; localStorage.setItem("stb-race-view", state.raceView); viewRace(); }));
@@ -3714,16 +3755,17 @@ function raceCalHtml(rs, t) {
       <p class="rc-legend"><span><i class="trail"></i>트레일 대회</span><span><i class="road"></i>로드 대회</span><span><em class="rc-tag open">신청</em>신청 시작</span><span><em class="rc-tag end">마감</em>신청 마감</span>${cur !== ym(t) ? `<button type="button" class="linkish" data-rm="${ym(t)}">이번 달</button>` : firstUp && ym(firstUp) !== cur ? `<button type="button" class="linkish" data-rm="${ym(firstUp)}">다음 대회로</button>` : ""}</p>
     </section>
     <h2 class="race-month">${title}</h2>
-    ${pick.length ? `<ul class="race-list">${pick.map(raceCard).join("")}</ul>` : `<p class="empty">${state.raceDay ? "이 날엔 대회가 없습니다." : "이 달엔 대회가 없습니다. 옆 달로 넘겨 보세요."}</p>`}
+    ${pick.length ? `<ul class="race-list">${pick.map(r => raceCard(r, cur)).join("")}</ul>` : `<p class="empty">${state.raceDay ? "이 날엔 대회가 없습니다." : "이 달엔 대회가 없습니다. 옆 달로 넘겨 보세요."}</p>`}
     ${tbdN ? `<p class="small race-src">날짜 미정 대회 ${tbdN}개는 목록 보기에 있습니다.</p>` : ""}`;
 }
 
-function raceCard(r) {
+// ym: 카드가 놓인 묶음의 달("2027-01"). 대회가 그 달이 아니면 날짜 칸에 달도 적는다(신청 때문에 다른 달 대회가 섞일 때, 지난 대회)
+function raceCard(r, ym) {
   const st = regState(r), t = todayStr();
   const dd = r.race_start && !raceDone(r, t) ? daysTo(r.race_start) : null;
   const d = r.race_start ? dOf(r.race_start) : null;
   return `<li><button type="button" class="race-card k-${r.kind} rs-${st.k}${raceDone(r, t) ? " done" : ""}" data-race="${esc(r.id)}">
-    <span class="race-date">${d ? `<b>${d.getDate()}</b><small>${r.race_end && r.race_end !== r.race_start ? `~${md(r.race_end)}` : WEEK[d.getDay()]}</small>` : `<b class="tbd">미정</b>`}</span>
+    <span class="race-date">${d ? `<b${ym === r.race_start.slice(0, 7) ? "" : ' class="md"'}>${ym === r.race_start.slice(0, 7) ? d.getDate() : md(r.race_start)}</b><small>${r.race_end && r.race_end !== r.race_start ? `~${md(r.race_end)}` : WEEK[d.getDay()]}</small>` : `<b class="tbd">미정</b>`}</span>
     <span class="race-body">
       <span class="item-title">${esc(r.name)}</span>
       <span class="item-meta">${PIN}${esc(r.place || RACE_REGION[r.region])}${r.distances ? ` · ${esc(r.distances)}` : ""}</span>
@@ -3810,7 +3852,12 @@ function openRaceForm(r) {
 }
 
 /* ---------- 라우터 ---------- */
-function route() {
+function route(keep) {
+  if (keep) { const y = scrollY; keepSide(() => draw()); window.scrollTo(0, y); return; }
+  draw();
+  window.scrollTo(0, 0);
+}
+function draw() {
   renderNav();
   const h = location.hash.replace(/^#\/?/, "");
   document.body.classList.toggle("demo", !LIVE);
@@ -3847,7 +3894,6 @@ function route() {
   else if (h.startsWith("u/")) viewUser(h.slice(2));
   else if (h === "admin") viewAdmin();
   else viewHome();
-  window.scrollTo(0, 0);
 }
 
 

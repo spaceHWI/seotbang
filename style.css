@@ -1388,3 +1388,110 @@ button.rc-cell { cursor: pointer; }
   .fw-b .fw-rk, .fw-b .fw-fl { display: none; }
   .fw-b i { animation: none; opacity: .9; transform: rotate(var(--a)) translateY(calc(1.4rem * var(--sz))); }
 }
+
+/* ===== 전체 폴리싱 (2026-12-25) ===== */
+/* 모서리: 카드·창 1.125rem, 버튼·입력칸 .625rem 두 단계로 */
+:root { --r-m: .625rem; --r-l: 1.125rem; }
+.board, .cheer, .cheer img { border-radius: .5rem; }
+.enter, .howto, .members li, .queue li, .danger, .thumbs-box, .walk, .adm-places { border-radius: .875rem; }
+.link-sum, .gpx-prev { border-radius: var(--r-m); }
+
+/* 화면 제목: 머리 카드가 없는 운영진 화면도 섹션 제목과 같은 글꼴 */
+#app > h1, .mine-head h1 { margin: .75rem 0 1.25rem; font: 800 1.75rem/1.2 var(--body); letter-spacing: -.02em; color: var(--cream); -webkit-text-stroke: 0; }
+.mine-head { align-items: center; margin: .75rem 0 1rem; }
+.mine-head h1 { margin: 0; }
+/* 머리 카드 버튼: 폰에서는 늘 오른쪽 아래 */
+@media (max-width: 40rem) { .bib-mini > div { flex: 1 1 100%; } }
+
+/* 창: 제목 글꼴 통일, 닫기 버튼 자리로 비던 위쪽 여백 없애기 */
+.sheet { padding: 1.25rem 1.125rem 1.125rem; }
+.dg-sheet { padding-top: 1.25rem; }
+.sheet h2 { margin-right: 2.5rem; font: 800 1.375rem/1.25 var(--body); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.sheet .proof ~ h2, .sheet .gpx-map ~ h2, .sheet .it-tags ~ h2, .sheet .sheet-ic ~ h2 { margin-right: 0; }
+.sheet > .close + .it-tags { min-height: 1.5rem; padding-right: 2.5rem; }
+/* 사진·지도는 창 위쪽에 꽉 채운다 */
+.dg-sheet > .close + .proof, .dg-sheet > .close + .gpx-map { width: calc(100% + 2.25rem); max-width: none; margin: -1.25rem -1.125rem .25rem; border-radius: 0; }
+.dg-sheet > .close + .proof { max-height: min(26rem, 58vh); }
+.gpx-map { isolation: isolate; }
+.proof { height: auto; background: var(--forest-deep) center / contain no-repeat; }
+.proof:not([width]) { min-height: 6rem; }
+.dg-sheet > .close:has(+ .proof), .dg-sheet > .close:has(+ .gpx-map) { box-shadow: 0 0 0 1.5px rgba(255,243,220,.7); }
+.guide { padding: .75rem .875rem; border-left: 0; border-radius: var(--r-m); }
+.it-price, .gpx-big { margin-top: -.25rem; }
+dialog { overscroll-behavior: contain; }
+/* 폰: 창이 열린 동안 뒤 화면은 안 밀린다(PC는 스크롤바가 사라지며 화면이 흔들려서 뺀다) */
+@media (hover: none) { html:has(dialog[open]) { overflow: hidden; } }
+#dlg[open] { animation: dlg-in .2s cubic-bezier(.2,.8,.3,1); }
+#dlg[open]::backdrop { animation: dlg-dim .2s ease-out; }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes dlg-dim { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #dlg[open], #dlg[open]::backdrop { animation: none; } }
+
+/* 아이콘이 든 버튼: GPX 창도 두근 창처럼 아이콘과 글자를 띄운다 */
+#gx-kakao, #gx-share { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+
+/* 고르는 칸: 동그라미·네모를 글자 크기에 맞게 */
+.mode-opt input { width: 1.125rem; height: 1.125rem; margin-top: .1875rem; accent-color: var(--track-deep); }
+.mode-opt:has(input:checked) input { accent-color: var(--sun); }
+.modes.surf .mode-opt input { margin-top: 0; }
+#it-sell:disabled { opacity: 1; background: rgba(15,53,38,.1); color: var(--ink); }
+
+/* 알림 창: 제목과 왼쪽 줄을 맞추고 사이에 얇은 줄 */
+.noti-list { gap: 0; margin: 0 -.625rem; }
+.noti-list a { padding: .75rem .625rem; line-height: 1.45; }
+.noti-list li + li { border-top: 1px solid rgba(15,53,38,.1); }
+.noti-list a.new { border-radius: 0; }
+.noti-list small { opacity: .75; }
+
+/* 위치 핀과 글자 사이 */
+.item-meta .pin { margin: 0 .2rem 0 0; }
+/* 두근 카드: 마감 띠는 글자만큼만, 아래 줄은 왼쪽을 맞춘다 */
+.item-ends { align-self: flex-start; margin-top: .25rem; border-radius: 999px; padding: .125rem .5rem; }
+.it-ends { border-radius: 999px; padding: .2rem .75rem; }
+.item-queue > span:first-child { margin-left: 0; }
+.badge { border-radius: 999px; padding: .125rem .5625rem; }
+.item.shot .item-photo .badge { top: .5rem; }
+
+/* 대회 날짜칸: 묶음과 다른 달이면 "2/27"처럼 달까지 */
+.race-date b.md { font-size: 1.0625rem; line-height: 1.3; letter-spacing: -.03em; }
+.rc-tag, .rc-name, .rc-more { font-size: .625rem; }
+
+/* 빙고 칸: 긴 이름을 조금 크게 */
+.cell-title.long { font-size: .86em; line-height: 1.18; }
+@media (max-width: 26rem) { .cell-title.long { letter-spacing: -.03em; } }
+
+/* 접었다 펴는 줄: 세모 대신 꺾쇠 */
+.fold { margin-top: 1.5rem; }
+.fold summary { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: ""; width: .5rem; height: .5rem; margin-top: -.25rem; border: solid var(--peach); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.fold[open] summary::after { margin-top: .25rem; transform: rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .fold summary::after { transition: none; } }
+
+/* 글자 대비 */
+.cell-no { opacity: .85; }
+.cell.is-approved .cell-no { opacity: 1; }
+.door-n small { color: rgba(15,53,38,.75); }
+.ad-go, .bell-dot { background: var(--track-deep); }
+.nav-bell { opacity: 1; }
+.tagc.reg.open { background: var(--track-deep); border-color: var(--track-deep); }
+.tok em { color: var(--cream); }
+.chips button.zero { opacity: .65; }
+.thumbs-box .btn.ghost { color: var(--cream); box-shadow: inset 0 0 0 2px var(--cream); }
+
+/* 누르는 자리: 보이는 크기는 두고 넓힌다 */
+.brand { min-height: 2.75rem; }
+.foot-line a:not(.social a), .foot-line .a2hs-open, .hc-dots button, .bib-mini .btn, .place-toggle, .rc-legend .linkish, .small-btn { position: relative; }
+.foot-line a:not(.social a)::before, .foot-line .a2hs-open::before { content: ""; position: absolute; inset: -.75rem -.25rem; }
+.hc-dots button::before { content: ""; position: absolute; inset: -.75rem 0; }
+.bib-mini .btn::after, .place-toggle::after, .small-btn::after, .rc-legend .linkish::after { content: ""; position: absolute; inset: -.3125rem 0; }
+.rc-legend .linkish::after { inset: -.75rem -.5rem; }
+.gpx-tools .seg button { min-height: 2.25rem; padding: .35rem .9375rem; }
+.sb-seg button { min-height: 2.5rem; }
+
+/* 마우스를 쓰는 넓은 화면: 칩을 줄바꿈해 다 보이게 */
+@media (hover: hover) and (pointer: fine) and (min-width: 40rem) {
+  .chips:not(.gpx-dist) { flex-wrap: wrap; margin-left: 0; margin-right: 0; padding: 0; }
+  .item, .gpx-card, .race-card, .door { transition: transform .15s ease-out, background-color .15s; }
+  .item:hover, .gpx-card:hover, .race-card:hover, .door:hover { transform: translateY(-2px); }
+}
