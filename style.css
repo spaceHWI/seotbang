@@ -550,7 +550,6 @@ textarea { resize: vertical; }
 .item.shot.voted { box-shadow: 0 0 0 3px var(--sun); }
 .badge.rank { background: var(--track-deep); color: var(--cream); }
 .badge.mine-vote { left: auto; right: .375rem; background: var(--sun); color: var(--ink); }
-.voters { font-size: .9375rem; line-height: 1.55; } .voters b { margin-right: .375rem; }
 .empty { margin: 1.5rem 0; text-align: center; opacity: .85; }
 
 /* 내려도 상단 헤더 고정 */

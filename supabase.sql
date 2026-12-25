@@ -617,7 +617,7 @@ grant execute on function
   public.bingo_item_queue_leave(text, uuid)
 to anon, authenticated;
 
--- 7) 올해의 서트샷 (사진 출품 + 기명 투표) ------------------------------
+-- 7) 올해의 서트샷 (사진 출품 + 무기명 투표) ------------------------------
 -- 접수: 12월 24일 23:59까지 / 투표: 12월 26일 00:00 ~ 30일 23:59 (한국 시간)
 create table if not exists public.bingo_shots (
   id uuid primary key default gen_random_uuid(),
@@ -635,11 +635,19 @@ create table if not exists public.bingo_shot_votes (
 alter table public.bingo_shots enable row level security;
 alter table public.bingo_shot_votes enable row level security;
 revoke all on public.bingo_shots, public.bingo_shot_votes from anon, authenticated;
-grant select on public.bingo_shots, public.bingo_shot_votes to anon, authenticated;
+grant select on public.bingo_shots to anon, authenticated;
 drop policy if exists "bingo shots read" on public.bingo_shots;
 create policy "bingo shots read" on public.bingo_shots for select using (true);
 drop policy if exists "bingo shot votes read" on public.bingo_shot_votes;
-create policy "bingo shot votes read" on public.bingo_shot_votes for select using (true);
+
+-- 무기명 투표: 표 수는 누구나 세지만, 누가 뽑았는지는 내 표에만 채워서 돌려준다.
+create or replace function public.bingo_shot_vote_list(p_token text)
+returns table (shot_id uuid, player_id uuid, created_at timestamptz)
+language sql stable security definer set search_path = public, extensions as $$
+  select v.shot_id, case when v.player_id = bingo__player(p_token) then v.player_id end, v.created_at
+  from bingo_shot_votes v order by v.created_at;
+$$;
+grant execute on function public.bingo_shot_vote_list(text) to anon, authenticated;
 
 create or replace function public.bingo_shot_post(p_token text, p_title text, p_path text)
 returns uuid language plpgsql security definer set search_path = public, extensions as $$
