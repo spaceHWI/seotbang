@@ -2373,7 +2373,15 @@ function viewShot() {
     ${state.shots.length ? `<details class="fold"><summary>진행 방법 보기</summary>${SHOT_HOWTO}</details>` : ""}`;
   const nb = $("#shot-new");
   if (nb) nb.onclick = () => (!state.me ? needLogin() : mineCount >= 2 ? toast("출품은 한 사람당 2장까지입니다. 바꾸려면 내 출품작을 먼저 지워야 합니다", true) : openShotForm());
-  app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
+  app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => { openShot(b.dataset.shot); syncVotes(); }));
+}
+
+// 표만 다시 받아, 그사이 남이 뽑은 것까지 숫자를 맞춘다
+async function syncVotes() {
+  const votes = await api.listShotVotes().catch(() => null);
+  if (!votes || JSON.stringify(votes) === JSON.stringify(state.votes)) return;
+  state.votes = votes;
+  if (location.hash.startsWith("#/shot")) route(true);
 }
 
 function openShot(id) {
@@ -2393,13 +2401,20 @@ function openShot(id) {
       ${phase === "submit" ? `<p class="note">투표는 12월 26일 (토)부터 30일 (수)까지.</p>` : phase === "wait" ? `<p class="note">접수 마감. 투표는 12월 26일 (토)부터.</p>` : ""}
       ${(mine && phase === "submit") || state.adminToken ? `<button type="button" class="linkish" id="sh-del">${mine && phase === "submit" ? "이 출품작 지우기" : "운영진 권한으로 지우기"}</button>` : ""}
     </div>`;
-  const again = async () => { await refresh(); if (location.hash.replace(/^#\/?/, "").startsWith("shot")) viewShot(); state.shots.some(s => s.id === id) ? openShot(id) : dlg.close(); };
   $("#sh-close").onclick = () => dlg.close();
   if (location.hash !== `#/shot/${id}`) history.replaceState(null, "", `#/shot/${id}`);
   const vb = $("#sh-vote");
   if (vb) vb.onclick = () => {
     if (!state.me) { dlg.close(); return needLogin(); }
-    busy(vb, async () => { await api.shotVote(state.me, id, !voted); await again(); toast(voted ? "투표를 취소했습니다" : "투표했습니다"); });
+    busy(vb, async () => {
+      await api.shotVote(state.me, id, !voted);
+      // 목록 전체를 다시 받기 전에 숫자부터 바꾼다
+      state.votes = state.votes.filter(v => !(v.shot_id === id && v.player_id === state.me.id));
+      if (!voted) state.votes.push({ shot_id: id, player_id: state.me.id, created_at: new Date().toISOString() });
+      route(true);
+      toast(voted ? "투표를 취소했습니다" : "투표했습니다");
+      syncVotes();
+    });
   };
   const del = $("#sh-del");
   if (del) {
