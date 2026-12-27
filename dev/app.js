@@ -2,7 +2,7 @@
 (() => {
 "use strict";
 
-// 2027년 1분기(1/1~3/31) 7x7 미션 빙고. [칸에 보이는 짧은 이름, 덧붙는 조건]
+// 2027년 2~4월(2/1~4/30) 7x7 미션 빙고. [칸에 보이는 짧은 이름, 덧붙는 조건]
 const CELLS = [
   ["7분대", ""],
   ["월 20일", ""],
@@ -114,7 +114,7 @@ const GUIDES = [
   "상승 100m당 거리 1km로 환산. 미션 성공 예: 60km/0m+ 또는 40km/2000m+ 등.",
   "페이스 8'59\"/km(6.7km/h) 이하.",
   "거리 5km 이상, 페이스 9'59\"/km(6km/h) 이하. 설중런 가능.",
-  "1/1부터 달린 거리 합산.",
+  "2/1부터 달린 거리 합산.",
   "서귀포권 아이싱 포인트(막숙, 자구리, 태웃개, 구두미, 정모시, 돈내코, 논짓물, 베릿내, 솜반천, 소정방, 농개, 족지물 등)에서 무릎 이상 높이 아이싱 5회. 각 회차 5km 이상 러닝 기록 첨부.",
   "2구간 돌오름길 8km, 3구간 동백길 11.3km, 4구간 수악길 11.5km 중 최소 한 구간 완주. 페이스 11'59\"/km(5km/h) 이하.",
   "한 달 누적 거리 300km 이상.",
@@ -142,7 +142,7 @@ const GUIDES = [
   "편백나무, 삼나무 등 쭉쭉 뻗은 나무들로 이루어진 숲에서 달리는 내가 찍힌 사진. 5km 이상 달린 기록과 함께 인증.",
   "해발 1,400m 이상에서 찍은 별 사진. 사라오름 전망대는 특별 인정.",
   "한 달 누적 거리 150km 이상.",
-  "1회 당 최소 5km. 1/1부터 합산.",
+  "1회 당 최소 5km. 2/1부터 합산.",
   "태양이 떠오르는 순간을 포착. 해가 보여야 함. 수평, 초점 등 기본 요건 충족 필. 5km 이상 달린 기록과 함께 인증.",
   "19시 이후 시작한 거리 5km 이상, 코스 확인이 가능한 지도를 캡처. 페이스 11'59\"/km(5km/h) 이하.",
   "한 달 누적 상승 3,000m 이상.",
@@ -156,7 +156,7 @@ const GUIDES = [
   "1회 러닝에 두 오름의 정상에 오르고 운동 경로 확인이 가능한 지도를 캡처 또는 두 정상에서 인증샷을 찍어 두 오름의 이름과 함께 업로드. 송악산, 한라산(백록담), 사라오름처럼 실제 정상이 출입 금지인 경우 개방된 정상 방문 인정. 거리 9km 이상. 페이스 11'59\"/km(5km/h) 이하.",
   "서트방에서 진행하는 벼룩시장, 릴레이, 공식 대회 단체 참가 등 참여. 일반 벙 미인정.",
   "거리 5km 이상. 시작 시간과 거리가 보이는 화면 캡처.",
-  "1/1부터 합산.",
+  "2/1부터 합산.",
 ];
 // 판 크기와 저장 번호. 12월 빙고(칸 0~24)와 섞이지 않게 이번 판 칸은 DB에 100번부터 저장한다.
 const N = 7, BASE = 100;
@@ -167,12 +167,12 @@ const RULES = [
   "러닝 종료 3시간 후 다음 러닝 미션을 시작할 수 있습니다.",
   "실내 트레드밀 인증 시 운동 종료 직후 콘솔(계기판) 전체화면 사진 제출. 기록 확인이 안 되거나 의심되면 승인하지 않습니다.",
   "미션 이름에 \"누적\"이 들어간 미션은 달성일에 일반 미션 1개와 중복 인증할 수 있습니다.",
-  "모든 미션은 1월 1일 00시 이후 러닝으로만 인증할 수 있습니다.",
+  "모든 미션은 2월 1일 00시 이후 러닝으로만 인증할 수 있습니다.",
 ];
 const RULES_HTML = `<ul class="rules">${RULES.map(r => `<li>${r}</li>`).join("")}</ul>`;
 // 상품
 const PRIZE_HTML = `<section class="prize" aria-label="상품">
-  <div class="prize-h"><h2>상품</h2><span>1월 1일 ~ 3월 31일</span></div>
+  <div class="prize-h"><h2>상품</h2><span>2월 1일 ~ 4월 30일</span></div>
   <figure class="prize-1">
     <span class="prize-rank">1등</span>
     <img src="../assets/prize-norda005.webp" alt="노다 005 러닝화" width="440" height="199" loading="lazy" decoding="async">
@@ -1140,10 +1140,10 @@ function kstToday() {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: d.getUTCDay(), t: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) };
 }
 function calNote(k) {
-  const start = Date.UTC(2027, 0, 1), end = Date.UTC(2027, 2, 31);
+  const start = Date.UTC(2027, 1, 1), end = Date.UTC(2027, 3, 30);
   if (k.t < start) return `미션 빙고까지 D-${Math.round((start - k.t) / DAY)}`;
-  if (k.t > end) return "1분기 미션 빙고 끝";
-  return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
+  if (k.t > end) return "2~4월 미션 빙고 끝";
+  return `미션 빙고 ${Math.round((k.t - start) / DAY) + 1}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
 const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
 // 첫 화면 = 대회 번호표. 12월 행사라 번호는 12.
@@ -1683,7 +1683,7 @@ function viewBingo() {
   app.innerHTML = `
     <section class="dg-head bib bib-mini">${PINS}
       <div>
-        <h1>${TAB_BINGO}1분기 미션 빙고</h1>
+        <h1>${TAB_BINGO}2~4월 미션 빙고</h1>
         <p class="lede">${calNote(kstToday())}</p>
       </div>
       <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
