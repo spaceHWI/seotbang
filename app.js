@@ -1013,21 +1013,25 @@ function kstToday() {
   const d = new Date(Date.now() + 9 * 3600000);
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: d.getUTCDay(), t: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) };
 }
+// 12월 빙고가 끝나고 다음 빙고(2/1~4/30)를 기다리는 1월 한 달. 1월 1일 0시(KST)에 저절로 바뀐다.
+const NEXT_BINGO = Date.UTC(2027, 1, 1);
+const bingoRest = k => k.t >= Date.UTC(2027, 0, 1) && k.t < NEXT_BINGO;
 function calNote(k) {
   const start = Date.UTC(2026, 11, 1), end = Date.UTC(2026, 11, 30);
   if (k.t < start) return `미션 빙고까지 D-${Math.round((start - k.t) / DAY)}`;
+  if (bingoRest(k)) return `2월 미션 빙고까지 D-${Math.round((NEXT_BINGO - k.t) / DAY)}`;
   if (k.t > end) return "12월 미션 빙고 끝";
   return `미션 빙고 ${k.d}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
 const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
-// 첫 화면 = 대회 번호표. 12월 행사라 번호는 12.
+// 첫 화면 = 대회 번호표. 번호는 이번 달.
 function calDay(title, lede) {
   const k = kstToday();
   const no = state.me ? state.players.findIndex(p => p.id === state.me.id) + 1 : 0;
   return `<section class="hero bib">
     ${PINS}
     ${no ? `<p class="bib-who"><span>No. ${String(no).padStart(3, "0")}</span></p>` : ""}
-    <p class="bib-num" aria-hidden="true">12</p>
+    <p class="bib-num" aria-hidden="true">${k.m}</p>
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}
     <p class="bib-note">${calNote(k)}</p>
@@ -1248,7 +1252,7 @@ function viewHome() {
     return;
   }
   app.innerHTML = `
-    ${heroBanner(calDay("12월의 서트방", "미션 빙고, 사진 공모전 서트샷, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
+    ${heroBanner(calDay(`${kstToday().m}월의 서트방`, "미션 빙고, 사진 공모전 서트샷, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
     ${doorsHtml()}
     ${filmsHtml()}`;
   initBanner();
@@ -1552,13 +1556,14 @@ function viewBingo() {
     cheer();
     return;
   }
+  const rest = bingoRest(kstToday());
   app.innerHTML = `
     <section class="dg-head bib bib-mini">${PINS}
       <div>
         <h1>${TAB_BINGO}12월 미션 빙고</h1>
-        <p class="lede">${calNote(kstToday())}</p>
+        <p class="lede">${rest ? "끝난 빙고입니다. 다음 빙고는 2월 1일 시작" : calNote(kstToday())}</p>
       </div>
-      <button type="button" class="btn" id="bingo-join">가입하고 시작</button>
+      ${rest ? "" : `<button type="button" class="btn" id="bingo-join">가입하고 시작</button>`}
     </section>
     <details class="fold"><summary>참여 방법 보기</summary>${HOWTO}</details>
     <section>
@@ -1566,7 +1571,7 @@ function viewBingo() {
       ${calSheet(`<div class="board"><div class="grid">${CELLS.map(([t, s], i) => `<button type="button" class="cell is-empty" data-cell="${i}" aria-label="${esc(t + (s ? ", " + s : ""))}"><span class="cell-no">${i + 1}</span>${icon(i)}<span class="cell-title${t.length > 11 ? " long" : ""}">${esc(t)}</span>${s ? `<span class="cell-sub">${esc(s)}</span>` : ""}</button>`).join("")}</div></div>`)}
     </section>
     ${rankingHtml()}`;
-  $("#bingo-join").onclick = () => openLogin();
+  if (!rest) $("#bingo-join").onclick = () => openLogin();
   // 미리 보기 판도 칸을 누르면 미션 설명이 보인다
   app.querySelectorAll(".board .cell").forEach(c => (c.onclick = () => openCell(null, +c.dataset.cell, false)));
 }
