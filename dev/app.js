@@ -1146,14 +1146,14 @@ function calNote(k) {
   return `미션 빙고 ${Math.round((k.t - start) / DAY) + 1}일째, 남은 날 ${Math.round((end - k.t) / DAY)}일`;
 }
 const PINS = '<i class="bib-pin" aria-hidden="true"></i>'.repeat(4);
-// 첫 화면 = 대회 번호표. 12월 행사라 번호는 12.
+// 첫 화면 = 대회 번호표. 번호는 이번 달.
 function calDay(title, lede) {
   const k = kstToday();
   const no = state.me ? state.players.findIndex(p => p.id === state.me.id) + 1 : 0;
   return `<section class="hero bib">
     ${PINS}
     ${no ? `<p class="bib-who"><span>No. ${String(no).padStart(3, "0")}</span></p>` : ""}
-    <p class="bib-num" aria-hidden="true">12</p>
+    <p class="bib-num" aria-hidden="true">${k.m}</p>
     <h1>${title}</h1>
     ${lede ? `<p class="lede">${lede}</p>` : ""}
     <p class="bib-note">${calNote(k)}</p>
@@ -1374,7 +1374,7 @@ function viewHome() {
     return;
   }
   app.innerHTML = `
-    ${heroBanner(calDay("12월의 서트방", "미션 빙고, 사진 공모전 서트샷, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
+    ${heroBanner(calDay(`${kstToday().m}월의 서트방`, "미션 빙고, 사진 공모전 서트샷, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
     ${doorsHtml()}
     ${filmsHtml()}`;
   initBanner();
