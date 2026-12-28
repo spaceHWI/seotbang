@@ -700,8 +700,19 @@ function skeleton() {
   $("#app").innerHTML = `<div class="skel" aria-busy="true" aria-label="불러오는 중">${sec === "home" || !sec ? "" : head}${body}</div>`;
 }
 // 내려가면 헤더 색이 바뀐다
-const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 8);
+// 휴대폰 아래 탭은 아래로 스크롤하면 작아지고, 위로 올리거나 맨 위에 오면 돌아온다
+let tabY = scrollY; // 방향이 마지막으로 바뀐 자리
+const onScroll = () => {
+  document.body.classList.toggle("scrolled", scrollY > 8);
+  const bar = $("#tabbar"), y = scrollY, mini = bar.classList.contains("tab-min");
+  if (y < 48) { tabY = Math.max(0, y); bar.classList.remove("tab-min"); return; }
+  // 맨 아래에서 튕기거나 주소창 크기가 바뀌어 조금 올라가는 것은 위로 올린 것으로 치지 않는다
+  if (y < tabY && y >= document.documentElement.scrollHeight - innerHeight - 2) { tabY = y; return; }
+  if (mini ? y > tabY : y < tabY) tabY = y; // 같은 방향으로 계속 가는 중
+  else if (Math.abs(y - tabY) > 12) { bar.classList.toggle("tab-min", !mini); tabY = y; } // 12px 넘게 움직였을 때만(손떨림 무시)
+};
 addEventListener("scroll", onScroll, { passive: true });
+$("#tabbar").addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) $("#tabbar").classList.remove("tab-min"); });
 onScroll();
 // 사진은 다 받아진 뒤 부드럽게 나타나게
 document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.classList.contains("ph")) t.classList.add("in"); }, true);
