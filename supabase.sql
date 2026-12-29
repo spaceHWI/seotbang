@@ -200,6 +200,8 @@ declare v_player uuid := bingo__player(p_token);
 begin
   if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
   if p_cell < 0 or p_cell > 24 then raise exception '없는 칸입니다'; end if;
+  -- 12월 빙고(칸 0~24)는 2027년 1월 1일 0시(KST)부터 접수를 받지 않는다
+  if p_cell <= 24 and now() >= timestamptz '2027-01-01 00:00:00+09' then raise exception '12월 빙고는 끝나서 인증샷을 올릴 수 없습니다'; end if;
   if p_path !~ ('^' || v_player::text || '/[0-9]{1,2}-[0-9]{10,16}\.jpg$') then
     raise exception '사진 경로가 맞지 않습니다';
   end if;

@@ -905,13 +905,14 @@ function openCell(pid, cell, mine) {
   const dlg = $("#dlg"), [title, sub] = CELLS[cell];
   const s = subsOf(pid)[cell], st = s ? s.status : "empty";
   const owner = state.players.find(p => p.id === pid);
+  const closed = bingoClosed(kstToday());
   const note = {
-    empty: mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : owner ? "아직 인증샷이 없습니다." : "",
+    empty: mine && closed ? "끝난 빙고라 인증샷을 올릴 수 없습니다." : mine ? "인증샷을 올리면 운영진이 확인하고 칸을 채웁니다." : owner ? "아직 인증샷이 없습니다." : "",
     pending: "운영진 확인 중.",
     approved: "승인 완료." + (s && s.reject_reason ? ` 운영진 코멘트: ${s.reject_reason}` : ""),
-    rejected: "반려됐습니다." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine ? " 사진을 다시 올려 주십시오." : ""),
+    rejected: "반려됐습니다." + (s && s.reject_reason ? ` 사유: ${s.reject_reason}` : "") + (mine && !closed ? " 사진을 다시 올려 주십시오." : ""),
   }[st];
-  const canUpload = mine && st !== "approved";
+  const canUpload = mine && st !== "approved" && !closed;
   dlg.innerHTML = `
     <form method="dialog" class="sheet">
       <button class="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -929,8 +930,8 @@ function openCell(pid, cell, mine) {
         </label>
         <img class="proof" id="preview" alt="고른 사진 미리보기" hidden>
         <button type="button" class="btn" id="send" hidden>인증샷 올리기</button>
-        ${st === "pending" || st === "rejected" ? `<button type="button" class="linkish" id="cancel">올린 사진 지우기</button>` : ""}
       ` : ""}
+      ${mine && (st === "pending" || st === "rejected") ? `<button type="button" class="linkish" id="cancel">올린 사진 지우기</button>` : ""}
       ${mine && st === "approved" ? `<button type="button" class="linkish" id="del-ok">승인된 인증샷 지우기</button>` : ""}
       ${!mine && s && state.adminToken ? `<button type="button" class="linkish" id="del-adm">운영진 권한으로 이 인증샷 지우기</button>` : ""}
     </form>`;
@@ -948,16 +949,17 @@ function openCell(pid, cell, mine) {
       const old = dlg.querySelector("img.proof:not(#preview)"); if (old) old.hidden = true;
     };
     send.onclick = () => busy(send, async () => {
+      if (bingoClosed(kstToday())) throw new Error("12월 빙고는 끝나서 인증샷을 올릴 수 없습니다");
       send.textContent = "올리는 중…";
       try { await api.submit(state.me, cell, blob); } finally { send.textContent = "인증샷 올리기"; }
       await refresh(); dlg.close(); route();
       toast("인증샷을 올렸습니다. 운영진이 확인하면 칸이 채워집니다");
     });
-    const cancel = $("#cancel", dlg);
-    if (cancel) cancel.onclick = () => busy(cancel, async () => {
-      await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("올린 사진을 지웠습니다");
-    });
   }
+  const cancel = $("#cancel", dlg);
+  if (cancel) cancel.onclick = () => busy(cancel, async () => {
+    await api.cancel(state.me, cell); await refresh(); dlg.close(); route(); toast("올린 사진을 지웠습니다");
+  });
   dlg.showModal();
 }
 // 창이 열릴 때 닫기 버튼에 초점 테두리가 생겨 크게 보이지 않게 한다(자판으로 옮겨 가면 테두리는 그대로 보인다)
@@ -1026,6 +1028,7 @@ function kstToday() {
 }
 // 12월 빙고가 끝나고 다음 빙고(2/1~4/30)를 기다리는 1월 한 달. 1월 1일 0시(KST)에 저절로 바뀐다.
 const NEXT_BINGO = Date.UTC(2027, 1, 1);
+const bingoClosed = k => k.t >= Date.UTC(2027, 0, 1); // 12월 칸 인증샷 접수 끝(서버 bingo_submit도 같은 시각)
 const bingoRest = k => k.t >= Date.UTC(2027, 0, 1) && k.t < NEXT_BINGO;
 function calNote(k) {
   const start = Date.UTC(2026, 11, 1), end = Date.UTC(2026, 11, 30);
@@ -1560,7 +1563,7 @@ function viewBingo() {
         </div>
       </section>
       ${boardHtml(state.me.id, true)}
-      <p class="hint">칸을 누르면 인증샷을 올릴 수 있습니다.</p>
+      <p class="hint">${bingoClosed(kstToday()) ? "끝난 빙고입니다. 다음 빙고는 2월 1일 시작" : "칸을 누르면 인증샷을 올릴 수 있습니다."}</p>
       ${rankingHtml()}
       <details class="fold"><summary>참여 방법 다시 보기</summary>${HOWTO}</details>`;
     bindBoard(app);
