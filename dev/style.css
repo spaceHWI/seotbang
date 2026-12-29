@@ -1581,3 +1581,53 @@ dialog.al-dlg { width: 100vw; max-width: none; height: 100vh; height: 100dvh; ma
 .al-del { position: absolute; right: 1rem; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); min-height: 2.75rem; font-size: .875rem; }
 @media (hover: hover) and (pointer: fine) { .al-go { display: grid; } .al-view figcaption { justify-items: center; text-align: center; } .al-view em { justify-self: center; } }
 @media (max-height: 30rem) { .al-view figure { padding-top: 0; } .al-view figcaption { min-height: 0; padding: .375rem 1rem .5rem; } }
+
+/* 산하 쿠폰 — 배번표 */
+.coupon-paper {
+  display: block; position: relative; overflow: hidden; background: var(--cream); color: var(--ink);
+  border-radius: 10px; box-shadow: 0 5px 0 var(--forest-deep); text-decoration: none;
+}
+.coupon-paper h1 { margin: 0; font: 400 28px/1.2 var(--display); color: var(--forest-deep); -webkit-text-stroke: 0; letter-spacing: -.025em; }
+.coupon-paper p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; letter-spacing: -.035em; text-wrap: balance; }
+.coupon-hills { display: block; width: 100%; height: 86px; margin-top: 18px; }
+.coupon-entry { margin: 0 0 20px; padding: 20px 16px 0; }
+.coupon-entry span { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 800; color: #a02e00; }
+.coupon-entry i { width: 11px; height: 11px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(-45deg); }
+.coupon-entry .coupon-hills { width: calc(100% + 32px); margin: 0 -16px; height: 66px; }
+.coupon-bib { text-align: center; max-width: 470px; margin: 12px auto 0; }
+.coupon-bib::before, .coupon-bib::after {
+  content: ""; position: absolute; top: 12px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--forest); box-shadow: 0 0 0 2px #d1b993, inset 0 2px 2px var(--forest-deep);
+}
+.coupon-bib::before { left: 13px; }
+.coupon-bib::after { right: 13px; }
+.coupon-copy { padding: 38px 16px 0; }
+.coupon-no { color: var(--forest-deep); font: 400 clamp(48px,16vw,78px)/1 var(--display); margin: 18px 0 -6px; }
+.coupon-no strong { font-size: 1.75em; font-weight: 400; letter-spacing: -.045em; }
+.coupon-action {
+  display: flex; align-items: center; justify-content: center; background: #b93400; color: white; cursor: pointer;
+  margin: 16px auto 0; width: 100%; max-width: 320px; min-height: 50px; border: 0; border-radius: 6px;
+  font-size: 17px; font-weight: 800; text-decoration: none;
+}
+.coupon-action:hover { background: #962a00; }
+.coupon-paper .coupon-notice { font-weight: 800; color: #a02e00; margin-top: 22px; }
+.coupon-scan { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px 8px; flex-wrap: wrap; }
+.coupon-scan canvas { width: 82px; height: auto; image-rendering: pixelated; border-radius: 4px; }
+.coupon-scan p { margin: 0; font-size: 13px; font-weight: 600; }
+.coupon-computer { display: none; }
+.coupon-scan + .coupon-hills { margin-top: -14px; }
+.coupon-notes { margin: 22px auto 0; text-align: center; color: var(--cream); line-height: 1.55; font-weight: 600; }
+.coupon-notes p { margin: 0; }
+.coupon-notes p + p { font-size: 13px; margin-top: 4px; font-weight: 400; text-wrap: balance; }
+@media (min-width: 768px) {
+  .coupon-entry { padding: 24px 28px 0; }
+  .coupon-entry .coupon-hills { width: calc(100% + 56px); margin: 0 -28px; height: 92px; }
+  .coupon-bib { margin-top: 28px; }
+  .coupon-phone { display: none; }
+  .coupon-computer { display: block; }
+  .coupon-scan { flex-direction: column; padding: 16px 0 24px; }
+  .coupon-scan canvas { width: 246px; }
+  .coupon-scan p { font-size: 15px; }
+}
+.coupon-how { text-align: left; max-width: 340px; margin: 16px auto 0; padding: 14px 16px 0 34px; border-top: 1px solid #d1b993; font-size: 15px; line-height: 1.5; letter-spacing: -.03em; }
+.coupon-how li + li { margin-top: 4px; }
