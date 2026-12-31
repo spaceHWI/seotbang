@@ -1454,6 +1454,8 @@ create table if not exists public.bingo_coupons (
   assigned_at timestamptz,
   opened_at timestamptz
 );
+-- 이용권 종류. 평생(life)은 운영자가 회원을 정해 바꾼다.
+alter table public.bingo_coupons add column if not exists kind text not null default '1m' check (kind in ('1m','life'));
 create table if not exists public.bingo_coupon_switch (
   id int primary key check (id = 1),
   is_open boolean not null default false,
@@ -1514,9 +1516,9 @@ begin
     if not found then return jsonb_build_object('status', 'empty'); end if;
   end if;
   if v_coupon.link is null or not (v_switch.ios_ready or v_switch.android_ready) then
-    return jsonb_build_object('status', 'wait', 'no', v_coupon.no);
+    return jsonb_build_object('status', 'wait', 'no', v_coupon.no, 'kind', v_coupon.kind);
   end if;
-  return jsonb_build_object('status', 'ready', 'no', v_coupon.no,
+  return jsonb_build_object('status', 'ready', 'no', v_coupon.no, 'kind', v_coupon.kind,
                             'ios', v_switch.ios_ready, 'android', v_switch.android_ready,
                             'link', v_coupon.link, 'opened_at', v_coupon.opened_at);
 end $$;
