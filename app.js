@@ -134,6 +134,9 @@ function liveApi() {
     return data;
   };
   return {
+    rpc, // 1월 496 이벤트(event496.js)가 쓴다
+    proofUrl: path => sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl,
+    async putProof(path, blob, token) { try { await putThumb(path, blob, token); } catch (e) { throw new Error("캡처가 올라가지 않았습니다. " + e.message); } },
     async listPlayers() {
       const { data, error } = await sb.from("bingo_players").select("id,nickname,created_at").order("created_at");
       if (error) throw new Error(error.message);
@@ -312,6 +315,7 @@ function demoApi() {
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
   const auth = me => { if (!db.players.some(p => p.id === me.id && p.pass === me.token)) throw new Error("로그인이 풀렸습니다. 다시 들어와 주십시오"); };
   return {
+    demo: { db, save, auth, uid, toDataUrl },
     async listPlayers() { return db.players.map(({ id, nickname, created_at }) => ({ id, nickname, created_at })); },
     async listSubs() { return db.subs.map(s => ({ ...s })); },
     async myContact(me) { auth(me); return (db.players.find(p => p.id === me.id) || {}).contact || null; },
@@ -523,6 +527,7 @@ function demoApi() {
 const api = LIVE ? liveApi() : demoApi();
 
 /* ---------- 상태 ---------- */
+let E496 = null; // 1월 496 이벤트(event496.js). 파일을 안 부르면 없는 것과 같다
 const ME_KEY = "stb-bingo-me";
 const state = {
   players: [], subs: [], items: [], queue: [], gpx: [], films: [], places: [], races: [], raceFilter: "", racePast: false, raceView: localStorage.getItem("stb-race-view") === "list" ? "list" : "cal", raceMonth: "", raceDay: "", raceSlide: "", showPlaces: localStorage.getItem("stb-places-off") !== "1", showCourses: localStorage.getItem("stb-courses-off") !== "1", walk: [], cat: "", gpxDist: "", gpxSort: "new", kakao: null, unlinked: null, myContact: undefined,
@@ -541,20 +546,20 @@ function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (!c || !Array.isArray(c.players)) return false;
-    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [], races: c.races || [] });
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [], races: c.races || [], e496: c.e496 || null });
     lastSig = c.sig || "";
     return true;
   } catch { return false; }
 }
 async function refresh() {
-  const [players, subs, items, queue, shots, gpx, films, places, races] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || []), api.listRaces().catch(() => state.races || [])]);
+  const [players, subs, items, queue, shots, gpx, films, places, races, e496] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || []), api.listRaces().catch(() => state.races || []), E496 && E496.on() ? E496.list().catch(() => state.e496 || null) : null]);
   // 이미 받아 둔 GPX 경로(track)는 그대로 쓴다
   const tracks = new Map((state.gpx || []).filter(g => g.track).map(g => [g.id, g.track]));
   gpx.forEach(g => { if (!g.track && tracks.has(g.id)) g.track = tracks.get(g.id); });
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.gpx = gpx; state.films = films; state.places = places; state.races = races;
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.gpx = gpx; state.films = films; state.places = places; state.races = races; state.e496 = e496;
   state.walk = state.walk.filter(id => places.some(p => p.id === id));
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
-  const data = { players, subs, items, queue, shots, gpx: gpx.map(({ track, ...g }) => g), films, places, races }, sig = JSON.stringify(data);
+  const data = { players, subs, items, queue, shots, gpx: gpx.map(({ track, ...g }) => g), films, places, races, e496 }, sig = JSON.stringify(data);
   const changed = sig !== lastSig; lastSig = sig;
   if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
   return changed;
@@ -629,8 +634,15 @@ const TAB_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500 
 const TAB_EVENT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/></svg>';
 const TAB_RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>';
 // 아래 탭 묶음: 이벤트 = 빙고·사진첩, 러닝 = 대회·GPX
-const GROUPS = { event: [["bingo", "미션 빙고"], ["shot", "사진첩"]], run: [["race", "대회"], ["gpx", "GPX"]] };
-const groupOf = sec => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === sec)) || "";
+// 1월은 빙고 대신 496 이벤트, 2월 첫 주는 빙고 다음에 496 결과, 그 뒤로는 빙고만(날짜는 event496.js)
+const GROUPS = {
+  get event() {
+    const b = ["bingo", "미션 빙고"], e = ["496", "1월 496"], s = ["shot", "사진첩"];
+    return !E496 || !E496.on() ? [b, s] : E496.bingoOff() ? [e, s] : E496.main() ? [e, b, s] : [b, e, s];
+  },
+  run: [["race", "대회"], ["gpx", "GPX"]],
+};
+const groupOf = sec => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === sec)) || (sec === "bingo" ? "event" : "");
 function lastIn(g) {
   let k = ""; try { k = localStorage.getItem("stb-last-" + g) || ""; } catch { /* 못 읽음 */ }
   return GROUPS[g].some(([x]) => x === k) ? k : GROUPS[g][0][0];
@@ -640,14 +652,16 @@ function renderSubnav(sec, grp) {
   const el = $("#subnav"); if (!el) return;
   if (!grp) { el.hidden = true; el.innerHTML = ""; el.dataset.g = ""; return; }
   const items = GROUPS[grp];
-  if (el.dataset.g !== grp) {
+  const sig = grp + items.length + items[0][0];
+  if (el.dataset.g !== sig) {
     el.innerHTML = `<span class="sub-ind" aria-hidden="true"></span>` + items.map(([k, t]) => `<a href="#/${k}" data-k="${k}">${t}</a>`).join("");
     el.style.setProperty("--n", items.length);
-    el.dataset.g = grp; el.classList.add("still");
+    el.dataset.g = sig; el.classList.add("still");
   }
   el.hidden = false;
   el.setAttribute("aria-label", grp === "event" ? "이벤트" : "러닝");
-  el.style.setProperty("--i", Math.max(0, items.findIndex(([k]) => k === sec)));
+  const at = items.findIndex(([k]) => k === sec);
+  el.style.setProperty("--i", Math.max(0, at)); el.classList.toggle("no-ind", at < 0);
   el.querySelectorAll("a").forEach(a => { const on = a.dataset.k === sec; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   requestAnimationFrame(() => el.classList.remove("still"));
 }
@@ -655,6 +669,7 @@ function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
   if (!h) return "home";
   if (h === "bingo" || h === "all" || h.startsWith("u/")) return "bingo";
+  if (h === "496" || h.startsWith("496/")) return "496";
   if (h.startsWith("shot")) return "shot";
   if (h.startsWith("dugeun")) return "dugeun";
   if (h.startsWith("gpx")) return "gpx";
@@ -969,9 +984,11 @@ function doorsHtml() {
       <span class="door-sub">${sub}</span>
     </a>`;
   const mini = `<span class="mini big" aria-hidden="true">${CELLS.map((_, i) => `<i class="${mine ? (mine.done.has(i) ? "on" : "") : ([0, 6, 12, 18, 24].includes(i) ? "on" : "")}"></i>`).join("")}</span>`;
+  const e496 = E496 && E496.door();
   return `<h2 class="home-h">이번 달</h2>
   <nav class="doors" aria-label="둘러볼 곳">
-    ${door("#/bingo", mini, mine ? mine.done.size : 25, "칸", "미션 빙고", `참가자 ${state.players.length}명`)}
+    ${e496 ? door(e496.href, e496.art, e496.n, e496.unit, e496.title, e496.sub) : ""}
+    ${E496 && E496.bingoOff() ? "" : door("#/bingo", mini, mine ? mine.done.size : 25, "칸", "미션 빙고", `참가자 ${state.players.length}명`)}
     ${door("#/shot", CAM, state.shots.length, "장", "사진첩", "서트방이 함께한 순간들")}
     ${door("#/dugeun", BEAT, open, "개", "두근", "두 번째 주인을 만나는 근사한 물건")}
     ${door("#/gpx", `<span class="gpx-door">${TAB_GPX}</span>`, openGpxs().length, "개", "GPX", "서트방 러너들의 코스")}
@@ -1063,17 +1080,17 @@ const ADS = [
 ];
 const liveAds = () => { const t = kstToday().t; return ADS.filter(a => t <= a.until); };
 function heroBanner(hero) {
-  const ads = liveAds();
-  if (!ads.length) return hero;
+  const ads = liveAds(), first = E496 ? E496.banner() : "";
+  if (!ads.length && !first) return hero;
   const slide = a => `<a class="ad-slide" href="${a.url}" target="_blank" rel="noopener sponsored" aria-label="${a.name} 홈페이지 새 창으로 열기">
       <img class="ad-bg" src="${a.img}" alt="${a.alt}" loading="lazy" decoding="async">
       <span class="ad-meta"><span class="ad-tag">AD · 협찬</span><span class="ad-period">게시 ${a.period}</span></span>
       <span class="ad-copy">${a.lines.map(l => `<b>${l}</b>`).join("")}</span>
       <span class="ad-foot"><img class="ad-logo" src="${a.logo}" alt="O'REVE JEJU" width="360" height="134"><span class="ad-go">바로가기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></span>
     </a>`;
-  const n = ads.length + 1;
+  const n = ads.length + 1 + (first ? 1 : 0);
   return `<section class="hero-car" aria-roledescription="carousel" aria-label="메인 배너">
-    <div class="hc-track">${hero}${ads.map(slide).join("")}</div>
+    <div class="hc-track">${first}${hero}${ads.map(slide).join("")}</div>
     <div class="hc-dots">${Array.from({ length: n }, (_, i) => `<button type="button" aria-label="${i + 1}번째 배너" ${i ? "" : 'aria-current="true"'}></button>`).join("")}</div>
   </section>`;
 }
@@ -1234,7 +1251,7 @@ function viewHome() {
     return;
   }
   app.innerHTML = `
-    ${heroBanner(calDay(`${kstToday().m}월의 서트방`, "미션 빙고, 사진첩, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
+    ${heroBanner(calDay(`${kstToday().m}월의 서트방`, `${E496 && E496.main() ? "1월 496, " : ""}${E496 && E496.bingoOff() ? "" : "미션 빙고, "}사진첩, 장터 두근, GPX 공유까지. 서트방과 함께해요.`))}
     ${doorsHtml()}
     ${filmsHtml()}`;
   initBanner();
@@ -1918,6 +1935,7 @@ async function viewAdmin() {
       <button type="button" role="tab" data-tab="members" aria-pressed="${state.adminTab === "members"}">가입자 관리</button>
       <button type="button" role="tab" data-tab="gpx" aria-pressed="${state.adminTab === "gpx"}">GPX</button>
       <button type="button" role="tab" data-tab="notify" aria-pressed="${state.adminTab === "notify"}">알림</button>
+      ${E496 ? `<button type="button" role="tab" data-tab="e496" aria-pressed="${state.adminTab === "e496"}">496</button>` : ""}
     </div>
     ${(state.films || []).some(f => f.status !== "approved") ? `<p class="small adm-note"><a href="#/">승인을 기다리는 영상 ${(state.films || []).filter(f => f.status !== "approved").length}편. 홈 영상 줄에서 눌러 승인합니다.</a></p>` : ""}`;
   const bindHead = () => {
@@ -1942,6 +1960,11 @@ async function viewAdmin() {
       <ul class="members" id="pu-list"></ul>`;
     bindHead();
     pushPanel();
+    return;
+  }
+  if (state.adminTab === "e496" && E496) {
+    app.innerHTML = `${head}<div id="e496-adm"></div>`; bindHead();
+    E496.admin($("#e496-adm"), () => { const y = scrollY; viewAdmin().then(() => window.scrollTo(0, y)); });
     return;
   }
   if (state.adminTab === "gpx") {
@@ -3801,6 +3824,7 @@ function draw() {
   const h = location.hash.replace(/^#\/?/, "");
   document.body.classList.toggle("demo", !LIVE);
   if (h === "all") viewAll();
+  else if (E496 && (h === "496" || h.startsWith("496/"))) E496.view(h.slice(3));
   else if (h === "bingo") viewBingo();
   else if (h === "dugeun") viewDugeun();
   else if (h === "shot") viewShot();
@@ -3891,6 +3915,7 @@ function draw() {
   size(); start();
 })();
 /* ---------- 첫 화면: 홈 화면 추가 안내 ---------- */
+if (window.STB496) E496 = window.STB496({ $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, assets: "assets/" });
 setTimeout(autoA2hs, 1200);
 window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }
