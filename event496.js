@@ -164,7 +164,7 @@ window.STB496 = function (X) {
   const bar = (parts, goal) => { const sum = parts.reduce((a, b) => a + b, 0), g = Math.max(goal, sum) || 1; return `<div class="e4-bar" aria-hidden="true">${parts.map((c, i) => (c ? `<i class="c${i}" style="width:${(c / g * 100).toFixed(2)}%"></i>` : "")).join("")}</div>`; };
   const head = (h, sub = "") => `<h1 class="e4-h">${h}</h1>${sub ? `<p class="e4-lede">${sub}</p>` : ""}`;
   const back = (href, t) => `<a class="e4-back" href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>${t}</a>`;
-  const practice = () => (PRACTICE ? `<label class="e4-prac">연습 날짜<select id="e4-day">${PDAYS.map(([v, t]) => `<option value="${v}"${v === pday() ? " selected" : ""}>${t}</option>`).join("")}</select></label>` : "");
+  const practice = () => (PRACTICE ? `<div class="e4-prac"><label for="e4-day">테스트 날짜</label><select id="e4-day">${PDAYS.map(([v, t]) => `<option value="${v}"${v === pday() ? " selected" : ""}>${t}</option>`).join("")}</select><p>고른 날짜의 화면을 미리 봅니다. 개발판에만 보입니다.</p></div>` : "");
   const paint = html => {
     $("#app").innerHTML = `<div class="e4">${html}${practice()}</div>`;
     const s = $("#e4-day"); if (s) s.onchange = async () => { put(localStorage, DAY_KEY, s.value); await refresh(); route(true); };
