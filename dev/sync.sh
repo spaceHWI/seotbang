@@ -13,6 +13,7 @@ case "$1" in
     sed -e '/<link rel="preload"/d' \
         -e 's#<meta name="referrer"#<meta name="robots" content="noindex, nofollow">\n<meta name="referrer"#' \
         -e 's#href="assets/#href="../assets/#g' -e 's#src="assets/#src="../assets/#g' \
+        -e 's#"event496\.#"../event496.#g' \
         -e 's#<script src="config.js"></script>#<script src="dev.js?v=2"></script>#' \
         -e 's#\(<script src="app.js?v=[0-9]*"></script>\)#\1\n<script src="notes.js?v=2"></script>#' \
         -e 's#\(<link rel="stylesheet" href="style.css?v=[0-9]*">\)#\1\n<link rel="stylesheet" href="dev.css?v=3">#' \
