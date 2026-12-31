@@ -110,7 +110,7 @@ const NAMES = [
 const GUIDES = [
   "평균 페이스 7'00\"~7'59\"/km로 최소 60분 이상 달리기. 상승고도 50m 이하.",
   "한 달에 20일 이상 러닝.",
-  "해발 1,400m 이상에서 일출 시간대 태양이 확인되는 사진. 해가 보여야 함. 사라오름 전망대는 특별 인정. 흔들림, 수평, 초점, 일출 판별 불가 사진은 반려.",
+  "해발 1,400m 이상에서 일출 시간대 태양이 확인되는 사진. 해가 보여야 함. 사라오름 전망대는 특별 인정. 흔들림, 수평 안 맞음, 초점 나감, 일출 판별 불가 사진은 반려.",
   "상승 100m당 거리 1km로 환산. 미션 성공 예: 60km/0m+ 또는 40km/2000m+ 등.",
   "페이스 8'59\"/km(6.7km/h) 이하.",
   "거리 5km 이상, 페이스 9'59\"/km(6km/h) 이하. 설중런 가능.",
@@ -142,7 +142,7 @@ const GUIDES = [
   "편백나무, 삼나무 등 쭉쭉 뻗은 나무들로 이루어진 숲에서 달리는 내가 찍힌 사진. 5km 이상 달린 기록과 함께 인증.",
   "해발 1,400m 이상에서 찍은 별 사진. 사라오름 전망대는 특별 인정.",
   "한 달 누적 거리 150km 이상.",
-  "1회 당 최소 5km. 2/1부터 합산.",
+  "2/1부터 합산.",
   "태양이 떠오르는 순간을 포착. 해가 보여야 함. 수평, 초점 등 기본 요건 충족 필. 5km 이상 달린 기록과 함께 인증.",
   "19시 이후 시작한 거리 5km 이상, 코스 확인이 가능한 지도를 캡처. 페이스 11'59\"/km(5km/h) 이하.",
   "한 달 누적 상승 3,000m 이상.",
@@ -181,7 +181,7 @@ const PRIZE_HTML = `<section class="prize" aria-label="상품">
   <ul class="prize-rest">
     <li><b>2등</b><span>미정</span></li>
     <li><b>3등</b><span>미정</span></li>
-    <li><b>7빙고 완성</b><span>완성한 사람 중 5명 추첨, 커피 쿠폰</span></li>
+    <li><b>4~8등</b><span>커피 쿠폰</span></li>
   </ul>
 </section>`;
 
@@ -1938,11 +1938,13 @@ document.querySelector(".santa-lane")?.addEventListener("animationiteration", e 
 
 /* ---------- 화면: 참가자 ---------- */
 function ranked() {
-  const rows = state.players.map(p => ({ p, ...score(p.id) }))
-    .sort((a, b) => b.lines.length - a.lines.length || b.done.size - a.done.size || a.p.nickname.localeCompare(b.p.nickname, "ko"));
+  // 빙고 수, 칸 수가 같으면 그 점수에 먼저 닿은 사람이 앞. 닿은 시각 = 승인된 인증샷 중 마지막으로 올린 시각(승인이 늦어도 손해 없게 올린 시각으로 본다)
+  const reached = pid => Object.values(subsOf(pid)).reduce((t, s) => s.status === "approved" ? Math.max(t, Date.parse(s.created_at) || 0) : t, 0);
+  const rows = state.players.map(p => ({ p, ...score(p.id), at: reached(p.id) }))
+    .sort((a, b) => b.lines.length - a.lines.length || b.done.size - a.done.size || a.at - b.at || a.p.nickname.localeCompare(b.p.nickname, "ko"));
   rows.forEach((r, i) => {
     const prev = rows[i - 1];
-    r.rank = prev && prev.lines.length === r.lines.length && prev.done.size === r.done.size ? prev.rank : i + 1;
+    r.rank = prev && prev.lines.length === r.lines.length && prev.done.size === r.done.size && prev.at === r.at ? prev.rank : i + 1;
   });
   return rows;
 }
@@ -2073,21 +2075,16 @@ function podDance(fig) {
   };
   figRaf.set(fig, requestAnimationFrame(step));
 }
-// 빙고 한 줄마다 강아지(픽토그램) 한 마리가 뒤에서 졸졸 따라온다 (빙고 최대 12줄 = 최대 12마리)
-const DOG_MAX = 12, DOG_CROWD = 4;
-const DOG = `<svg viewBox="0 0 30 21" aria-hidden="true"><path class="dk-leg dk-l1" d="M11.4 13v6"/><path class="dk-leg dk-l3" d="M18.4 13v6"/><path class="dk-leg dk-l2" d="M9.6 13v6.2"/><path class="dk-leg dk-l4" d="M16.8 13v6.2"/><g class="dk-bod"><path class="dk-tail" d="M7.6 11.2C6 10.6 5.2 9 5.6 7.4"/><path class="dk-torso" d="M10 12.4h8"/><circle class="dk-hd" cx="21.6" cy="8" r="4.6"/><circle class="dk-hd" cx="25.4" cy="9.6" r="2.4"/><path class="dk-ear" d="M19.6 4.8c-1.4.4-1.8 2.6-1.2 4.6"/></g></svg>`;
-// 4마리부터는 한 줄에 3마리씩 줄을 쌓는다. 크기는 1~3마리일 때와 똑같이 두고, 뒷줄은 살짝 어긋나게 (제가 정한 값)
-const DOG_ROW = 3;
-const dogsHtml = n => {
-  const k = Math.min(n, DOG_MAX);
+// 빙고 한 줄마다 나비 한 마리가 사람 둘레를 날아다닌다 (7x7은 가로 7 + 세로 7 + 대각선 2 = 최대 16마리)
+const WING = `<path d="M11.6 11.6C10.6 5.4 5.6 1.2 2.4 2.6-.4 4 1.4 11.4 11.6 12.2z"/><path d="M11.6 12C6 12 3 14.6 4 17.8 5.2 21.2 10.6 19.2 11.6 12z"/>`;
+const FLY = `<svg viewBox="0 0 24 21" aria-hidden="true"><g class="fl-w">${WING}</g><g transform="matrix(-1 0 0 1 24 0)"><g class="fl-w">${WING}</g></g><path class="fl-b" d="M12 8.5v7.5M12 8.5l-2-4M12 8.5l2-4"/></svg>`;
+// [가운데에서 옆으로, 바닥에서 위로, 기울기]. 앞 두 값은 나비 크기의 배수. 사람 얼굴과 상품을 가리지 않는 자리 (제가 정한 값)
+const FLY_AT = [[-1.1, 2.5, -18], [-2, 1.5, 14], [-1.9, 3.5, -8], [.1, 4.5, 20], [-1, .4, 24], [2, 4.2, -16], [-1, 4.5, 10], [-2.1, .3, -20], [1.1, 5.2, -10], [-2.2, 5, 18], [-.2, 5.7, -22], [2.3, 5.5, 14], [-1.4, 6, 8], [.8, 6.4, 22], [-2.5, 2.6, -14], [2, 6.9, -8]];
+const fliesHtml = n => {
+  const k = Math.min(n, FLY_AT.length);
   if (!k) return "";
-  const crowd = k >= DOG_CROWD;
-  const dog = i => {
-    const c = i % DOG_ROW, rw = Math.floor(i / DOG_ROW), r = (i * .37) % 1; // r: 마리마다 다른 박자
-    const st = crowd ? `--d:${i};--c:${c};--rw:${rw};--st:${rw % 2 ? -.3 : 0};--r:${r.toFixed(2)};z-index:${Math.max(1, 3 - rw)}` : `--d:${i}`;
-    return `<span class="dog" style="${st}">${DOG}</span>`;
-  };
-  return `<span class="pod-dogs${crowd ? " crowd" : ""}" aria-label="빙고 ${n}개, 강아지 ${k}마리">${Array.from({ length: k }, (_, i) => dog(i)).join("")}</span>`;
+  return `<span class="pod-flies" role="img" aria-label="빙고 ${n}개, 나비 ${k}마리">${FLY_AT.slice(0, k).map(([x, y, a], i) =>
+    `<span class="fly${x > -.5 ? " up" : ""}" style="--x:${x};--y:${y};--a:${a}deg;--r:${((i * .37) % 1).toFixed(2)}">${FLY}</span>`).join("")}</span>`;
 };
 // 시상대 사람은 늘 제자리에서 달린다 (춤출 때만 멈춤)
 // 한 다리의 달리기 한 주기: [시점(0~1), 허벅지, 무릎]. 착지 → 버팀 → 밀기 → 차올리기 → 접어서 앞으로 → 뻗기 (제가 정한 값)
@@ -2131,7 +2128,7 @@ const fireworksHtml = () => `<span class="fw" aria-hidden="true">${FW_BURSTS.map
 function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   const slot = (r, place) => r ? `<div class="pod pod-${place}${place === 1 && r.done.size >= CELLS.length ? " allbingo" : ""}">
-      <span class="pod-stage">${place === 1 && r.done.size >= CELLS.length ? fireworksHtml() : ""}${PODIUM_FIG(r.p.nickname, place)}${dogsHtml(r.lines.length)}</span>
+      <span class="pod-stage">${place === 1 && r.done.size >= CELLS.length ? fireworksHtml() : ""}${PODIUM_FIG(r.p.nickname, place)}${fliesHtml(r.lines.length)}</span>
       <a class="pod-step" href="#/u/${esc(r.p.id)}">
         <b class="pod-rank">${r.rank}</b>
         <span class="pod-name">${esc(r.p.nickname)}</span>
@@ -2152,6 +2149,7 @@ function rankingHtml() {
   if (mine && !top.includes(mine)) top.push(mine);
   return `<section class="ranking">
     <h2>현재 랭킹</h2>
+    <p class="rank-tie">동점이면 인증샷을 먼저 올린 순</p>
     ${podiumHtml(rows)}
     ${rosterHtml(top)}
     ${rows.length > TOP ? `<p class="more"><a href="#/all">참가자 ${rows.length}명 모두 보기</a></p>` : ""}

@@ -24,6 +24,8 @@ case "$1" in
   push)
     cp dev/style.css style.css
     sed 's#"\.\./assets/#"assets/#g' dev/app.js > app.js
+    # 아래 글줄의 "운영진" 링크를 개발판처럼 열쇠로 (index.html은 통째로 옮기지 않아 여기서 바꾼다)
+    sed 's|<a href="#/admin">운영진</a>|<a href="#/admin" aria-label="운영진" title="운영진">🔑</a>|' index.html > index.html.tmp && mv index.html.tmp index.html
     echo "dev/ 의 style.css·app.js 를 본 사이트로 옮겼습니다. index.html ?v= 번호를 올리세요."
     ;;
   *) echo "사용법: sh dev/sync.sh pull | push"; exit 1 ;;
