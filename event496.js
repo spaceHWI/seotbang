@@ -5,7 +5,7 @@ window.STB496 = function (X) {
   "use strict";
   const { $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, assets } = X;
   const at = (m, d, h = 0, y = 2027) => Date.UTC(y, m - 1, d, h - 9); // 한국 시간 → ms
-  const START = at(1, 1), END = at(2, 1), JOIN_END = at(1, 8), REC_END = at(2, 4), GONE = at(2, 8);
+  const START = at(1, 1), END = at(2, 1), JOIN_END = at(1, 8), REC_END = END, GONE = at(2, 8);
   const GOAL = 49600, DAYS = Array.from({ length: 31 }, (_, i) => i + 1); // 거리는 0.01km 단위 정수로 센다
   const DAY_KEY = "stb-496-day", CATS_KEY = "stb-496-cats", CODE_KEY = "stb-496-code";
   const get = (s, k) => { try { return s.getItem(k); } catch { return null; } };
@@ -194,7 +194,7 @@ window.STB496 = function (X) {
       ${e ? "" : `<div class="e4-two">${joinOpen() ? `<a class="e4-btn" href="#/496/join">참가 신청</a>` : ""}<a class="e4-btn w" href="#/496/board">지금 현황 보기</a></div>`}
       <div class="e4-cats">${CATS.map(c => `<article class="e4-c e4-kc">${c.a}<div><h2>${c.n}</h2><p>${c.d}</p></div><dl><dt>${c.l}</dt><dd>${c.w}</dd><dt>상품</dt><dd>${c.p}</dd></dl></article>`).join("")}</div>
       <section class="e4-c e4-rules"><h2>기록 올리기</h2><ul>
-        <li>매일 올려도 되고, 마지막에 한꺼번에 올려도 됩니다. 2월 3일까지 받습니다.</li>
+        <li>매일 올려도 되고, 마지막에 한꺼번에 올려도 됩니다. 1월 31일 밤 12시에 마감합니다.</li>
         <li>거리, 날짜, 시각이 보이는 기록 캡처를 같이 올립니다. 캡처는 본인과 운영진만 봅니다.</li>
         <li>한 번 올리면 참가한 모든 종목에 들어갑니다. 하루에 여러 번 뛰면 더해집니다.</li>
         <li>1등은 올린 시각이 아니라 운동을 마친 시각으로 정합니다.</li>
@@ -418,7 +418,7 @@ window.STB496 = function (X) {
   function guard() {
     if (!state.me) { hub(); login("기록은 로그인한 뒤에 올릴 수 있습니다"); return false; }
     if (!entryOf(meId())) { go(joinOpen() ? "#/496/join" : "#/496"); return false; }
-    if (!recOpen()) { go("#/496"); toast(now() < START ? "기록은 1월 1일부터 올릴 수 있습니다" : "기록 접수는 2월 3일에 마감됐습니다", true); return false; }
+    if (!recOpen()) { go("#/496"); toast(now() < START ? "기록은 1월 1일부터 올릴 수 있습니다" : "기록 접수는 1월 31일 밤 12시에 마감됐습니다", true); return false; }
     if (draftFor !== meId()) { draft = blank(); draftFor = meId(); }
     return true;
   }
@@ -524,7 +524,7 @@ window.STB496 = function (X) {
     const btn = (kind, id, cur) => `<button type="button" class="e4-btn s ${cur ? "y" : "w"}" data-aw="${kind}" data-id="${cur ? "" : esc(id)}">${cur ? (kind === "name" ? "선정됨" : "확정됨") : kind === "name" ? "선정" : "확정"}</button>`;
     const fin = kind => { const l = table(kind).filter(x => finished(kind, x)).sort((a, b) => finished(kind, a) - finished(kind, b)).slice(0, 5), a = award(kind); return `<section class="e4-c"><h2>${PRIZE[kind]}</h2>${l.length ? `<ul class="e4-li">${l.map(x => `<li>${kind === "team" ? pair(x.ps) : who(x.id)}<div><button type="button" class="linkish" data-see="${esc(x.id)}" data-kind="${kind}">${esc(x.name)}</button><p>${when(finished(kind, x))} 완주</p></div>${btn(kind, x.id, a && (a.p || a.team) === x.id)}</li>`).join("")}</ul>` : `<p>아직 완주한 ${kind === "team" ? "팀이" : "사람이"} 없습니다.</p>`}</section>`; };
     const duo = table("duo").filter(x => finished("duo", x)), won = award("duo"), wt = won && D().teams.find(t => t.id === won.team), nm = award("name");
-    box.innerHTML = `<div class="e4"><p class="e4-lede">참가 ${D().entries.length}명, 기록 ${D().records.length}개. 이름을 누르면 기록과 캡처를 보고 지울 수 있습니다. 기록은 2월 3일까지 들어오니 1등은 그 뒤에 확정하는 것이 안전합니다.</p>
+    box.innerHTML = `<div class="e4"><p class="e4-lede">참가 ${D().entries.length}명, 기록 ${D().records.length}개. 이름을 누르면 기록과 캡처를 보고 지울 수 있습니다. 기록은 1월 31일 밤 12시까지 들어오니 1등은 그 뒤에 확정해 주십시오.</p>
       ${fin("classic")}${fin("mile")}${fin("team")}
       <section class="e4-c"><h2>듀오 커피 쿠폰 추첨</h2><p>31일까지 채운 ${duo.length}팀 가운데 1팀</p>${wt ? `<p class="e4-win">${esc(wt.name)}</p>` : ""}<button type="button" class="e4-btn${wt ? " w" : ""}" id="e4-draw"${duo.length ? "" : " disabled"}>${wt ? "다시 뽑기" : "추첨하기"}</button></section>
       <section class="e4-c"><h2>재밌는 팀명 고르기</h2>${D().teams.length ? `<ul class="e4-li">${D().teams.map(t => `<li><div><b>${esc(t.name)}</b><p>${catOf(t.kind).n}</p></div>${btn("name", t.id, nm && nm.team === t.id)}</li>`).join("")}</ul>` : `<p>아직 팀이 없습니다.</p>`}</section>
