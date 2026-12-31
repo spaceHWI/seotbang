@@ -546,8 +546,6 @@ textarea { resize: vertical; }
 .cam { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dg-head h1 .cam { width: 2.25rem; height: 2.25rem; color: var(--track); stroke-width: 2; }
 .door-art .cam { width: 2.5rem; height: 2.5rem; color: var(--peach); }
-.shot-votes { font-size: .875rem; } .shot-votes b { font: 400 1.25rem/1 var(--display); color: var(--track-deep); margin-right: .1rem; }
-.item.shot.voted { box-shadow: 0 0 0 3px var(--sun); }
 .badge.rank { background: var(--track-deep); color: var(--cream); }
 .badge.mine-vote { left: auto; right: .375rem; background: var(--sun); color: var(--ink); }
 .empty { margin: 1.5rem 0; text-align: center; opacity: .85; }
@@ -719,11 +717,6 @@ main { padding-top: .75rem; }
 .item-photo { box-shadow: inset 0 -1px 0 rgba(15,53,38,.12); }
 
 /* 8. 서트샷 카드는 인화지처럼 */
-.item.shot { padding: 6px 6px 0; }
-.item.shot .item-photo { border-radius: var(--r-s); overflow: hidden; }
-.item.shot .item-body { padding: .75rem .375rem .75rem; }
-.item.shot .item-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.item.shot .item-meta { font-size: .8125rem; color: var(--forest); }
 
 /* 9. 산타: 작게, 몸통만 눌린다 */
 .santa { width: 83px; height: 78px; pointer-events: none; }
@@ -1131,7 +1124,7 @@ dialog.film-dlg { width: min(44rem, calc(100vw - 1.5rem)); background: var(--for
 /* 섹션 제목은 홈과 같은 글꼴 */
 #app h2 { font: 800 1.375rem/1.2 var(--body); letter-spacing: -.01em; color: var(--cream); }
 /* 숫자: 홈 카드 숫자와 같은 Pretendard 800 */
-.item-price, .it-price, .gpx-stat b, .gpx-big b, .shot-votes b, .num b, .roster .rank { font-family: var(--body); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.item-price, .it-price, .gpx-stat b, .gpx-big b, .num b, .roster .rank { font-family: var(--body); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 /* 카드 모서리: 홈 카드와 같게 */
 .item, .gpx-card, .gpx-overview, .bib { border-radius: 1.125rem; }
 .gpx-art { border-radius: .75rem; }
@@ -1328,8 +1321,6 @@ button.rc-cell { cursor: pointer; }
 @keyframes rc-in-next { from { opacity: 0; transform: translateX(48px); } }
 @keyframes rc-in-prev { from { opacity: 0; transform: translateX(-48px); } }
 
-/* 서트샷 사진: 카드(1.125rem) 안쪽 여백 6px만큼 줄인 반경으로 같은 모양의 둥근 모서리 */
-.item.shot .item-photo { border-radius: calc(1.125rem - 6px); }
 
 /* 번호표 아래 대회 D-day 두 줄. 번호표 아래쪽 뜯는 칸처럼 점선으로 나눈다 */
 .bib-race { display: grid; gap: .375rem; margin: 1.125rem -.25rem .875rem; padding-top: .875rem; border-top: 2px dashed rgba(20,87,63,.28); text-align: left; }
@@ -1449,7 +1440,6 @@ dialog { overscroll-behavior: contain; }
 .it-ends { border-radius: 999px; padding: .2rem .75rem; }
 .item-queue > span:first-child { margin-left: 0; }
 .badge { border-radius: 999px; padding: .125rem .5625rem; }
-.item.shot .item-photo .badge { top: .5rem; }
 
 /* 대회 날짜칸: 묶음과 다른 달이면 "2/27"처럼 달까지 */
 .race-date b.md { font-size: 1.0625rem; line-height: 1.3; letter-spacing: -.03em; }
@@ -1506,3 +1496,39 @@ dialog { overscroll-behavior: contain; }
   .tabbar a::before { content: ""; position: absolute; inset: -.25rem 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tabbar, .tabbar a span { transition: none; } }
+
+/* ---------- 사진첩 ---------- */
+.al-head { display: flex; align-items: baseline; gap: .625rem; margin: .25rem 0 1rem; }
+.al-head h1 { color: var(--peach); -webkit-text-stroke-width: 0; font-size: clamp(1.75rem, 7.5vw, 2.5rem); }
+.al-head span { font-weight: 600; opacity: .85; }
+.al-cover, .al-ph { position: relative; display: block; width: 100%; padding: 0; border: 0; overflow: hidden; background: var(--forest-deep); color: var(--cream); font-family: var(--body); text-align: left; cursor: pointer; }
+.al-cover { aspect-ratio: 1; border-radius: 1.125rem; }
+.al-cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 88%; }
+.al-cap { position: absolute; inset: auto 0 0; display: grid; gap: .125rem; padding: 2.5rem 1rem .875rem; background: linear-gradient(transparent, rgba(6,30,21,.8) 60%); font-size: .875rem; }
+.al-cap b { font-size: 1.25rem; line-height: 1.3; }
+.al-cap em, .al-view em { justify-self: start; margin-bottom: .25rem; padding: .2rem .55rem; border-radius: 999px; background: var(--sun); color: var(--ink); font: 700 .8125rem/1.3 var(--body); }
+.al-cols { display: flex; gap: .375rem; }
+.al-cover + .al-cols { margin-top: .375rem; }
+.al-cols > div { flex: 1 1 0; min-width: 0; display: grid; gap: .375rem; align-content: start; }
+.al-ph { border-radius: .625rem; }
+.al-cover:focus-visible, .al-ph:focus-visible { outline-offset: -3px; }
+@media (min-width: 40rem) { .al-cover { aspect-ratio: 4 / 3; } .al-cover img { object-position: 50% 88%; } }
+
+dialog.al-dlg { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; background: #061e15; color: var(--cream); overflow: hidden; }
+.al-view { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline: none; }
+.al-view::-webkit-scrollbar { display: none; }
+.al-view figure { flex: 0 0 100%; min-width: 0; height: 100%; margin: 0; padding-top: calc(3.25rem + env(safe-area-inset-top, 0px)); display: grid; grid-template-rows: minmax(0, 1fr) auto; scroll-snap-align: center; scroll-snap-stop: always; }
+.al-view img { width: 100%; height: 100%; min-height: 0; object-fit: contain; background: center / contain no-repeat; }
+.al-view figcaption { display: grid; align-content: start; gap: .125rem; min-height: 6.75rem; padding: .875rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); font-size: .875rem; }
+.al-view b { font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.al-n { position: absolute; top: calc(.875rem + env(safe-area-inset-top, 0px)); left: 1rem; margin: 0; font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.al-dlg .close { top: calc(.625rem + env(safe-area-inset-top, 0px)); right: .75rem; background: var(--cream); color: var(--ink); }
+.al-dlg .close:hover { background: var(--peach); }
+.al-go { position: absolute; top: calc(50% - 3rem); display: none; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: rgba(255,243,220,.14); color: var(--cream); cursor: pointer; }
+.al-go:hover { background: rgba(255,243,220,.28); }
+.al-go:disabled { opacity: 0; pointer-events: none; }
+.al-go svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.al-go.prev { left: 1rem; } .al-go.next { right: 1rem; }
+.al-del { position: absolute; right: 1rem; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); min-height: 2.75rem; font-size: .875rem; }
+@media (hover: hover) and (pointer: fine) { .al-go { display: grid; } .al-view figcaption { justify-items: center; text-align: center; } .al-view em { justify-self: center; } }
+@media (max-height: 30rem) { .al-view figure { padding-top: 0; } .al-view figcaption { min-height: 0; padding: .375rem 1rem .5rem; } }
