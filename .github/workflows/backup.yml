@@ -35,7 +35,8 @@ jobs:
           get bingo_items "*"
           get bingo_item_queue "*"
           get bingo_shots "*"
-          get bingo_shot_votes "*"
+          # 서트샷 표는 무기명: 누가 찍었는지는 빼고 표 수만 받는다
+          curl -fsS --retry 3 "$URL/rest/v1/rpc/bingo_shot_vote_list" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"p_token":""}' -o data/bingo_shot_votes.json
           get bingo_gpx "id,player_id,title,area,distance_km,gain_m,surfaces,source,source_note,description,gpx_path,shape,track,status,removed_reason,removed_at,created_at"
           get bingo_films "*"
           get bingo_places "*"
