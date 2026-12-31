@@ -181,11 +181,6 @@ function liveApi() {
       if (error) throw new Error(error.message);
       return data.map(x => ({ ...x, photo_url: sb.storage.from(BUCKET).getPublicUrl(x.photo_path).data.publicUrl }));
     },
-    async shotPost(me, title, blob, ratio) {
-      const path = `${me.id}/80-${Date.now()}.jpg`;
-      await putPhoto(path, blob, me.token);
-      return rpc("bingo_shot_post", { p_token: me.token, p_title: title, p_path: path, p_ratio: ratio });
-    },
     shotDelete: (token, id) => rpc("bingo_shot_delete", { p_token: token, p_shot: id }),
     async listQueue() {
       const { data, error } = await sb.from("bingo_item_queue").select("item_id,player_id,offer,created_at").order("created_at");
@@ -354,15 +349,9 @@ function demoApi() {
     async adminDeleteSub(token, id) { if (!db.admin || db.admin !== token) throw new Error("운영진 로그인이 풀렸습니다. 다시 들어와 주십시오"); db.subs = db.subs.filter(s => s.id !== id); save(); },
     async listItems() { return db.items.map(i => ({ ...i })); },
     async listShots() { return db.shots.map(x => ({ ...x })); },
-    async shotPost(me, title, blob, ratio) {
-      auth(me);
-      const id = uid(); db.shots.push({ id, player_id: me.id, title, ratio, photo_url: await toDataUrl(blob), created_at: new Date().toISOString() }); save(); return id;
-    },
     async shotDelete(token, id) {
       const x = db.shots.find(x => x.id === id); if (!x) return;
-      const owner = db.players.find(p => p.id === x.player_id);
-      const admin = db.admin && db.admin === token;
-      if (!admin && !(owner && owner.pass === token)) throw new Error("내가 올린 사진만 지울 수 있습니다");
+      if (!db.admin || db.admin !== token) throw new Error("운영진만 지울 수 있습니다");
       db.shots = db.shots.filter(s => s.id !== id); save();
     },
     async listQueue() { return db.queue.map(q => ({ ...q })); },
@@ -727,7 +716,6 @@ function notis() {
     (state.subs || []).filter(x => x.status === "pending").forEach(x => add(`a-sub:${x.id}:${x.created_at}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님 ${CELLS[x.cell][0]} 인증이 승인을 기다립니다`, "#/admin"));
     (state.players || []).forEach(p => add(`a-p:${p.id}`, p.created_at, `[운영] ${p.nickname} 님이 가입했습니다`, `#/u/${p.id}`));
     (state.items || []).forEach(i => add(`a-i:${i.id}`, i.created_at, `[운영] ${nickOf(i.player_id)} 님이 두근에 ${i.title}을 올렸습니다`, `#/dugeun/${i.id}`));
-    (state.shots || []).forEach(x => add(`a-s:${x.id}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님이 사진첩에 사진을 올렸습니다`, `#/shot/${x.id}`));
     (state.gpx || []).filter(g => g.status === "open").forEach(g => add(`a-g:${g.id}`, g.created_at, `[운영] ${nickOf(g.player_id)} 님이 GPX ${g.title}를 올렸습니다`, `#/gpx/${g.id}`));
   }
   return out.sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 60);
@@ -2172,7 +2160,7 @@ function bindMembers(app) {
   }));
 }
 
-/* ---------- 사진첩 (2026년 사진 공모전 "올해의 서트샷"에서 이어짐) ---------- */
+/* ---------- 사진첩 (2026년 사진 공모전 "올해의 서트샷" 32장 보관) ---------- */
 const SHOT_BEST = "8a6340ac-975f-4b5c-b622-3ec332f85e3e"; // 2026 투표 1위(23표). 표 기록은 DB bingo_shot_votes에 그대로 있다
 // 미리보기 모드에서만 시각을 바꿔 볼 수 있다(localStorage stb-demo-now).
 function nowMs() {
@@ -2180,7 +2168,9 @@ function nowMs() {
   return Date.now();
 }
 const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>';
-const shotRatio = x => Math.min(2, Math.max(.5, Number(x.ratio) || .75)); // 가로÷세로. 없으면 3:4로 잘라 보여 준다
+// 사진 가로÷세로(id 앞 8자리). 올리기는 끝난 32장 보관용이라 고정값이다. 없으면 3:4
+const SHOT_RATIO = { "7bbd2068": 0.8, "1038578f": 0.562, "8d322fc6": 0.75, "4c7e8d75": 0.562, "9f141dfe": 0.75, "f6d3b749": 0.8, "f5f819f1": 0.563, "1b727b91": 0.75, "b414ac39": 1.001, "8a6340ac": 0.562, "456346e9": 0.75, "f2342f88": 0.75, "ed78eabd": 0.562, "0731ea31": 0.562, "de474a62": 0.562, "06a25daa": 0.694, "3cd881a9": 0.564, "9ee370d6": 0.714, "0e031bd2": 0.535, "6c10c777": 0.75, "334f5ee7": 1.333, "5cdd4e8f": 1.039, "e80acf81": 0.75, "2f537cdc": 0.75, "abc852b7": 0.91, "15cbb28a": 0.783, "6cd047ed": 0.75, "0431ed8b": 0.75, "6bf722c2": 0.75, "eaa7d7c9": 0.562, "886b0442": 0.75, "fa91f394": 0.562 };
+const shotRatio = x => SHOT_RATIO[x.id.slice(0, 8)] || .75;
 const shotBy = x => esc(nickOf(x.player_id));
 const shotAlt = x => esc(x.title || `${nickOf(x.player_id)} 님의 사진`);
 // 올해의 서트샷이 맨 앞, 나머지는 새 사진부터
@@ -2199,10 +2189,9 @@ function viewShot() {
     c.html += `<button type="button" class="al-ph" data-shot="${esc(x.id)}" style="aspect-ratio:${r}" aria-label="${shotAlt(x)}">${photoTag(x.photo_url)}</button>`;
   });
   app.innerHTML = `
-    <header class="al-head"><h1>사진첩</h1><span>${list.length}장</span><button type="button" class="btn" id="shot-new">사진 올리기</button></header>
+    <header class="al-head"><h1>사진첩</h1><span>${list.length}장</span></header>
     ${best ? `<button type="button" class="al-cover" data-shot="${esc(best.id)}"><img src="${esc(best.photo_url)}" alt="${shotAlt(best)}"><span class="al-cap"><em>올해의 서트샷</em>${best.title ? `<b>${esc(best.title)}</b>` : ""}<span>${shotBy(best)}</span></span></button>` : ""}
     ${list.length ? `<div class="al-cols">${cols.map(c => `<div>${c.html}</div>`).join("")}</div>` : `<p class="empty">아직 사진이 없습니다.</p>`}`;
-  $("#shot-new").onclick = () => (state.me ? openShotForm() : needLogin());
   app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
 }
 
@@ -2226,7 +2215,7 @@ function openShot(id) {
   let armed = false;
   const show = i => {
     at = i; armed = false;
-    const x = list[i], mine = !!state.me && x.player_id === state.me.id;
+    const x = list[i];
     [i, i + 1, i - 1].forEach(k => {
       const im = figs[k] && figs[k].querySelector("img[data-src]"); if (!im) return;
       im.style.backgroundImage = `url('${cssUrl(thumbOf(list[k].photo_url))}')`; // 큰 사진이 오는 동안 작은 사진
@@ -2235,7 +2224,7 @@ function openShot(id) {
     });
     $("#al-n").textContent = `${i + 1} / ${list.length}`;
     $("#al-prev").disabled = i === 0; $("#al-next").disabled = i === list.length - 1;
-    del.hidden = !(mine || state.adminToken); del.textContent = mine ? "이 사진 지우기" : "운영진 권한으로 지우기";
+    del.hidden = !state.adminToken; del.textContent = "운영진 권한으로 지우기";
     if (location.hash !== `#/shot/${x.id}`) history.replaceState(null, "", `#/shot/${x.id}`);
   };
   const go = i => { if (i >= 0 && i < list.length) v.scrollTo({ left: i * v.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
@@ -2250,42 +2239,11 @@ function openShot(id) {
   $("#al-next").onclick = () => go(at + 1);
   del.onclick = () => {
     if (!armed) { armed = true; del.textContent = "한 번 더 누르면 지워집니다"; return; }
-    const x = list[at], asMine = !!state.me && x.player_id === state.me.id;
-    busy(del, async () => { await api.shotDelete(asMine ? state.me.token : state.adminToken, x.id); await refresh(); dlg.close(); viewShot(); toast("사진을 지웠습니다"); });
+    busy(del, async () => { await api.shotDelete(state.adminToken, list[at].id); await refresh(); dlg.close(); viewShot(); toast("사진을 지웠습니다"); });
   };
   if (!dlg.open) dlg.showModal();
   v.scrollLeft = at * v.clientWidth;
   show(at); ro.observe(v);
-}
-
-function openShotForm() {
-  const dlg = $("#dlg");
-  dlg.innerHTML = `
-    <form class="sheet dg-sheet" id="sh-form" novalidate>
-      <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <h2>사진 올리기</h2>
-      <label class="pick"><input type="file" accept="image/*" id="sh-file"><span>사진 고르기</span></label>
-      <img class="proof" id="sh-prev" alt="고른 사진 미리보기" hidden>
-      <label class="field">제목 (안 적어도 됩니다)<input name="title" maxlength="40" placeholder="예: 한라산 칼바람 속 단체샷" autocomplete="off"></label>
-      <button class="btn" id="sh-go">올리기</button>
-    </form>`;
-  const f = $("#sh-form"), file = $("#sh-file"), prev = $("#sh-prev");
-  let blob = null;
-  $("#sh-close").onclick = () => dlg.close();
-  file.onchange = async () => {
-    if (!file.files[0]) return;
-    try { blob = await shrink(file.files[0]); } catch (e) { return toast(e.message, true); }
-    prev.src = URL.createObjectURL(blob); prev.hidden = false; file.nextElementSibling.textContent = "다른 사진 고르기";
-  };
-  f.onsubmit = e => {
-    e.preventDefault();
-    if (!blob) return toast("올릴 사진을 먼저 골라 주십시오", true);
-    busy($("#sh-go"), async () => {
-      await api.shotPost(state.me, f.title.value.trim(), blob, Math.round(prev.naturalWidth / prev.naturalHeight * 1000) / 1000 || null);
-      await refresh(); dlg.close(); viewShot(); toast("사진을 올렸습니다");
-    });
-  };
-  dlg.showModal();
 }
 
 /* ---------- 홈 화면에 추가 안내 ---------- */

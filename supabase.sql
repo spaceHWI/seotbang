@@ -651,19 +651,16 @@ language sql stable security definer set search_path = public, extensions as $$
 $$;
 grant execute on function public.bingo_shot_vote_list(text) to anon, authenticated;
 
--- 2027 사진첩: 공모전이 끝나고 계속 올리는 사진첩이 됨. 마감·2장 제한을 없애고 하루 10장까지. ratio는 가로÷세로
-alter table public.bingo_shots add column if not exists ratio numeric;
-drop function if exists public.bingo_shot_post(text, text, text);
-create or replace function public.bingo_shot_post(p_token text, p_title text, p_path text, p_ratio numeric default null)
+create or replace function public.bingo_shot_post(p_token text, p_title text, p_path text)
 returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare v_player uuid := bingo__player(p_token); v_id uuid;
 begin
   if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '출품 접수는 마감됐습니다'; end if;
   if char_length(btrim(coalesce(p_title, ''))) > 40 then raise exception '제목은 40자까지입니다'; end if;
   if p_path !~ ('^' || v_player::text || '/80-[0-9]{10,16}\.jpg$') then raise exception '사진 경로가 맞지 않습니다'; end if;
-  if (select count(*) from bingo_shots where player_id = v_player and created_at > now() - interval '1 day') >= 10 then raise exception '사진은 하루에 10장까지 올릴 수 있습니다'; end if;
-  insert into bingo_shots (player_id, title, photo_path, ratio)
-  values (v_player, btrim(coalesce(p_title, '')), p_path, case when p_ratio between 0.1 and 10 then round(p_ratio, 3) end) returning id into v_id;
+  if (select count(*) from bingo_shots where player_id = v_player) >= 2 then raise exception '출품은 한 사람당 2장까지입니다'; end if;
+  insert into bingo_shots (player_id, title, photo_path) values (v_player, btrim(coalesce(p_title, '')), p_path) returning id into v_id;
   return v_id;
 end $$;
 
@@ -676,8 +673,9 @@ begin
     return;
   end if;
   if v_player is null then raise exception '로그인이 풀렸습니다. 다시 들어와 주십시오'; end if;
+  if now() > timestamptz '2026-12-24 23:59:59+09' then raise exception '접수 마감 뒤에는 출품작을 지울 수 없습니다'; end if;
   delete from bingo_shots where id = p_shot and player_id = v_player;
-  if not found then raise exception '내가 올린 사진만 지울 수 있습니다'; end if;
+  if not found then raise exception '내가 낸 출품작만 지울 수 있습니다'; end if;
 end $$;
 
 create or replace function public.bingo_shot_vote(p_token text, p_shot uuid, p_on boolean)
@@ -698,7 +696,7 @@ begin
 end $$;
 
 grant execute on function
-  public.bingo_shot_post(text, text, text, numeric),
+  public.bingo_shot_post(text, text, text),
   public.bingo_shot_delete(text, uuid),
   public.bingo_shot_vote(text, uuid, boolean)
 to anon, authenticated;
