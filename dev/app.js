@@ -457,7 +457,7 @@ function demoApi() {
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
   const auth = me => { if (!db.players.some(p => p.id === me.id && p.pass === me.token)) throw new Error("로그인이 풀렸습니다. 다시 들어와 주십시오"); };
   const preview = new URLSearchParams(location.search).get("coupon");
-  const enabled = ["open", "empty", "error", "loading", "late", "wait"].includes(preview);
+  const enabled = ["open", "empty", "error", "loading", "late", "wait", "ios"].includes(preview);
   let failOnce = preview === "error";
   return {
     demo: { db, save, auth, uid, toDataUrl },
@@ -478,7 +478,7 @@ function demoApi() {
       }
       if (preview === "wait") return { status: "wait", no: mine.no };
       // 연습 기록에도 링크는 넣지 않는다.
-      return { status: "ready", ios: true, android: true, no: mine.no, opened_at: mine.opened_at,
+      return { status: "ready", ios: true, android: preview !== "ios", no: mine.no, opened_at: mine.opened_at,
         link: `https://example.invalid/coupon#k=DEMO${String(mine.no).padStart(28, "0")}` };
     },
     async couponTap(me) {
@@ -1485,7 +1485,8 @@ async function viewCoupon(reveal = false) {
     canvas.removeAttribute("style");
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "산하 이용권 QR 코드");
-    show(number + '<a class="coupon-action coupon-phone" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">쿠폰 받기</a>',
+    show(number + '<a class="coupon-action coupon-phone" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">쿠폰 받기</a><p>먼저 산하 앱을 최신 버전으로 업데이트해 주세요.</p>'
+      + (c.android ? "" : '<p class="coupon-computer">안드로이드는 앱이 오픈한 뒤부터 쓰실 수 있습니다.</p>'),
       `<div class="coupon-scan"><p class="coupon-phone">다른 폰으로 받을 때 찍어 주세요.</p>
       <p class="coupon-computer">쓰실 폰으로 찍어 주세요.</p></div>`);
     $(".coupon-scan").prepend(canvas);
