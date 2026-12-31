@@ -133,7 +133,28 @@ function liveApi() {
     if (error) throw new Error(error.message);
     return data;
   };
+  // 쿠폰은 목록 캐시와 분리한다. 새 탭을 여는 동안에도 클릭 기록은 마친다.
+  async function couponRpc(fn, me) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${fn}`, {
+        method: "POST", headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json" },
+        cache: "no-store", signal: ctl.signal, keepalive: fn === "bingo_coupon_tap",
+        body: JSON.stringify(me ? { p_token: me.token } : {}),
+      });
+      if (fn === "bingo_coupon_open" && res.status === 404) return false;
+      if (!res.ok) {
+        const { message } = await res.json();
+        throw new Error(message);
+      }
+      if (fn !== "bingo_coupon_tap") return await res.json();
+    } finally { clearTimeout(timer); }
+  }
   return {
+    couponOpen: me => couponRpc("bingo_coupon_open", me),
+    coupon: me => couponRpc("bingo_coupon", me),
+    couponTap: me => couponRpc("bingo_coupon_tap", me),
     async listPlayers() {
       const { data, error } = await sb.from("bingo_players").select("id,nickname,created_at").order("created_at");
       if (error) throw new Error(error.message);
@@ -311,7 +332,35 @@ function demoApi() {
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
   const auth = me => { if (!db.players.some(p => p.id === me.id && p.pass === me.token)) throw new Error("로그인이 풀렸습니다. 다시 들어와 주십시오"); };
+  const preview = new URLSearchParams(location.search).get("coupon");
+  const enabled = ["open", "empty", "error", "loading", "late", "wait"].includes(preview);
+  let failOnce = preview === "error";
   return {
+    async couponOpen(me) { return enabled && !(me && preview === "late"); },
+    async coupon(me) {
+      auth(me);
+      if (!enabled) return { status: "closed" };
+      if (failOnce) { failOnce = false; throw new Error(); }
+      if (preview === "loading") await new Promise(resolve => setTimeout(resolve, 3000));
+      if (preview === "late") return { status: "late" };
+      const coupons = db.coupons ||= [];
+      let mine = coupons.find(c => c.id === me.id);
+      if (preview === "empty" || (!mine && coupons.length >= 100)) return { status: "empty" };
+      if (!mine) {
+        mine = { id: me.id, no: coupons.length + 1, opened_at: null };
+        coupons.push(mine);
+        save();
+      }
+      if (preview === "wait") return { status: "wait", no: mine.no };
+      // 연습 기록에도 링크는 넣지 않는다.
+      return { status: "ready", ios: true, android: true, no: mine.no, opened_at: mine.opened_at,
+        link: `https://example.invalid/coupon#k=DEMO${String(mine.no).padStart(28, "0")}` };
+    },
+    async couponTap(me) {
+      auth(me);
+      const mine = db.coupons?.find(c => c.id === me.id);
+      if (mine && !mine.opened_at) { mine.opened_at = new Date().toISOString(); save(); }
+    },
     async listPlayers() { return db.players.map(({ id, nickname, created_at }) => ({ id, nickname, created_at })); },
     async listSubs() { return db.subs.map(s => ({ ...s })); },
     async myContact(me) { auth(me); return (db.players.find(p => p.id === me.id) || {}).contact || null; },
@@ -653,7 +702,7 @@ function renderSubnav(sec, grp) {
 }
 function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
-  if (!h) return "home";
+  if (!h || h === "coupon") return "home";
   if (h === "bingo" || h === "all" || h.startsWith("u/")) return "bingo";
   if (h.startsWith("shot")) return "shot";
   if (h.startsWith("dugeun")) return "dugeun";
@@ -764,7 +813,7 @@ function renderNav() {
   const links = glink("event", "이벤트") + glink("run", "러닝") + link("#/dugeun", "dugeun", "두근");
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
   const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
-    : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
+    : onCouponPage() ? "" : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
   $("#nav").innerHTML = links + who + bell + admin;
   const lg = $("#login-btn"); if (lg) lg.onclick = () => openLogin();
   const b = $("#bell"); if (b) b.onclick = openNotis;
@@ -1223,6 +1272,113 @@ document.addEventListener("click", e => {
 // 창을 닫으면 영상을 멈추고(프레임을 비운다) 다른 창이 물려받지 않게 표시를 뗀다
 $("#dlg").addEventListener("close", e => { const d = e.target; if (d.classList.contains("film-dlg")) { d.innerHTML = ""; d.className = ""; } });
 
+/* ---------- 산하 쿠폰 ---------- */
+const couponIntro = `<h1>산하 앱 1개월 이용권</h1><p>달리고 오른 기록을 산으로 그려 주는 앱입니다.</p>`;
+const couponWho = '<p class="coupon-notice">12월 31일 낮 12시 46분까지 가입하신 분만 받으실 수 있습니다.</p>';
+const couponHills = `<svg class="coupon-hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#ffc98a" d="M0 64L56 26L92 49L133 33L197 74L278 24L354 61L400 27V100H0Z"/>
+  <path fill="#4fb3b0" d="M0 76L94 39L145 62L213 12L304 69L361 43L400 60V100H0Z"/>
+  <path fill="#14573f" d="M0 66L48 51L115 79L164 57L191 65L252 32L338 78L400 50V100H0Z"/>
+  <path fill="#0d3f2d" d="M0 82L52 70L122 92L186 71L244 84L301 59L400 88V100H0Z"/>
+  <path fill="none" stroke="#fdb12a" stroke-width="3" stroke-linecap="round" d="M126 99L195 82L163 77L213 64L203 57L252 32"/>
+  <circle cx="252" cy="32" r="5" fill="#e64100" stroke="#fff3dc" stroke-width="2"/>
+</svg>`;
+
+// 홈은 스위치를 기다리지 않고 먼저 그린다.
+async function showCouponEntry() {
+  const heading = $("#app > .home-h");
+  if (!heading) return;
+  try {
+    const me = state.me;
+    if (await api.couponOpen(me) !== true || me !== state.me || !heading.isConnected) return;
+    $("#app").insertAdjacentHTML("afterbegin", `<a class="coupon-paper coupon-entry" href="#/coupon">
+      ${couponIntro}<span>쿠폰 받기<i></i></span>${couponHills}</a>`);
+  } catch { /* 함수가 없거나 연결이 끊기면 입구를 숨긴다. */ }
+}
+
+const onCouponPage = () => /^#\/?coupon$/.test(location.hash);
+async function viewCoupon(reveal = false) {
+  const app = $("#app"), me = state.me;
+  app.innerHTML = '<p class="loading" role="status">불러오는 중입니다.</p>';
+  const loading = app.firstElementChild;
+  const current = () => loading.isConnected && onCouponPage() && me === state.me;
+  const show = (content, scan = "") => {
+    app.innerHTML = `<section class="coupon-paper coupon-bib">
+      <div class="coupon-copy">${couponIntro}${content}</div>${scan}${couponHills}</section>
+      <div class="coupon-notes"><p>기간이 끝나도 자동 결제되지 않습니다.</p>
+      <p>한 분에 한 장입니다. 링크를 다른 분에게 보내지 마세요.</p></div>`;
+  };
+  try {
+    const open = await api.couponOpen();
+    if (!current()) return;
+    if (open !== true) return couponHome();
+    if (!me) {
+      show(couponWho + '<button type="button" class="coupon-action">로그인</button>');
+      $(".coupon-action").onclick = () => openLogin();
+      return;
+    }
+    const c = await api.coupon(me);
+    if (!current()) return;
+    if (c.status === "closed") return couponHome();
+    if (c.status === "late") return show(couponWho);
+    if (c.status === "empty") return show('<p class="coupon-notice">쿠폰 100장이 모두 나갔습니다.</p>');
+    // 스토어가 열리기 전에는 번호만 보여 주고 링크는 받지 않는다. 한쪽만 열렸으면 그 폰에서만 받는다.
+    const phone = /Android/i.test(navigator.userAgent) ? "android"
+      : /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios" : "";
+    if (Number.isInteger(c.no) && (c.status === "wait" || (c.status === "ready" && phone && !c[phone]))) {
+      return show(`<div class="coupon-no">No. <strong>${c.no}</strong></div>
+        <p class="coupon-notice">다음 업데이트 때부터 사용 가능합니다</p>
+        <p>회원님 몫으로 한 장 맡아 두었습니다. 안드로이드는 앱이 오픈한 뒤부터 쓰실 수 있습니다.</p>
+        <ol class="coupon-how"><li>쓸 수 있게 되면 서트방에 알려 드립니다. 그때 이 화면을 다시 열어 주세요.</li>
+        <li>‘쿠폰 받기’를 눌러 스토어에서 등록해 주세요.</li>
+        <li>산하 앱을 열면 앱 전용 테마를 1개월 동안 모두 쓸 수 있습니다.</li></ol>
+        <p>12월 31일 낮 12시 46분까지 가입하신 분만 받으실 수 있습니다.</p>`);
+    }
+    if (c.status !== "ready" || !Number.isInteger(c.no) || new URL(c.link).protocol !== "https:") throw new Error();
+    const number = `<div class="coupon-no">No. <strong>${c.no}</strong></div>`;
+    const received = () => {
+      show(number + '<p class="coupon-notice">쿠폰을 받으셨습니다</p><button type="button" class="coupon-action">쿠폰 다시 보기</button>');
+      $(".coupon-action").onclick = () => viewCoupon(true);
+    };
+    if (c.opened_at && !reveal) return received();
+
+    const { default: toCanvas } = await import(new URL("assets/coupon-qr.js", document.baseURI).href);
+    if (!current()) return;
+    const canvas = await toCanvas(c.link, { margin: 4, scale: 8 });
+    if (!current()) return;
+    canvas.removeAttribute("style");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "산하 이용권 QR 코드");
+    show(number + '<a class="coupon-action coupon-phone" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">쿠폰 받기</a>',
+      `<div class="coupon-scan"><p class="coupon-phone">다른 폰으로 받을 때 찍어 주세요.</p>
+      <p class="coupon-computer">쓰실 폰으로 찍어 주세요.</p></div>`);
+    $(".coupon-scan").prepend(canvas);
+    const link = $(".coupon-action");
+    link.href = c.link;
+    link.onclick = async () => {
+      try {
+        await api.couponTap(me);
+        if (link.isConnected && state.me === me) received();
+      } catch {
+        if (link.isConnected) toast("받은 시각을 저장하지 못했습니다. 다시 시도해 주세요.", true);
+      }
+    };
+  } catch (e) {
+    if (!current()) return;
+    if (me && e.message?.startsWith("로그인이 풀렸")) { setMe(null); route(); return; }
+    show('<p class="coupon-notice" role="alert">쿠폰을 불러오지 못했습니다.</p><button type="button" class="coupon-action">다시 시도</button>');
+    $(".coupon-action").onclick = () => viewCoupon(reveal);
+  }
+  function couponHome() {
+    history.replaceState(null, "", "#/");
+    route();
+  }
+}
+
+// 뒤로 가기 캐시에 링크와 QR이 남지 않게 하고, 복원되면 서버에서 다시 확인한다.
+window.addEventListener("pagehide", () => { if (onCouponPage()) $("#app").replaceChildren(); });
+window.addEventListener("pageshow", e => { if (e.persisted && onCouponPage()) route(); });
+
 function viewHome() {
   const app = $("#app");
   if (state.me) {
@@ -1230,14 +1386,14 @@ function viewHome() {
       ${heroBanner(calDay(`<span class="keep">${esc(state.me.nickname)} 님,</span> 환영합니다`))}
       ${doorsHtml()}
       ${filmsHtml()}`;
-    initBanner();
+    initBanner(); showCouponEntry();
     return;
   }
   app.innerHTML = `
     ${heroBanner(calDay(`${kstToday().m}월의 서트방`, "미션 빙고, 사진첩, 장터 두근, GPX 공유까지. 서트방과 함께해요."))}
     ${doorsHtml()}
     ${filmsHtml()}`;
-  initBanner();
+  initBanner(); showCouponEntry();
 }
 
 /* ---------- 카카오 로그인 ---------- */
@@ -3800,7 +3956,8 @@ function draw() {
   renderNav();
   const h = location.hash.replace(/^#\/?/, "");
   document.body.classList.toggle("demo", !LIVE);
-  if (h === "all") viewAll();
+  if (h === "coupon") viewCoupon();
+  else if (h === "all") viewAll();
   else if (h === "bingo") viewBingo();
   else if (h === "dugeun") viewDugeun();
   else if (h === "shot") viewShot();
