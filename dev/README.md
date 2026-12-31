@@ -19,4 +19,4 @@ dev/app.js의 그림 주소는 `../assets/`(sync.sh가 바꿔 줌). dev/index.ht
 
 ## 1월 496 이벤트
 
-`event496.js`·`event496.css`(저장소 맨 위)를 본 사이트와 개발판이 함께 쓴다. app.js에는 연결하는 줄만 있다. 연습 모드에서는 이벤트 화면 맨 아래 "연습 날짜"로 1월 1일~2월 2일을 바꿔 볼 수 있다. DB는 `supabase/event-496.sql`.
+`event496.js`·`event496.css`(저장소 맨 위)를 본 사이트와 개발판이 함께 쓴다. app.js에는 연결하는 줄만 있다. 연습 모드에서는 이벤트 화면 맨 아래 "테스트 날짜"로 1월 1일~2월 2일을 바꿔 볼 수 있다. DB는 `supabase/event-496.sql`.

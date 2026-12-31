@@ -139,10 +139,12 @@
 /* 창 */
 .e4-sheet { color: var(--k); font-size: .9375rem; } .e4-sheet h2 { font-size: 1.5rem; overflow-wrap: anywhere; }
 .e4-recs li { display: grid; grid-template-columns: 2.75rem 3.25rem 1fr auto auto; align-items: center; gap: .25rem; min-height: 48px; border-top: 2px solid rgba(17,17,17,.12); } .e4-recs .k { font-weight: 700; } .e4-recs .linkish { min-height: 44px; } .e4-recs .ph { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding-bottom: .75rem; } .e4-recs .ph[hidden] { display: none; } .e4-recs img { width: 100%; border: 2px solid var(--k); border-radius: 8px; }
-.e4-prac { display: flex; align-items: center; justify-content: center; gap: .625rem; margin-top: 1rem; padding: .5rem; border: 2px dashed rgba(255,248,236,.6); border-radius: 12px; font-size: .875rem; font-weight: 600; } .e4-prac select { width: auto; min-height: 44px; }
+.e4-prac { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: .625rem; margin-top: 1rem; padding: .625rem .75rem; border: 2px dashed rgba(255,248,236,.6); border-radius: 12px; font-size: .875rem; font-weight: 600; } .e4-prac select { width: auto; min-height: 44px; }
 /* 운영진 메뉴가 다섯 칸이 되어 좁은 폰에서는 두 줄 */
 .seg.dark:has([data-tab=e496]) { flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: no-preference) { .e4-bn .e4-crew, .e4-hero .e4-crew { animation: e4-run .5s steps(2, jump-none) infinite alternate; } @keyframes e4-run { to { transform: translateY(-5px); } } }
 /* 1월에 12월 빙고를 열어 보면 위 메뉴에 해당 칸이 없다 */
 .subnav.no-ind .sub-ind { opacity: 0; }
+.e4-prac p { font-size: .8125rem; line-height: 1.4; font-weight: 500; }
+@media (max-width: 30rem) { .e4-prac select { max-width: 7.5rem; } }
