@@ -457,7 +457,7 @@ function demoApi() {
   const toDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
   const auth = me => { if (!db.players.some(p => p.id === me.id && p.pass === me.token)) throw new Error("로그인이 풀렸습니다. 다시 들어와 주십시오"); };
   const preview = new URLSearchParams(location.search).get("coupon");
-  const enabled = ["open", "empty", "error", "loading", "late", "wait", "ios"].includes(preview);
+  const enabled = ["open", "empty", "error", "loading", "late", "wait", "ios", "life"].includes(preview);
   let failOnce = preview === "error";
   return {
     demo: { db, save, auth, uid, toDataUrl },
@@ -478,7 +478,7 @@ function demoApi() {
       }
       if (preview === "wait") return { status: "wait", no: mine.no };
       // 연습 기록에도 링크는 넣지 않는다.
-      return { status: "ready", ios: true, android: preview !== "ios", no: mine.no, opened_at: mine.opened_at,
+      return { status: "ready", kind: preview === "life" ? "life" : "1m", ios: true, android: !["ios", "life"].includes(preview), no: mine.no, opened_at: mine.opened_at,
         link: `https://example.invalid/coupon#k=DEMO${String(mine.no).padStart(28, "0")}` };
     },
     async couponTap(me) {
@@ -1409,7 +1409,7 @@ document.addEventListener("click", e => {
 $("#dlg").addEventListener("close", e => { const d = e.target; if (d.classList.contains("film-dlg")) { d.innerHTML = ""; d.className = ""; } });
 
 /* ---------- 산하 쿠폰 ---------- */
-const couponIntro = `<h1>산하 앱 1개월 이용권</h1><p>달리고 오른 기록을 산으로 그려 주는 앱입니다.</p>`;
+const couponIntro = kind => `<h1>산하 앱 ${kind === "life" ? "평생" : "1개월"} 이용권</h1><p>달리고 오른 기록을 산으로 그려 주는 앱입니다.</p>`;
 const couponWho = '<p class="coupon-notice">12월 31일 낮 12시 46분까지 가입하신 분만 받으실 수 있습니다.</p>';
 const couponHills = `<svg class="coupon-hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
   <path fill="#ffc98a" d="M0 64L56 26L92 49L133 33L197 74L278 24L354 61L400 27V100H0Z"/>
@@ -1428,7 +1428,7 @@ async function showCouponEntry() {
     const me = state.me;
     if (await api.couponOpen(me) !== true || me !== state.me || !heading.isConnected) return;
     $("#app").insertAdjacentHTML("afterbegin", `<a class="coupon-paper coupon-entry" href="#/coupon">
-      ${couponIntro}<span>쿠폰 받기<i></i></span>${couponHills}</a>`);
+      ${couponIntro()}<span>쿠폰 받기<i></i></span>${couponHills}</a>`);
   } catch { /* 함수가 없거나 연결이 끊기면 입구를 숨긴다. */ }
 }
 
@@ -1438,10 +1438,11 @@ async function viewCoupon(reveal = false) {
   app.innerHTML = '<p class="loading" role="status">불러오는 중입니다.</p>';
   const loading = app.firstElementChild;
   const current = () => loading.isConnected && onCouponPage() && me === state.me;
+  let kind = "";
   const show = (content, scan = "") => {
     app.innerHTML = `<section class="coupon-paper coupon-bib">
-      <div class="coupon-copy">${couponIntro}${content}</div>${scan}${couponHills}</section>
-      <div class="coupon-notes"><p>기간이 끝나도 자동 결제되지 않습니다.</p>
+      <div class="coupon-copy">${couponIntro(kind)}${content}</div>${scan}${couponHills}</section>
+      <div class="coupon-notes"><p>${kind === "life" ? "자동 결제되지 않습니다." : "기간이 끝나도 자동 결제되지 않습니다."}</p>
       <p>한 분에 한 장입니다. 링크를 다른 분에게 보내지 마세요.</p></div>`;
   };
   try {
@@ -1455,6 +1456,7 @@ async function viewCoupon(reveal = false) {
     }
     const c = await api.coupon(me);
     if (!current()) return;
+    kind = c.kind;
     if (c.status === "closed") return couponHome();
     if (c.status === "late") return show(couponWho);
     if (c.status === "empty") return show('<p class="coupon-notice">쿠폰 100장이 모두 나갔습니다.</p>');
@@ -1467,7 +1469,7 @@ async function viewCoupon(reveal = false) {
         <p>회원님 몫으로 한 장 맡아 두었습니다. 안드로이드는 앱이 오픈한 뒤부터 쓰실 수 있습니다.</p>
         <ol class="coupon-how"><li>쓸 수 있게 되면 서트방에 알려 드립니다. 그때 이 화면을 다시 열어 주세요.</li>
         <li>‘쿠폰 받기’를 눌러 스토어에서 등록해 주세요.</li>
-        <li>산하 앱을 열면 앱 전용 테마를 1개월 동안 모두 쓸 수 있습니다.</li></ol>
+        <li>산하 앱을 열면 앱 전용 테마를 ${kind === "life" ? "" : "1개월 동안 "}모두 쓸 수 있습니다.</li></ol>
         <p>12월 31일 낮 12시 46분까지 가입하신 분만 받으실 수 있습니다.</p>`);
     }
     if (c.status !== "ready" || !Number.isInteger(c.no) || new URL(c.link).protocol !== "https:") throw new Error();
