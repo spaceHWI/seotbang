@@ -1,5 +1,5 @@
 /* 1월 496km 이벤트 (2027-01-01 ~ 01-31). app.js가 STB496(도구)로 불러 쓴다.
-   규칙: 1일 1km, 2일 2km … 31일 31km = 496km. 기록 하나가 참가한 모든 종목에 들어간다.
+   규칙: 1일 1km, 2일 2km … 31일 31km = 496km. 한 사람이 한 종목만 신청한다.
    DB는 supabase/event-496.sql. 본 사이트와 개발판(dev/)이 이 파일 하나를 함께 쓴다. */
 window.STB496 = function (X) {
   "use strict";
@@ -102,9 +102,9 @@ window.STB496 = function (X) {
     // 개발판 예시: 한 달치를 만들어 두고, 고른 날짜까지만 보여 준다
     function sample() {
       const P = i => "ex-" + i, e = { entries: [], teams: [], records: [], awards: [] };
-      const cats = [["classic", "duo"], ["classic"], ["classic", "duo"], ["mile", "duo"], ["classic", "team"], ["classic", "mile"], ["mile", "team"], ["mile", "duo", "team"], ["mile", "team"], ["mile", "duo"]];
+      const cats = [["duo"], ["classic"], ["classic"], ["duo"], ["team"], ["duo"], ["team"], ["team"], ["team"], ["mile"]];
       cats.forEach((c, i) => e.entries.push({ p: P(i), c }));
-      [["duo", "무릎아 미안해", [0, 3]], ["duo", "몰빵의 민족", [2, 7]], ["team", "치킨은 10km부터", [4, 6, 7, 8]], ["duo", "커피만 노린다", [9]]].forEach(([kind, name, m], i) => e.teams.push({ id: "ex-t" + i, kind, name, owner: P(m[0]), m: m.map(P), code: ["DEER22", "BAAR33", "CH2CK4", "C2FFEE"][i] }));
+      [["duo", "무릎아 미안해", [0, 3]], ["team", "치킨은 10km부터", [4, 6, 7, 8]], ["duo", "커피만 노린다", [5]]].forEach(([kind, name, m], i) => e.teams.push({ id: "ex-t" + i, kind, name, owner: P(m[0]), m: m.map(P), code: ["DEER22", "CH2CK4", "C2FFEE"][i] }));
       const run = (i, d, k, h, mi) => k > 0 && e.records.push({ id: `ex-r${i}-${d}`, p: P(i), t: Math.round((at(1, d, h) + mi * 60000) / 1000), k: Math.round(k * 10) / 10, photos: [] });
       DAYS.forEach(d => {
         run(0, d, d + (d % 3) * .4, 6 + d % 4, 12); run(1, d, d, 7, 40); run(2, d, d + .2, d === 31 ? 9 : 19, 5);
@@ -118,14 +118,14 @@ window.STB496 = function (X) {
         const e = E(), t = now() / 1000;
         return { entries: e.entries.map(x => ({ ...x })), teams: e.teams.map(({ code, ...x }) => ({ ...x })), awards: e.awards.map(x => ({ ...x })), records: e.records.filter(r => r.t <= t).map(({ photos, ...r }) => r).sort((a, b) => a.t - b.t) };
       },
-      async join(me, cats) { auth(me); open(); if (!cats.length) fail("종목을 하나 이상 골라 주십시오"); const e = E().entries.find(x => x.p === me.id); e ? (e.c = cats) : E().entries.push({ p: me.id, c: cats }); ["duo", "team"].forEach(k => cats.includes(k) || leave(me.id, k)); save(); },
+      async join(me, cats) { auth(me); open(); if (cats.length !== 1) fail("종목은 하나만 신청할 수 있습니다"); const e = E().entries.find(x => x.p === me.id); e ? (e.c = cats) : E().entries.push({ p: me.id, c: cats }); ["duo", "team"].forEach(k => cats.includes(k) || leave(me.id, k)); save(); },
       async quit(me) { auth(me); open(); if (E().records.some(r => r.p === me.id)) fail("올린 기록이 있어 신청을 취소할 수 없습니다. 기록을 먼저 지워 주십시오"); ["duo", "team"].forEach(k => leave(me.id, k)); E().entries = E().entries.filter(x => x.p !== me.id); save(); },
       async teamCreate(me, kind, name) { auth(me); open(); if (mine(me.id, kind)) fail("이미 팀이 있습니다"); const code = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join(""); E().teams.push({ id: uid(), kind, name: nameOk(name, kind), owner: me.id, m: [me.id], code }); save(); return code; },
       async teamPeek(code) { const t = E().teams.find(x => x.code === code.trim().toUpperCase()); return t ? { id: t.id, kind: t.kind, name: t.name } : null; },
       async teamJoin(me, code) {
         auth(me); open(); const t = E().teams.find(x => x.code === code.trim().toUpperCase()) || fail("맞는 팀이 없습니다. 코드를 다시 확인해 주십시오");
-        if (t.m.includes(me.id)) return; if (mine(me.id, t.kind)) fail("이미 다른 팀에 있습니다. 그 팀에서 나온 뒤 합류할 수 있습니다"); if (t.m.length >= size(t.kind)) fail("이미 다 찬 팀입니다");
-        const e = E().entries.find(x => x.p === me.id); e ? e.c.includes(t.kind) || e.c.push(t.kind) : E().entries.push({ p: me.id, c: [t.kind] }); t.m.push(me.id); save();
+        if (t.m.includes(me.id)) return; if (mine(me.id, "duo") || mine(me.id, "team")) fail("이미 다른 팀에 있습니다. 그 팀에서 나온 뒤 합류할 수 있습니다"); if (t.m.length >= size(t.kind)) fail("이미 다 찬 팀입니다");
+        const e = E().entries.find(x => x.p === me.id); e ? (e.c = [t.kind]) : E().entries.push({ p: me.id, c: [t.kind] }); t.m.push(me.id); save();
       },
       async teamLeave(me, kind) { auth(me); open(); leave(me.id, kind); save(); },
       async teamRename(me, id, name) { auth(me); const t = E().teams.find(x => x.id === id && x.owner === me.id) || fail("팀명은 팀장만 바꿀 수 있습니다"); t.name = nameOk(name, t.kind, id); save(); },
@@ -156,10 +156,10 @@ window.STB496 = function (X) {
   const pair = ps => `<span class="${ps.length > 2 ? "e4-quad" : "e4-pair"}">${crewOf(ps).map(a => av(a)).join("")}</span>`;
   const crew = (cls = "e4-crew") => `<img class="${cls}" src="${IMG("crew")}" alt="" width="1977" height="968" decoding="async">`;
   const CATS = [
-    { k: "classic", n: "클래식", a: av("deer"), d: "1일 1km부터 31일 31km까지", w: "하루도 빠짐없이 채운 사람 중 31일에 가장 먼저 끝낸 1명", l: "우승", p: "상품 준비 중" },
-    { k: "mile", n: "마일리지", a: av("boar"), d: "하루 거리 상관없이 누적 496km", w: "496km를 가장 먼저 채운 1명", l: "우승", p: "상품 준비 중" },
-    { k: "duo", n: "듀오", a: `<span class="e4-pair">${av("dog")}${av("cat")}</span>`, d: "둘이 합쳐 매일 그날 거리만큼. 한 명이 다 뛰어도 됩니다", w: "31일까지 채운 팀 중 1팀 추첨", l: "당첨", p: "커피 쿠폰. 재밌는 팀명 1팀에도 커피 쿠폰" },
-    { k: "team", n: "4인 팀전", a: `<span class="e4-quad">${ANIMALS.map(x => av(x)).join("")}</span>`, d: "넷이 합쳐 누적 496km", w: "496km를 가장 먼저 채운 팀", l: "우승", p: "상품 준비 중" }];
+    { k: "classic", n: "클래식", a: av("deer"), d: "1일 1km부터 31일 31km까지", w: "하루도 빠짐없이 채운 사람 중 31일에 가장 먼저 끝낸 1명", l: "우승", p: "스톤 식사권" },
+    { k: "mile", n: "마일리지", a: av("boar"), d: "하루 거리 상관없이 누적 496km", w: "496km를 가장 먼저 채운 1명", l: "우승", p: "스톤 식사권" },
+    { k: "duo", n: "듀오", a: `<span class="e4-pair">${av("dog")}${av("cat")}</span>`, d: "둘이 합쳐 매일 그날 거리만큼. 한 명이 다 뛰어도 됩니다", w: "31일까지 채운 팀 중 1팀 추첨", l: "당첨", p: "커피 쿠폰. 재밌는 팀명 투표 1위 팀에도 커피 쿠폰" },
+    { k: "team", n: "4인 팀전", a: `<span class="e4-quad">${ANIMALS.map(x => av(x)).join("")}</span>`, d: "넷이 합쳐 누적 496km", w: "496km를 가장 먼저 채운 팀", l: "우승", p: "커피 쿠폰" }];
   const catOf = k => CATS.find(c => c.k === k);
   const bar = (parts, goal) => { const sum = parts.reduce((a, b) => a + b, 0), g = Math.max(goal, sum) || 1; return `<div class="e4-bar" aria-hidden="true">${parts.map((c, i) => (c ? `<i class="c${i}" style="width:${(c / g * 100).toFixed(2)}%"></i>` : "")).join("")}</div>`; };
   const head = (h, sub = "") => `<h1 class="e4-h">${h}</h1>${sub ? `<p class="e4-lede">${sub}</p>` : ""}`;
@@ -196,8 +196,9 @@ window.STB496 = function (X) {
       <section class="e4-c e4-rules"><h2>기록 올리기</h2><ul>
         <li>매일 올려도 되고, 마지막에 한꺼번에 올려도 됩니다. 1월 31일 밤 12시에 마감합니다.</li>
         <li>거리, 날짜, 시각이 보이는 기록 캡처를 같이 올립니다. 캡처는 본인과 운영진만 봅니다.</li>
-        <li>한 번 올리면 참가한 모든 종목에 들어갑니다. 하루에 여러 번 뛰면 더해집니다.</li>
+        <li>하루에 여러 번 뛰면 더해집니다.</li>
         <li>1등은 올린 시각이 아니라 운동을 마친 시각으로 정합니다.</li>
+        <li>한 사람이 한 종목만 신청할 수 있습니다. 종목은 1월 7일까지 바꿀 수 있습니다.</li>
         <li>참가 신청은 1월 7일까지. 늦게 신청해도 1일부터 달린 기록을 올릴 수 있습니다.</li></ul></section>
       ${now() >= START && now() < END ? `<a class="e4-link" href="#/bingo">12월 미션 빙고 보기</a>` : ""}`);
   }
@@ -208,13 +209,14 @@ window.STB496 = function (X) {
     if (!joinOpen()) return go("#/496/board");
     let sel = null; try { sel = JSON.parse(get(sessionStorage, CATS_KEY)); } catch { /* 처음 */ }
     if (!Array.isArray(sel)) sel = e ? [...e.c] : [];
-    paint(`${back(e ? "#/496" : "#/496/info", "이전")}${head("어떤 종목에 나갈까요?", "여러 개 골라도 됩니다. 기록은 한 번만 올리면 됩니다.")}
+    if (sel.length > 1) sel = []; // 한 종목 규칙 전에 여러 개 고른 사람은 새로 고른다
+    paint(`${back(e ? "#/496" : "#/496/info", "이전")}${head("어떤 종목에 나갈까요?", "한 종목만 신청할 수 있습니다. 1월 7일까지 바꿀 수 있습니다.")}
       <div class="e4-cats">${CATS.map(c => `<button type="button" class="e4-c e4-kc e4-pick" data-k="${c.k}" aria-pressed="${sel.includes(c.k)}">${c.a}<span><b>${c.n}</b><span>${c.d}</span></span><i class="e4-ck" aria-hidden="true"></i></button>`).join("")}</div>
       <button type="button" class="e4-btn" id="e4-go">${e ? "저장하기" : "신청하기"}</button>
       ${e ? `<button type="button" class="e4-link" id="e4-quit">신청 취소</button>` : ""}`);
     const b = $("#e4-go"), sync = () => { b.disabled = !sel.length; put(sessionStorage, CATS_KEY, JSON.stringify(sel)); };
     sync();
-    document.querySelectorAll(".e4-pick").forEach(x => (x.onclick = () => { const k = x.dataset.k; sel = sel.includes(k) ? sel.filter(y => y !== k) : [...sel, k]; x.setAttribute("aria-pressed", sel.includes(k)); sync(); }));
+    document.querySelectorAll(".e4-pick").forEach(x => (x.onclick = () => { sel = [x.dataset.k]; document.querySelectorAll(".e4-pick").forEach(y => y.setAttribute("aria-pressed", y === x)); sync(); }));
     b.onclick = () => {
       if (!state.me) return login("참가 신청은 로그인한 뒤에 할 수 있습니다");
       const gone = ["duo", "team"].filter(k => !sel.includes(k) && teamOf(meId(), k));
@@ -276,7 +278,7 @@ window.STB496 = function (X) {
     if (!joinOpen()) return go("#/496");
     paint(`${back("#/496/join", "이전")}${head(`${c.n} 팀 정하기`)}
       <form class="e4-c e4-form" id="e4-team"><div class="e4-seg" role="group" aria-label="팀 정하는 방법"><button type="button" data-m="make" aria-pressed="${teamMode === "make"}">팀 만들기</button><button type="button" data-m="code" aria-pressed="${teamMode === "code"}">초대 코드 입력</button></div>
-      ${teamMode === "make" ? `<label class="e4-f">팀명<input name="v" maxlength="14" required autocomplete="off" placeholder="예: ${kind === "duo" ? "무릎아 미안해" : "치킨은 10km부터"}" value="${esc(teamDraft)}"></label>${kind === "duo" ? `<p>재밌는 팀명 1팀에 커피 쿠폰</p>` : ""}`
+      ${teamMode === "make" ? `<label class="e4-f">팀명<input name="v" maxlength="14" required autocomplete="off" placeholder="예: ${kind === "duo" ? "무릎아 미안해" : "치킨은 10km부터"}" value="${esc(teamDraft)}"></label>${kind === "duo" ? `<p>재밌는 팀명 투표 1위 팀에 커피 쿠폰</p>` : ""}`
         : `<label class="e4-f">초대 코드 6자리<input name="v" class="up" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(get(sessionStorage, CODE_KEY) || "")}"></label>`}
       <button class="e4-btn">${teamMode === "make" ? "팀 만들기" : "합류하기"}</button></form>
       <a class="e4-link" href="${next()}">나중에 정하기</a>`);
@@ -289,6 +291,8 @@ window.STB496 = function (X) {
         if (teamMode === "make") { await DB.teamCreate(state.me, kind, v); teamDraft = ""; await refresh(); route(); toast("팀을 만들었습니다. 팀원을 초대해 주십시오"); }
         else {
           const p = await DB.teamPeek(v); if (p && p.kind !== kind) throw new Error(`${catOf(p.kind).n} 팀 코드입니다`);
+          const drop = CATS.filter(c => c.k !== kind && e.c.includes(c.k)).map(c => c.n);
+          if (drop.length && !confirm(`합류하면 ${drop.join(", ")} 신청은 취소됩니다. 합류하시겠습니까?`)) return;
           await DB.teamJoin(state.me, v); put(sessionStorage, CODE_KEY, null); await refresh(); route(); toast("팀에 합류했습니다");
         }
       });
@@ -304,10 +308,11 @@ window.STB496 = function (X) {
       const t = p && D().teams.find(x => x.id === p.id);
       if (!p || !t) { put(sessionStorage, CODE_KEY, null); toast("없어진 팀이거나 잘못된 초대입니다", true); return go("#/496"); }
       if (t.m.includes(meId())) { put(sessionStorage, CODE_KEY, null); return go(`#/496/team/${t.kind}`); }
-      const full = t.m.length >= size(t.kind), shut = !joinOpen();
+      const full = t.m.length >= size(t.kind), shut = !joinOpen(), e = entryOf(meId());
+      const other = ["duo", "team"].map(k => teamOf(meId(), k)).find(Boolean), drop = e ? CATS.filter(c => c.k !== t.kind && e.c.includes(c.k)).map(c => c.n) : [];
       paint(`<section class="e4-hero y"><h1>${esc(t.name)}</h1><p>${catOf(t.kind).n} 팀 초대</p>${crew()}</section>
         <section class="e4-c">${slots(t)}<p class="e4-mid">${catOf(t.kind).d}</p></section>
-        ${full || shut ? `<p class="e4-lede">${shut ? "참가 신청은 1월 7일에 마감됐습니다." : "이미 다 찬 팀입니다."}</p>` : `<button type="button" class="e4-btn" id="e4-in">팀 합류하기</button>`}
+        ${full || shut ? `<p class="e4-lede">${shut ? "참가 신청은 1월 7일에 마감됐습니다." : "이미 다 찬 팀입니다."}</p>` : other ? `<p class="e4-lede">이미 "${esc(other.name)}" 팀에 있습니다. 그 팀에서 나온 뒤 합류할 수 있습니다.</p><a class="e4-btn w" href="#/496/team/${other.kind}">내 팀 보기</a>` : `${drop.length ? `<p class="e4-lede">합류하면 ${drop.join(", ")} 신청은 취소되고 ${t.kind === "duo" ? "듀오로" : "4인 팀전으로"} 바뀝니다.</p>` : ""}<button type="button" class="e4-btn" id="e4-in">팀 합류하기</button>`}
         <a class="e4-link" href="#/496/info">이벤트 규칙 보기</a>`);
       const b = $("#e4-in");
       if (b) b.onclick = () => { if (!state.me) return login("팀 합류는 로그인한 뒤에 할 수 있습니다"); busy(b, async () => { await DB.teamJoin(state.me, code); put(sessionStorage, CODE_KEY, null); await reload("#/496/done"); toast("팀에 합류했습니다"); }); };
@@ -362,7 +367,7 @@ window.STB496 = function (X) {
     const key = "stb-496-cheer-" + p, seen = +(get(localStorage, key) || 0);
     if (fin.length > seen) { put(localStorage, key, String(fin.length)); setTimeout(() => confetti(innerWidth / 2, innerHeight / 3, ["#ff4229", "#ffd60a", "#2eb877", "#8fd0f5", "#ff8f8f"], 99), 300); }
   }
-  const PRIZE = { classic: "클래식 1등", mile: "마일리지 1등", team: "4인 팀전 1등", duo: "듀오 커피 쿠폰 당첨", name: "재밌는 팀명 커피 쿠폰 당첨" };
+  const PRIZE = { classic: "클래식 1등", mile: "마일리지 1등", team: "4인 팀전 1등", duo: "듀오 커피 쿠폰 당첨", name: "재밌는 팀명 투표 1위" };
   const finHtml = (fin, wins, r) => `<section class="e4-c e4-fin"><h1>${fin.length ? "완주" : "축하합니다"}</h1><p class="e4-496" aria-hidden="true">496</p><p><b>${esc(state.me.nickname)}</b></p>
       ${wins.map(w => `<p class="e4-win">${PRIZE[w.kind]}</p>`).join("")}<ul>${fin.map(f => `<li>${catOf(f.k).n}, ${when(f.t)} 완주</li>`).join("")}</ul>${crew()}</section>
       ${fin.length ? `<button type="button" class="e4-btn y" id="e4-card">완주 카드 저장</button>` : ""}`;
@@ -478,7 +483,7 @@ window.STB496 = function (X) {
     const lanes = kind === "mile" && T > 0 ? rows.filter(x => x.r.total).slice(0, 5) : [];
     paint(`${entryOf(p) ? back("#/496", "내 기록") : back("#/496/info", "이벤트 소개")}
       <nav class="e4-tabs" aria-label="종목">${CATS.map(c => `<a href="#/496/board/${c.k}"${c.k === kind ? ' aria-current="page"' : ""}>${c.n.replace(" 팀전", "")}</a>`).join("")}</nav>
-      ${wr ? `<p class="e4-c y e4-won"><b>${PRIZE[kind]}</b><span>${esc(wr.name)}</span></p>` : ""}${nr ? `<p class="e4-c y e4-won"><b>재밌는 팀명 당첨</b><span>${esc(nr.name)}</span></p>` : ""}
+      ${wr ? `<p class="e4-c y e4-won"><b>${PRIZE[kind]}</b><span>${esc(wr.name)}</span></p>` : ""}${nr ? `<p class="e4-c y e4-won"><b>재밌는 팀명 투표 1위</b><span>${esc(nr.name)}</span></p>` : ""}
       ${lanes.length ? `<div class="e4-track" aria-hidden="true">${lanes.map(x => { const w = Math.min(1, x.r.total / GOAL); return `<div class="${w > .55 ? "r" : ""}"><span style="left:calc((100% - 58px) * ${w.toFixed(3)} + 4px)">${who(x.id)}<b>${esc(x.name)}</b></span></div>`; }).join("")}</div><div class="e4-ax l"><span>0km</span><span>496km</span></div>` : ""}
       <section class="e4-c"><h1 class="e4-h2">${T < 1 ? `참가 ${rows.length}${unit}` : dly ? (T > 31 ? `완주 ${rows.filter(x => finished(kind, x)).length}${unit}` : `매일 달성 중 ${ing}${unit}`) : "누적 거리 순위"}</h1>
         ${rows.length ? `<ol class="e4-list">${rows.map(li).join("")}</ol>` : `<p>아직 참가한 ${solo ? "사람이" : "팀이"} 없습니다.</p>`}</section>
@@ -527,7 +532,7 @@ window.STB496 = function (X) {
     box.innerHTML = `<div class="e4"><p class="e4-lede">참가 ${D().entries.length}명, 기록 ${D().records.length}개. 이름을 누르면 기록과 캡처를 보고 지울 수 있습니다. 기록은 1월 31일 밤 12시까지 들어오니 1등은 그 뒤에 확정해 주십시오.</p>
       ${fin("classic")}${fin("mile")}${fin("team")}
       <section class="e4-c"><h2>듀오 커피 쿠폰 추첨</h2><p>31일까지 채운 ${duo.length}팀 가운데 1팀</p>${wt ? `<p class="e4-win">${esc(wt.name)}</p>` : ""}<button type="button" class="e4-btn${wt ? " w" : ""}" id="e4-draw"${duo.length ? "" : " disabled"}>${wt ? "다시 뽑기" : "추첨하기"}</button></section>
-      <section class="e4-c"><h2>재밌는 팀명 고르기</h2>${D().teams.length ? `<ul class="e4-li">${D().teams.map(t => `<li><div><b>${esc(t.name)}</b><p>${catOf(t.kind).n}</p></div>${btn("name", t.id, nm && nm.team === t.id)}</li>`).join("")}</ul>` : `<p>아직 팀이 없습니다.</p>`}</section>
+      <section class="e4-c"><h2>재밌는 팀명 투표 1위</h2>${D().teams.some(t => t.kind === "duo") ? `<ul class="e4-li">${D().teams.filter(t => t.kind === "duo").map(t => `<li><div><b>${esc(t.name)}</b></div>${btn("name", t.id, nm && nm.team === t.id)}</li>`).join("")}</ul>` : `<p>아직 듀오 팀이 없습니다.</p>`}</section>
       <details class="e4-c e4-more"><summary>참가자 ${D().entries.length}명</summary><ul class="e4-li">${D().entries.map(e => `<li>${who(e.p)}<div><button type="button" class="linkish" data-see="${esc(e.p)}">${esc(nickOf(e.p))}</button><p>${CATS.filter(c => e.c.includes(c.k)).map(c => c.n).join(", ")}</p></div></li>`).join("")}</ul></details>${practice()}</div>`;
     const s = $("#e4-day"); if (s) s.onchange = async () => { put(localStorage, DAY_KEY, s.value); await refresh(); again(); };
     box.querySelectorAll("[data-see]").forEach(b => (b.onclick = () => (b.dataset.kind === "team" ? teamInfo(b.dataset.see) : person(b.dataset.see))));
