@@ -1241,20 +1241,21 @@ const MARK = '<svg class="mark" viewBox="0 0 100 100" preserveAspectRatio="none"
 // ---------- 메인 배너: 번호표 + 협찬 광고 ----------
 // 광고는 게시 기간(한국 시간 기준 마지막 날 포함) 동안만 번호표 뒤에 붙는다. 기간이 지나면 번호표만 남는다.
 const ADS = [
-  { id: "oreve", until: Date.UTC(2026, 11, 31), period: "~12.31", url: "https://www.oreve-jeju.co.kr/",
-    img: "../assets/ad-oreve.jpg", logo: "../assets/oreve-logo.png", name: "오레브스파",
-    alt: "양머리 수건을 쓰고 제주 바다가 보이는 온천에 잠긴 러너, 앞에 벗어 둔 트레일 러닝화와 시계",
-    lines: ["나가기 싫다.", "오레오레 있고 싶다."] },
+  { id: "stone", until: Date.UTC(2027, 0, 31), period: "~1.31", url: "https://m.place.naver.com/restaurant/1009808514/booking", go: "예약하기",
+    img: "../assets/ad-stone.webp", name: "스톤 네이버 예약",
+    alt: "러닝 머리띠를 두른 돌하르방이 입가에 소스를 묻히고 눈물 한 방울을 흘리며 파스타를 받아먹는 모습",
+    logos: [["../assets/stone-logo.webp", "STONE 스톤"], ["../assets/blue-ribbon.webp", "블루리본 서베이 전국 2026 선정"]],
+    lines: ["맛있어서", "굳었다."] },
 ];
 const liveAds = () => { const t = kstToday().t; return ADS.filter(a => t <= a.until); };
 function heroBanner(hero) {
   const ads = liveAds(), first = E496 ? E496.banner() : "";
   if (!ads.length && !first) return hero;
-  const slide = a => `<a class="ad-slide" href="${a.url}" target="_blank" rel="noopener sponsored" aria-label="${a.name} 홈페이지 새 창으로 열기">
+  const slide = a => `<a class="ad-slide ad-${a.id}" href="${a.url}" target="_blank" rel="noopener sponsored" aria-label="${a.name} 새 창으로 열기">
       <img class="ad-bg" src="${a.img}" alt="${a.alt}" loading="lazy" decoding="async">
-      <span class="ad-meta"><span class="ad-tag">AD · 협찬</span><span class="ad-period">게시 ${a.period}</span></span>
+      <span class="ad-meta"><span class="ad-tag">AD</span><span class="ad-period">게시 ${a.period}</span></span>
       <span class="ad-copy">${a.lines.map(l => `<b>${l}</b>`).join("")}</span>
-      <span class="ad-foot"><img class="ad-logo" src="${a.logo}" alt="O'REVE JEJU" width="360" height="134"><span class="ad-go">바로가기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></span>
+      <span class="ad-foot"><span class="ad-logos">${a.logos.map(([src, alt]) => `<img src="${src}" alt="${alt}">`).join("")}</span><span class="ad-go">${a.go}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></span>
     </a>`;
   const n = ads.length + 1 + (first ? 1 : 0);
   return `<section class="hero-car" aria-roledescription="carousel" aria-label="메인 배너">
