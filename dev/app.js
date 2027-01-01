@@ -2216,7 +2216,7 @@ function viewUser(path) {
 
 // 개인 페이지(level.js)의 기록 칸에 들어가는 빙고판
 function userBingo(el, pid) {
-  if (E496 && E496.bingoOff() && !score(pid).done.size) { el.innerHTML = ""; return; }
+  if (E496 && E496.bingoOff() && !score(pid).done.size) { el.innerHTML = state.me && state.me.id === pid ? "" : `<p class="empty">아직 열린 빙고 기록이 없습니다.</p>`; return; }
   el.innerHTML = `<h2>미션 빙고</h2>${tallyHtml(pid)}${boardHtml(pid, !!state.me && state.me.id === pid)}<p class="hint">칸을 누르면 인증샷을 볼 수 있습니다.</p>`;
   bindBoard(el);
 }

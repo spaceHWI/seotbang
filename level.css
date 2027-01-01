@@ -7,7 +7,7 @@
 .lv-room, .lv-card { background: var(--c); color: var(--k); border: 3px solid var(--k); border-radius: 18px; overflow: hidden; }
 .lv-room > svg { border-bottom: 3px solid var(--k); }
 .lv-info { padding: .75rem 1rem .875rem; }
-#app .lv h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; font: 400 1.5rem/1.2 var(--display); letter-spacing: 0; color: var(--k); overflow-wrap: anywhere; text-shadow: none; }
+#app .lv h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; font: 400 1.5rem/1.2 var(--display); letter-spacing: 0; color: var(--k); overflow-wrap: anywhere; -webkit-text-stroke: 0; }
 .lv h1 em { font-style: normal; color: #b32410; }
 .lv-bar { height: 1.0625rem; margin: .5rem 0 .25rem; border: 3px solid var(--k); border-radius: 9px; background: #fff; overflow: hidden; }
 .lv-bar i { display: block; height: 100%; background: var(--r); transition: width .6s; }
