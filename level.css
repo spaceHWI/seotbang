@@ -1,0 +1,75 @@
+/* 개인 페이지·레벨·아바타·댓글(level.js). 굵은 테두리와 색은 1월 496 캐릭터와 같다. */
+.lv, .al-sheet, .lv-up { --k: #111; --y: #ffd60a; --r: #ff4229; --s: #8fd0f5; --c: #fff8ec; }
+.lv { display: grid; gap: .875rem; max-width: 34rem; margin: 0 auto; color: var(--c); }
+.lv > * { min-width: 0; }
+.lv p, .lv ul, .al-sheet p, .al-sheet ul, .lv-up p { margin: 0; padding: 0; list-style: none; }
+.lv svg, .lv-up svg, .lv-face svg, .lv-nut svg { display: block; width: 100%; height: auto; }
+.lv-room, .lv-card { background: var(--c); color: var(--k); border: 3px solid var(--k); border-radius: 18px; overflow: hidden; }
+.lv-room > svg { border-bottom: 3px solid var(--k); }
+.lv-info { padding: .75rem 1rem .875rem; }
+#app .lv h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; font: 400 1.5rem/1.2 var(--display); letter-spacing: 0; color: var(--k); overflow-wrap: anywhere; -webkit-text-stroke: 0; }
+.lv h1 em { font-style: normal; color: #b32410; }
+.lv-bar { height: 1.0625rem; margin: .5rem 0 .25rem; border: 3px solid var(--k); border-radius: 9px; background: #fff; overflow: hidden; }
+.lv-bar i { display: block; height: 100%; background: var(--r); transition: width .6s; }
+.lv-info p { display: flex; justify-content: space-between; gap: .5rem; font-size: .9375rem; font-weight: 600; }
+.lv-info .lv-see { font-size: .8125rem; font-weight: 500; }
+.lv-nut { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; font-weight: 700; }
+.lv-nut svg { flex: none; width: 1.125rem; }
+.lv-tabs { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: .375rem; }
+.lv-tabs button { min-height: 2.75rem; border: 3px solid var(--k); border-radius: 12px; background: var(--forest-deep); color: var(--c); font-weight: 700; font-size: .9375rem; cursor: pointer; }
+.lv-tabs button[aria-selected=true] { background: var(--y); color: var(--k); }
+.lv-tip { margin-bottom: .5rem !important; font-size: .9375rem; font-weight: 600; }
+.lv-cats { display: flex; gap: .25rem; overflow-x: auto; margin-bottom: .625rem; scrollbar-width: none; position: relative; }
+.lv-cats::-webkit-scrollbar { display: none; }
+.lv-cats button { flex: none; min-height: 2.75rem; padding: 0 .75rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--c); font-weight: 600; font-size: .9375rem; cursor: pointer; }
+.lv-cats button[aria-selected=true] { border-color: var(--y); color: var(--y); }
+.lv-shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.lv-shop button { display: grid; align-content: center; justify-items: center; gap: .125rem; padding: .5rem .25rem; border: 3px solid var(--k); border-radius: 14px; background: var(--c); color: var(--k); text-align: center; cursor: pointer; }
+.lv-shop button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--y); }
+.lv-shop .lock { background: #cfcabf; } .lv-shop .lock svg.it { opacity: .5; }
+.lv-shop svg.it { height: 4.5rem; } .lv-shop svg.it.ch { height: 7.5rem; }
+.lv-shop b { font-size: .8125rem; line-height: 1.3; } .lv-shop span { min-height: 1.25rem; font-size: .8125rem; line-height: 1.25rem; } .lv-shop .lv-nut svg { width: 1rem; }
+.lv-btn { display: flex; align-items: center; justify-content: center; gap: .375rem; width: 100%; min-height: 3.25rem; padding: .25rem 1rem; border: 3px solid #111; border-radius: 14px; background: #ff4229; color: #111; box-shadow: 0 4px 0 #111; font: 400 1.125rem/1.2 var(--display); cursor: pointer; }
+.lv .lv-btn svg, .lv-up .lv-btn svg { width: 1.375rem; }
+.lv-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+.lv-btn.w { background: #fff8ec; } .lv-btn:disabled { background: #d9d4c8; color: #55534d; box-shadow: none; transform: none; cursor: default; }
+/* 사기 버튼은 아래 탭 바로 위에 붙어 있어 목록이 길어도 보인다 */
+.lv-buy { position: sticky; bottom: calc(var(--tabh, 0px) + .5rem); z-index: 2; margin-top: .75rem; padding-bottom: 4px; }
+.lv-card { padding: 1rem; }
+#app .lv-card h2 { margin: 0 0 .25rem; font: 400 1.25rem/1.2 var(--display); color: var(--k); letter-spacing: 0; }
+.lv-log li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem 0; border-top: 2px solid #e6dcc8; font-size: .9375rem; line-height: 1.35; }
+.lv-log li:first-child { border-top: 0; } .lv-log small { display: block; font-size: .8125rem; color: #55534d; } .lv-log b { font: 400 1.125rem/1 var(--display); }
+.lv-card summary { display: flex; align-items: center; min-height: 2.75rem; font-weight: 700; font-size: .9375rem; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.lv-card details p { margin-top: .5rem; font-size: .875rem; line-height: 1.5; }
+.lv-out { justify-self: center; min-height: 2.75rem; }
+#lv-bingo:not(:empty) { margin-top: .875rem; }
+.lv-prac { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem; border: 2px dashed rgba(255,248,236,.5); border-radius: 12px; font-size: .875rem; } .lv-prac p { flex: 1 0 100%; }
+.lv-prac button { min-height: 2.75rem; padding: 0 .75rem; border: 0; border-radius: 8px; background: var(--c); color: var(--k); font-weight: 600; cursor: pointer; }
+/* 얼굴 */
+.lv-face { flex: none; display: block; width: 2.75rem; height: 2.75rem; border: 2.5px solid #111; border-radius: 50%; background: #8fd0f5; overflow: hidden; }
+.nav-me { position: relative; display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+.nav-me .lv-face { width: 2.25rem; height: 2.25rem; border-width: 2px; }
+.nav-me b { position: absolute; right: -.125rem; bottom: 0; min-width: 1.25rem; padding: 0 .25rem; border: 2px solid #111; border-radius: 999px; background: #ffd60a; color: #111; font: 700 .75rem/1.0625rem var(--body); text-align: center; }
+/* 댓글 */
+.lv-form { display: flex; gap: .5rem; }
+.lv-form input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 .75rem; border: 3px solid #111; border-radius: 12px; background: #fff; color: #111; font-size: 1rem; }
+.lv-form button { flex: none; min-height: 2.75rem; padding: 0 1rem; border: 3px solid #111; border-radius: 12px; background: #ffd60a; color: #111; font-weight: 700; cursor: pointer; }
+.lv-notes li { display: flex; gap: .625rem; padding: .75rem 0; border-bottom: 2px solid #e6dcc8; font-size: .9375rem; line-height: 1.45; }
+.lv-notes li:last-child { border: 0; padding-bottom: 0; } .lv-notes li > div { flex: 1; min-width: 0; }
+.lv-notes p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; } .lv-notes .lv-b { display: block; overflow-wrap: anywhere; }
+.lv-notes a { font-weight: 700; color: inherit; text-decoration: none; } .lv-notes small { font-size: .8125rem; color: #55534d; }
+.lv-notes .lv-del { margin-left: auto; padding: .25rem 0; min-height: 1.75rem; border: 0; background: none; color: #b32410; font-size: .8125rem; cursor: pointer; }
+.lv-none { color: #55534d; }
+.al-cm { position: absolute; left: 1rem; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 12px; background: var(--cream); color: var(--ink); font-weight: 700; font-size: .9375rem; cursor: pointer; }
+.al-dlg.has-cm .al-view figcaption { min-height: 8.5rem; padding-bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
+.al-sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-width: 34rem; max-height: 70%; margin: 0 auto; padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); overflow-y: auto; border-radius: 18px 18px 0 0; background: var(--c); color: var(--k); }
+.al-sheet[hidden] { display: none; }
+.al-sheet-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; } .al-sheet-h h2 { margin: 0; font: 400 1.25rem/1.2 var(--display); color: var(--k); }
+.lv-x { min-height: 2.75rem; padding: 0 .25rem; border: 0; background: none; color: var(--k); font-weight: 700; cursor: pointer; }
+/* 레벨업 */
+dialog.lv-dlg { background: #ffd60a; color: #111; border: 3px solid #111; }
+.lv-up { display: grid; justify-items: center; gap: .625rem; padding: 1.5rem 1.25rem 1.5rem; text-align: center; font-size: .9375rem; }
+.lv-up h2 { margin: 0; font: 400 3.5rem/1 var(--display); color: #111; }
+.lv-up > svg { width: min(13rem, 55vw); animation: lv-hop .5s ease-out 3; } .lv-up .lv-got { font-weight: 700; font-size: 1.0625rem; } .lv-up .lv-got:empty { display: none; }
+@keyframes lv-hop { 50% { transform: translateY(-1.25rem); } }
+@media (prefers-reduced-motion: reduce) { .lv-up > svg { animation: none; } .lv-bar i { transition: none; } }

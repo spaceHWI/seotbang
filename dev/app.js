@@ -697,6 +697,7 @@ function demoApi() {
 const api = LIVE ? liveApi() : demoApi();
 
 /* ---------- 상태 ---------- */
+let LV = null; // 개인 페이지·레벨·아바타·댓글(level.js). 파일을 안 부르면 없는 것과 같다
 let E496 = null; // 1월 496 이벤트(event496.js). 파일을 안 부르면 없는 것과 같다
 const ME_KEY = "stb-bingo-me";
 const state = {
@@ -716,20 +717,20 @@ function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (!c || !Array.isArray(c.players)) return false;
-    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [], races: c.races || [], e496: c.e496 || null });
+    Object.assign(state, { players: c.players, subs: c.subs || [], items: c.items || [], queue: c.queue || [], shots: c.shots || [], gpx: c.gpx || [], films: c.films || [], places: c.places || [], races: c.races || [], e496: c.e496 || null, lv: c.lv || null });
     lastSig = c.sig || "";
     return true;
   } catch { return false; }
 }
 async function refresh() {
-  const [players, subs, items, queue, shots, gpx, films, places, races, e496] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || []), api.listRaces().catch(() => state.races || []), E496 && E496.on() ? E496.list().catch(() => state.e496 || null) : null]);
+  const [players, subs, items, queue, shots, gpx, films, places, races, e496, lv] = await Promise.all([api.listPlayers(), api.listSubs(), api.listItems().catch(() => []), api.listQueue().catch(() => []), api.listShots().catch(() => []), api.listGpx().catch(() => state.gpx || []), api.listFilms().catch(() => state.films || []), api.listPlaces().catch(() => state.places || []), api.listRaces().catch(() => state.races || []), E496 && E496.on() ? E496.list().catch(() => state.e496 || null) : null, LV ? LV.list().catch(() => state.lv || null) : null]);
   // 이미 받아 둔 GPX 경로(track)는 그대로 쓴다
   const tracks = new Map((state.gpx || []).filter(g => g.track).map(g => [g.id, g.track]));
   gpx.forEach(g => { if (!g.track && tracks.has(g.id)) g.track = tracks.get(g.id); });
-  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.gpx = gpx; state.films = films; state.places = places; state.races = races; state.e496 = e496;
+  state.players = players; state.subs = subs; state.items = items; state.queue = queue; state.shots = shots; state.gpx = gpx; state.films = films; state.places = places; state.races = races; state.e496 = e496; state.lv = lv;
   state.walk = state.walk.filter(id => places.some(p => p.id === id));
   if (state.me && !players.some(p => p.id === state.me.id)) setMe(null);
-  const data = { players, subs, items, queue, shots, gpx: gpx.map(({ track, ...g }) => g), films, places, races, e496 }, sig = JSON.stringify(data);
+  const data = { players, subs, items, queue, shots, gpx: gpx.map(({ track, ...g }) => g), films, places, races, e496, lv }, sig = JSON.stringify(data);
   const changed = sig !== lastSig; lastSig = sig;
   if (LIVE && changed) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, sig })); } catch { /* 저장 공간 부족 */ } }
   return changed;
@@ -854,6 +855,7 @@ function renderSubnav(sec, grp) {
 function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
   if (!h || h === "coupon") return "home";
+  if (LV && h.startsWith("u/")) return "me"; // 개인 페이지는 어느 탭에도 안 속한다
   if (h === "bingo" || h === "all" || h.startsWith("u/")) return "bingo";
   if (h === "496" || h.startsWith("496/")) return "496";
   if (h.startsWith("shot")) return "shot";
@@ -903,7 +905,7 @@ function notis() {
   const itemOf = id => (state.items || []).find(i => i.id === id);
   if (me) {
     (state.subs || []).filter(x => x.player_id === me && x.status !== "pending" && x.reviewed_at).forEach(x =>
-      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${cellName(x.cell)} 인증이 승인됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}` : `${cellName(x.cell)} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}`));
+      add(`sub:${x.id}:${x.status}`, x.reviewed_at, x.status === "approved" ? `${cellName(x.cell)} 인증이 승인됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}` : `${cellName(x.cell)} 인증이 반려됐습니다${x.reject_reason ? `. ${x.reject_reason}` : ""}`, `#/u/${me}/bingo`));
     (state.queue || []).forEach(q => {
       const it = itemOf(q.item_id); if (!it || q.player_id === me) return;
       if (it.player_id === me) add(`q:${q.item_id}:${q.player_id}`, q.created_at, isAuction(it) ? `${nickOf(q.player_id)} 님이 ${it.title}에 손들었습니다` : `${nickOf(q.player_id)} 님이 ${it.title}에 줄을 섰습니다`, `#/dugeun/${it.id}`);
@@ -913,6 +915,7 @@ function notis() {
     (state.items || []).filter(i => i.status === "done" && i.buyer_id === me).forEach(i => add(`buy:${i.id}`, i.created_at, `${i.title}을 사게 됐습니다. 판매자 연락처를 확인해 주십시오`, `#/dugeun/${i.id}`));
     (state.gpx || []).filter(g => g.player_id === me && g.status === "removed").forEach(g => add(`gpx-rm:${g.id}`, g.removed_at, `GPX "${g.title}"를 운영진이 내렸습니다. 사유: ${g.removed_reason || "적지 않음"}`, "#/gpx"));
   }
+  if (LV) LV.notis(add);
   if (state.adminToken) {
     (state.subs || []).filter(x => x.status === "pending").forEach(x => add(`a-sub:${x.id}:${x.created_at}`, x.created_at, `[운영] ${nickOf(x.player_id)} 님 ${cellName(x.cell)} 인증이 승인을 기다립니다`, "#/admin"));
     (state.players || []).forEach(p => add(`a-p:${p.id}`, p.created_at, `[운영] ${p.nickname} 님이 가입했습니다`, `#/u/${p.id}`));
@@ -964,7 +967,7 @@ function renderNav() {
   const glink = (g, t) => `<a href="${gHref(g)}" class="nav-sec${grp === g ? " on" : ""}"${grp === g ? ' aria-current="page"' : ""}>${t}</a>`;
   const links = glink("event", "이벤트") + glink("run", "러닝") + link("#/dugeun", "dugeun", "두근");
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
-  const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
+  const who = state.me ? LV ? LV.nav() : `<button type="button" class="linkish" id="logout">로그아웃</button>`
     : onCouponPage() ? "" : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
   // 공유 버튼은 페이지 제목 카드 안에 있다. 홈만 제목 카드가 없어서 여기(로고 줄)에 둔다
   const share = sec === "home" && !onCouponPage() ? shareBtn() : "";
@@ -994,8 +997,9 @@ function renderNav() {
   });
   bar.dataset.ready = "1";
   const lo = $("#logout");
-  if (lo) lo.onclick = () => { if (confirm("이 기기에서 로그아웃하시겠습니까? 기록은 그대로 남습니다.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } };
+  if (lo) lo.onclick = logout;
 }
+function logout() { if (confirm("이 기기에서 로그아웃하시겠습니까? 기록은 그대로 남습니다.")) { api.logout(state.me.token).catch(() => {}); setMe(null); location.hash = "#/"; route(); } }
 
 /* ---------- 비밀번호 입력칸 (눈 아이콘으로 보기/가리기) ---------- */
 const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m2 2 20 20"/></svg>';
@@ -1974,7 +1978,7 @@ function ranked() {
 
 function rosterHtml(rows) {
   return `<ol class="roster">${rows.map(r => `
-    <li class="${state.me && state.me.id === r.p.id ? "me" : ""}"><a href="#/u/${esc(r.p.id)}">
+    <li class="${state.me && state.me.id === r.p.id ? "me" : ""}"><a href="#/u/${esc(r.p.id)}/bingo">
       <span class="rank">${r.rank}</span>
       <span class="mini" aria-hidden="true">${CELLS.map((_, i) => `<i class="${r.done.has(i) ? "on" : ""}"></i>`).join("")}</span>
       <span class="who">${esc(r.p.nickname)}</span>
@@ -2152,7 +2156,7 @@ function podiumHtml(rows) {
   const top = rows.filter(r => r.done.size > 0 && r.rank <= 3).slice(0, 3);
   const slot = (r, place) => r ? `<div class="pod pod-${place}${place === 1 && r.done.size >= CELLS.length ? " allbingo" : ""}">
       <span class="pod-stage">${place === 1 && r.done.size >= CELLS.length ? fireworksHtml() : ""}${PODIUM_FIG(r.p.nickname, place)}${fliesHtml(r.lines.length)}</span>
-      <a class="pod-step" href="#/u/${esc(r.p.id)}">
+      <a class="pod-step" href="#/u/${esc(r.p.id)}/bingo">
         <b class="pod-rank">${r.rank}</b>
         <span class="pod-name">${esc(r.p.nickname)}</span>
         <span class="pod-score">${r.lines.length ? `<b>${r.lines.length}</b>빙고` : `<b>${r.done.size}</b>칸`}</span>
@@ -2192,8 +2196,9 @@ function viewAll() {
     : `<p class="empty">아직 참가자가 없습니다. <a href="#/">첫 번째로 가입하기</a></p>`}`;
 }
 
-function viewUser(pid) {
-  const p = state.players.find(p => p.id === pid);
+function viewUser(path) {
+  if (LV) { LV.view(path); return; }
+  const pid = path.split("/")[0], p = state.players.find(p => p.id === pid);
   if (!p) { $("#app").innerHTML = `<p class="empty">없는 참가자입니다. <a href="#/all">참가자 목록으로</a></p>`; return; }
   const mine = !!state.me && state.me.id === pid;
   $("#app").innerHTML = `
@@ -2207,6 +2212,13 @@ function viewUser(pid) {
     <p class="hint">칸을 누르면 인증샷을 볼 수 있습니다.</p>
     ${rankingHtml()}`;
   bindBoard($("#app"));
+}
+
+// 개인 페이지(level.js)의 기록 칸에 들어가는 빙고판
+function userBingo(el, pid) {
+  if (E496 && E496.bingoOff() && !score(pid).done.size) { el.innerHTML = state.me && state.me.id === pid ? "" : `<p class="empty">아직 열린 빙고 기록이 없습니다.</p>`; return; }
+  el.innerHTML = `<h2>미션 빙고</h2>${tallyHtml(pid)}${boardHtml(pid, !!state.me && state.me.id === pid)}<p class="hint">칸을 누르면 인증샷을 볼 수 있습니다.</p>`;
+  bindBoard(el);
 }
 
 /* ---------- 화면: 운영진 ---------- */
@@ -2546,9 +2558,11 @@ function openShot(id) {
     <button type="button" class="linkish al-del" id="sh-del" hidden></button>`;
   const v = dlg.querySelector(".al-view"), figs = [...v.children], del = $("#sh-del");
   let armed = false;
+  const cm = LV && LV.shotBar(dlg); if (cm) dlg.classList.add("has-cm");
   const show = i => {
     at = i; armed = false;
     const x = list[i];
+    if (cm) cm(x.id);
     [i, i + 1, i - 1].forEach(k => {
       const im = figs[k] && figs[k].querySelector("img[data-src]"); if (!im) return;
       im.style.backgroundImage = `url('${cssUrl(thumbOf(list[k].photo_url))}')`; // 큰 사진이 오는 동안 작은 사진
@@ -4276,6 +4290,7 @@ function draw() {
   size(); start();
 })();
 /* ---------- 첫 화면: 홈 화면 추가 안내 ---------- */
+if (window.STBLV && window.STBAV) LV = window.STBLV({ $, esc, state, api, LIVE, toast, busy, nickOf, openLogin, route, updateBell, ago, logout, nav: renderNav, bingo: userBingo });
 if (window.STB496) E496 = window.STB496({ $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn, assets: "../assets/" });
 setTimeout(autoA2hs, 1200);
 window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
