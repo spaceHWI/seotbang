@@ -817,11 +817,26 @@ function lastIn(g) {
   let k = ""; try { k = localStorage.getItem("stb-last-" + g) || ""; } catch { /* 못 읽음 */ }
   return GROUPS[g].some(([x]) => x === k) ? k : GROUPS[g][0][0];
 }
-// 묶음 안에서 칸을 오가는 알약 버튼(머리 위)
+// 두근은 "파는 중"(예약 포함)과 "거래 끝"으로 나눈다. 주소는 #/dugeun, #/dugeun/done
+const dgHref = () => "#/dugeun" + (state.dgDone ? "/done" : "");
+function readDgTab() {
+  const id = location.hash.replace(/^#\/?dugeun\/?/, ""), was = !!state.dgDone;
+  const it = (state.items || []).find(i => i.id === id);
+  if (!id || id === "done") state.dgDone = id === "done";
+  else if (it) state.dgDone = it.status === "done"; // 물건 주소로 바로 왔으면 그 물건이 있는 칸
+  if (was !== !!state.dgDone) state.cat = ""; // 칸을 바꾸면 카테고리는 전체부터
+}
+function dgTabs() {
+  const all = state.items || [], done = all.filter(i => i.status === "done").length;
+  const n = v => (all.length ? ` ${v}` : "");
+  return [["dugeun", `파는 중${n(all.length - done)}`], ["dugeun/done", `거래 끝${n(done)}`]];
+}
+// 묶음 안에서 칸을 오가는 알약 버튼(머리 위). 두근도 같은 자리에 두어 머리 카드 높이를 맞춘다
 function renderSubnav(sec, grp) {
   const el = $("#subnav"); if (!el) return;
+  if (sec === "dugeun") { grp = "dugeun"; sec = state.dgDone ? "dugeun/done" : "dugeun"; }
   if (!grp) { el.hidden = true; el.innerHTML = ""; el.dataset.g = ""; return; }
-  const items = GROUPS[grp];
+  const items = grp === "dugeun" ? dgTabs() : GROUPS[grp];
   const sig = grp + items.length + items[0][0];
   if (el.dataset.g !== sig) {
     el.innerHTML = `<span class="sub-ind" aria-hidden="true"></span>` + items.map(([k, t]) => `<a href="#/${k}" data-k="${k}">${t}</a>`).join("");
@@ -829,7 +844,8 @@ function renderSubnav(sec, grp) {
     el.dataset.g = sig; el.classList.add("still");
   }
   el.hidden = false;
-  el.setAttribute("aria-label", grp === "event" ? "이벤트" : "러닝");
+  if (grp === "dugeun") el.querySelectorAll("a").forEach((a, i) => (a.textContent = items[i][1])); // 개수는 그때그때
+  el.setAttribute("aria-label", { event: "이벤트", run: "러닝", dugeun: "두근" }[grp]);
   const at = items.findIndex(([k]) => k === sec);
   el.style.setProperty("--i", Math.max(0, at)); el.classList.toggle("no-ind", at < 0);
   el.querySelectorAll("a").forEach(a => { const on = a.dataset.k === sec; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -963,6 +979,7 @@ function renderNav() {
   }
   // 묶음 탭은 마지막에 보던 칸으로 간다
   bar.querySelectorAll("a[data-k=event], a[data-k=run]").forEach(a => a.setAttribute("href", gHref(a.dataset.k)));
+  if (sec === "dugeun") readDgTab();
   renderSubnav(sec, grp);
   const idx = keys.indexOf(cur);
   bar.style.setProperty("--i", Math.max(0, idx));
@@ -1132,7 +1149,7 @@ function openCell(pid, cell, mine) {
   dlg.addEventListener("pointerdown", e => { down = e.target === dlg; });
   dlg.addEventListener("click", e => { if (down && e.target === dlg && !dirty() && !dlg.querySelector(".login-sheet input")) dlg.close(); down = false; });
 }
-$("#dlg").addEventListener("close", () => { const m = /^#\/(dugeun|gpx|shot)\//.exec(location.hash); if (m) history.replaceState(null, "", `#/${m[1]}`); });
+$("#dlg").addEventListener("close", () => { const m = /^#\/(dugeun|gpx|shot)\//.exec(location.hash); if (m) history.replaceState(null, "", m[1] === "dugeun" ? dgHref() : `#/${m[1]}`); });
 // 로그인을 마치고 창을 닫을 때는 보던 상세 주소를 그대로 둔다(로그인 뒤 그 상세가 다시 열리게)
 const closeKeepHash = () => { const d = $("#dlg"), h = location.hash; if (!d.open) return; d.addEventListener("close", () => { if (location.hash !== h) history.replaceState(null, "", h); }, { once: true }); d.close(); };
 
@@ -2666,11 +2683,12 @@ function tokensHtml(q, max, auction) {
 }
 
 function viewDugeun() {
-  const app = $("#app"), cat = state.cat;
-  const order = { open: 0, reserved: 1, done: 2 };
-  const all = [...state.items].sort((a, b) => order[a.status] - order[b.status] || (a.created_at < b.created_at ? 1 : -1));
-  const list = cat ? all.filter(i => i.category === cat) : all;
+  renderSubnav("dugeun");
+  const app = $("#app"), order = { open: 0, reserved: 1, done: 2 };
+  const all = state.items.filter(i => (i.status === "done") === !!state.dgDone).sort((a, b) => order[a.status] - order[b.status] || (a.created_at < b.created_at ? 1 : -1));
   const count = c => all.filter(i => i.category === c).length;
+  const cat = state.cat;
+  const list = cat ? all.filter(i => i.category === cat) : all;
   app.innerHTML = `
     <section class="dg-head bib bib-mini">${PINS}
       <div>
@@ -2697,7 +2715,7 @@ function viewDugeun() {
           <span class="item-queue">${q.length ? `${tokensHtml(q, 4, isAuction(i))}<span>${isAuction(i) ? `손든 사람 ${q.length}명` : `줄 ${q.length}명`}</span>${isAuction(i) && topOffer(q) > 0 ? `<span class="offer-top">최고 ${won(topOffer(q))}</span>` : ""}` : `<span>${isAuction(i) ? "아직 손 든 사람이 없습니다" : "아직 줄이 없습니다"}</span>`}</span>
         </span>
       </button></li>`; }).join("")}</ul>`
-    : `<p class="empty">${cat ? `${esc(cat)}에는 아직 올라온 물건이 없습니다.` : "아직 올라온 물건이 없습니다. 첫 물건을 기다립니다."}</p>`}`;
+    : `<p class="empty">${state.dgDone ? `${cat ? `${esc(cat)}에는 ` : ""}아직 거래가 끝난 물건이 없습니다.` : cat ? `${esc(cat)}에는 아직 올라온 물건이 없습니다.` : "아직 올라온 물건이 없습니다. 첫 물건을 기다립니다."}</p>`}`;
   app.querySelectorAll("[data-cat]").forEach(b => (b.onclick = () => { state.cat = b.dataset.cat; redrawChips(viewDugeun); }));
   app.querySelectorAll("[data-item]").forEach(b => (b.onclick = () => openItem(b.dataset.item)));
   $("#dg-new").onclick = () => (state.me ? openItemForm() : needLogin());
@@ -3005,7 +3023,7 @@ function openItemForm(item) {
         await refresh(); if (location.hash.replace(/^#\/?/, "").startsWith("dugeun")) viewDugeun(); openItem(item.id); toast("물건을 고쳤습니다");
       } else {
         await api.itemPost(state.me, { ...d, mode: f.mode.value }, blob);
-        await refresh(); dlg.close(); state.cat = ""; viewDugeun(); toast("물건을 올렸습니다");
+        await refresh(); dlg.close(); state.cat = ""; state.dgDone = false; history.replaceState(null, "", "#/dugeun"); viewDugeun(); toast("물건을 올렸습니다");
       }
     });
   };
@@ -4118,7 +4136,7 @@ function draw() {
   else if (h === "all") viewAll();
   else if (E496 && (h === "496" || h.startsWith("496/"))) E496.view(h.slice(3));
   else if (h === "bingo") viewBingo();
-  else if (h === "dugeun") viewDugeun();
+  else if (h === "dugeun" || h === "dugeun/done") viewDugeun();
   else if (h === "shot") viewShot();
   else if (h.startsWith("shot/")) {
     viewShot();
@@ -4130,7 +4148,7 @@ function draw() {
     viewDugeun();
     const id = h.slice(7);
     if (state.items.some(i => i.id === id)) openItem(id);
-    else { history.replaceState(null, "", "#/dugeun"); toast("없는 물건입니다. 지워진 것 같습니다", true); }
+    else { history.replaceState(null, "", dgHref()); toast("없는 물건입니다. 지워진 것 같습니다", true); }
   }
   else if (h === "gpx") viewGpx();
   else if (h.startsWith("gpx/")) {
