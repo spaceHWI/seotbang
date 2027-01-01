@@ -182,7 +182,7 @@ ${sections || "<p>아직 올라온 코스가 없습니다.</p>"}
       },
     ],
   };
-  return shell({ title, desc, url, image: `${SITE}/assets/og-home.png`, imageW: 1200, imageH: 630, body, ld });
+  return shell({ title, desc, url, image: `${SITE}/assets/og/gpx-v1.png`, imageW: 1200, imageH: 630, body, ld });
 }
 
 function sitemap(all) {
@@ -205,7 +205,7 @@ const html = (body, status = 200) => new Response(body, { status, headers: HTML_
 
 function notFound() {
   const body = `${crumbs([["서트방", "/"], ["코스 GPX", "/gpx/"]])}<h1>없는 코스입니다</h1><p class="lede">지워졌거나 주소가 틀렸습니다.</p><a class="btn" href="/gpx/">코스 GPX 전체 보기</a>`;
-  return html(shell({ title: "없는 코스 | 서트방", desc: "없는 코스입니다.", url: `${SITE}/gpx/`, image: `${SITE}/assets/og-home.png`, body, noindex: true }), 404);
+  return html(shell({ title: "없는 코스 | 서트방", desc: "없는 코스입니다.", url: `${SITE}/gpx/`, image: `${SITE}/assets/og/gpx-v1.png`, imageW: 1200, imageH: 630, body, noindex: true }), 404);
 }
 
 // 카톡 공유 링크(/gpx/?i=<id>): GitHub Pages 원본 + 그 GPX의 og 태그 + canonical
