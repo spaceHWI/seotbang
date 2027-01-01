@@ -1621,3 +1621,26 @@ dialog.al-dlg { width: 100vw; max-width: none; height: 100vh; height: 100dvh; ma
 
 /* 랭킹 동점 기준 */
 .ranking .rank-tie { margin: .25rem 0 0; font-size: .8125rem; opacity: .85; }
+
+/* 페이지 공유 (2027-01-01) */
+.share-btn { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--cream); cursor: pointer; }
+.share-btn:hover { background: rgba(255,243,220,.14); }
+.share-btn .ic-share { width: 1.25rem; height: 1.25rem; }
+.bib-mini .share-btn { position: absolute; right: 2.125rem; top: 1.25rem; z-index: 1; background: rgba(13,63,45,.09); color: var(--ink); }
+.bib-mini .share-btn:hover { background: rgba(13,63,45,.18); }
+@media (max-width: 40rem) {
+  .bib-mini .share-btn ~ div h1 { padding-right: 3.25rem; }
+  .bib-mini .share-btn ~ div h1:has(.dots) { font-size: clamp(1.25rem, 6.2vw, 2.5rem); } /* 빙고 제목은 길어서 한 줄에 들어가게 */
+}
+@media (min-width: 40.01rem) { /* 넓은 화면은 올리기 버튼 왼쪽에 나란히 */
+  .bib-mini .share-btn { position: static; order: 1; margin: 0 0 -.25rem auto; }
+  .bib-mini .share-btn ~ .btn { order: 2; margin-left: .625rem; }
+}
+.al-head .share-btn { align-self: center; margin: -.375rem 0 -.375rem auto; background: rgba(255,243,220,.12); }
+.al-head .share-btn:hover { background: rgba(255,243,220,.22); }
+.share-pv { border-radius: .875rem; overflow: hidden; background: #fff; color: var(--ink); }
+.share-pv img { display: block; width: 100%; height: auto; }
+.share-pv p { display: grid; gap: .125rem; margin: 0; padding: .75rem 1rem .875rem; }
+.share-pv b { font-size: 1rem; }
+.share-pv span { font-size: .875rem; }
+.share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .75rem; }

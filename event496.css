@@ -148,3 +148,11 @@
 .subnav.no-ind .sub-ind { opacity: 0; }
 .e4-prac p { font-size: .8125rem; line-height: 1.4; font-weight: 500; }
 @media (max-width: 30rem) { .e4-prac select { max-width: 7.5rem; } }
+
+/* 공유 버튼(app.js shareBtn) */
+.e4-c.y { position: relative; }
+.e4 .share-btn { position: absolute; z-index: 2; right: .75rem; top: .75rem; background: #fff; color: var(--k); border: 3px solid var(--k); }
+.e4 .share-btn:hover { background: var(--y); }
+.e4 .share-btn ~ h1 { padding-right: 3.25rem; }
+.e4-c.y .share-btn { top: .625rem; }
+.e4-c.y .share-btn ~ h1 { min-height: 2.5rem; }

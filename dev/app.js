@@ -966,7 +966,9 @@ function renderNav() {
   const bell = state.me || state.adminToken ? `<button type="button" class="nav-bell" id="bell" aria-label="알림">${BELL}<span class="bell-dot" hidden></span></button>` : "";
   const who = state.me ? `<button type="button" class="linkish" id="logout">로그아웃</button>`
     : onCouponPage() ? "" : `<button type="button" class="nav-login" id="login-btn">로그인</button>`;
-  $("#nav").innerHTML = links + who + bell + admin;
+  // 공유 버튼은 페이지 제목 카드 안에 있다. 홈만 제목 카드가 없어서 여기(로고 줄)에 둔다
+  const share = sec === "home" && !onCouponPage() ? shareBtn() : "";
+  $("#nav").innerHTML = links + share + who + bell + admin;
   const lg = $("#login-btn"); if (lg) lg.onclick = () => openLogin();
   const b = $("#bell"); if (b) b.onclick = openNotis;
   updateBell();
@@ -1838,7 +1840,7 @@ function viewBingo() {
   const app = $("#app");
   if (state.me) {
     app.innerHTML = `
-      <section class="dg-head bib bib-mini">${PINS}
+      <section class="dg-head bib bib-mini">${PINS}${shareBtn()}
         <div>
           <h1>${TAB_BINGO}${esc(state.me.nickname)} 님의 빙고판</h1>
           ${tallyHtml(state.me.id)}
@@ -1854,7 +1856,7 @@ function viewBingo() {
     return;
   }
   app.innerHTML = `
-    <section class="dg-head bib bib-mini">${PINS}
+    <section class="dg-head bib bib-mini">${PINS}${shareBtn()}
       <div>
         <h1>${TAB_BINGO}2~4월 미션 빙고</h1>
         <p class="lede">${calNote(kstToday())}</p>
@@ -2180,7 +2182,7 @@ function rankingHtml() {
 function viewAll() {
   const rows = ranked();
   $("#app").innerHTML = `
-    <section class="dg-head bib bib-mini">${PINS}
+    <section class="dg-head bib bib-mini">${PINS}${shareBtn()}
       <div>
         <h1>${TAB_BINGO}현재 랭킹</h1>
         <p class="lede">참가자 ${rows.length}명</p>
@@ -2520,7 +2522,7 @@ function viewShot() {
     c.html += `<button type="button" class="al-ph" data-shot="${esc(x.id)}" style="aspect-ratio:${r}" aria-label="${shotAlt(x)}">${photoTag(x.photo_url)}</button>`;
   });
   app.innerHTML = `
-    <header class="al-head"><h1>사진첩</h1><span>${list.length}장</span></header>
+    <header class="al-head"><h1>사진첩</h1><span>${list.length}장</span>${shareBtn()}</header>
     ${best ? `<button type="button" class="al-cover" data-shot="${esc(best.id)}"><img src="${esc(best.photo_url)}" alt="${shotAlt(best)}"><span class="al-cap"><em>올해의 서트샷</em>${best.title ? `<b>${esc(best.title)}</b>` : ""}<span>${shotBy(best)}</span></span></button>` : ""}
     ${list.length ? `<div class="al-cols">${cols.map(c => `<div>${c.html}</div>`).join("")}</div>` : `<p class="empty">아직 사진이 없습니다.</p>`}`;
   app.querySelectorAll("[data-shot]").forEach(b => (b.onclick = () => openShot(b.dataset.shot)));
@@ -2646,6 +2648,55 @@ if (new URLSearchParams(location.search).has("app")) { // 공지 링크(?app): �
   setTimeout(openA2hs, 300);
 } // 카톡 공지 링크 ?app 으로 바로 안내
 
+/* ---------- 페이지 공유: 제목 카드 안 버튼. 지금 보는 페이지의 공유 주소(전용 섬네일)를 보낸다 ---------- */
+// 해시 주소(#/race)는 카톡이 홈으로 읽어서, 페이지마다 미리보기용 폴더(race/index.html 등)를 두고 그 주소를 보낸다.
+// GPX 목록은 course/ 를 쓴다(gpx/ 는 Cloudflare Worker가 만드는 검색용 목록).
+// 그림·제목을 바꾸면 그 폴더의 og 태그도 같이 바꿀 것. 카톡이 그림을 기억하니 그림을 바꿀 때는 파일 이름(-v1)도 올릴 것.
+const PAGES = {
+  home: ["", "home", "서트방 SEOTBANG", "제주 서귀포 트레일러닝 오픈카톡방"],
+  496: ["496/", "496", "서트방 1월 496", "1월 한 달, 하루 1km씩 더. 다 합쳐 496km."],
+  bingo: ["bingo/", "bingo", "서트방 미션 빙고", "2월 1일 ~ 4월 30일. 달리고, 찍고, 줄 긋기."],
+  shot: ["album/", "album", "서트방 사진첩", "서트방이 함께한 순간들"],
+  race: ["race/", "race", "서트방 대회", "트레일·로드 대회 날짜와 신청 기간"],
+  gpx: ["course/", "gpx", "서트방 GPX", "서트방 러너들의 코스 파일"],
+  dugeun: ["dugeun/", "dugeun", "두근", "두 번째 주인을 만나는 근사한 물건들"],
+};
+const shareBtn = () => `<button type="button" class="share-btn" data-share aria-label="이 페이지 공유하기" title="이 페이지 공유하기">${SHARE}</button>`;
+document.addEventListener("click", e => { if (e.target.closest("[data-share]")) openShare(); });
+function openShare() {
+  const pg = PAGES[currentSection()]; if (!pg) return;
+  const [path, img, title, desc] = pg, url = `${location.origin}/${path}`, pic = `/assets/og/${img}-v1.png`, dlg = $("#dlg");
+  kakao();
+  dlg.innerHTML = `<div class="sheet share-sheet">
+    <button type="button" class="close" id="sh-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>공유하기</h2>
+    <div class="share-pv"><img src="${pic}" alt="" width="1200" height="630"><p><b>${title}</b><span>${desc}</span></p></div>
+    ${cfg.kakaoKey ? `<button type="button" class="btn kakao-login" id="sh-talk">${TALK}카카오톡으로 보내기</button>` : ""}
+    <div class="share-row"><button type="button" class="btn ghost" id="sh-copy">링크 복사</button>${navigator.share ? `<button type="button" class="btn ghost" id="sh-more">다른 앱</button>` : ""}</div>
+  </div>`;
+  $("#sh-close").onclick = () => dlg.close();
+  const talk = $("#sh-talk"), more = $("#sh-more");
+  if (talk) talk.onclick = () => {
+    const K = window.Kakao, link = { mobileWebUrl: url, webUrl: url };
+    if (!K || !K.isInitialized || !K.isInitialized()) { kakao(); toast("카카오톡을 불러오는 중입니다. 다시 눌러 주십시오"); return; }
+    try {
+      K.Share.sendDefault({
+        objectType: "feed",
+        content: { title, description: desc, imageUrl: `${location.origin}${pic}`, imageWidth: 1200, imageHeight: 630, link },
+        buttons: [{ title: "보러 가기", link }],
+      });
+    } catch { toast("카카오톡 공유가 열리지 않습니다. 링크 복사를 쓰면 됩니다"); }
+  };
+  $("#sh-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(url); dlg.close(); toast("링크를 복사했습니다"); }
+    catch { window.prompt("이 링크를 복사해 주십시오", url); }
+  };
+  if (more) more.onclick = async () => {
+    try { await navigator.share({ title, url }); dlg.close(); } catch { /* 닫음 */ }
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
 /* ---------- 두근 (장터) ---------- */
 const CATS = ["운동화", "운동복", "가방·조끼", "장비·용품", "시계·전자기기", "보급·영양", "기타"];
 const ITEM_STATUS = { open: "판매 중", reserved: "예약 중", done: "거래 완료" };
@@ -2690,7 +2741,7 @@ function viewDugeun() {
   const cat = state.cat;
   const list = cat ? all.filter(i => i.category === cat) : all;
   app.innerHTML = `
-    <section class="dg-head bib bib-mini">${PINS}
+    <section class="dg-head bib bib-mini">${PINS}${shareBtn()}
       <div>
         <h1>${BEAT}두근</h1>
         <p class="lede">두 번째 주인을 만나는 근사한 물건들</p>
@@ -3239,7 +3290,7 @@ function viewGpx() {
   const count = v => all.filter(g => inDist(Number(g.distance_km), v)).length;
   const color = i => GPX_COLORS[i % GPX_COLORS.length];
   app.innerHTML = `
-    <section class="dg-head bib bib-mini">${PINS}
+    <section class="dg-head bib bib-mini">${PINS}${shareBtn()}
       <div>
         <h1>${TAB_GPX}GPX</h1>
         <p class="lede">서트방 러너들의 코스 파일</p>
@@ -3912,7 +3963,7 @@ function viewRace() {
   dated.forEach(r => { const k = r.race_start.slice(0, 7); const m = months[months.length - 1]; if (m && m.k === k) m.rs.push(r); else months.push({ k, rs: [r] }); });
   const monthTitle = k => { const [y, m] = k.split("-"); return `${y === t.slice(0, 4) ? "" : `${y}년 `}${Number(m)}월`; };
   app.innerHTML = `
-    <section class="dg-head bib bib-mini">${PINS}
+    <section class="dg-head bib bib-mini">${PINS}${shareBtn()}
       <div>
         <h1>${TAB_RACE}대회</h1>
         <p class="lede">트레일·로드 대회 날짜와 신청 기간</p>
@@ -4225,7 +4276,7 @@ function draw() {
   size(); start();
 })();
 /* ---------- 첫 화면: 홈 화면 추가 안내 ---------- */
-if (window.STB496) E496 = window.STB496({ $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, assets: "../assets/" });
+if (window.STB496) E496 = window.STB496({ $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn, assets: "../assets/" });
 setTimeout(autoA2hs, 1200);
 window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }

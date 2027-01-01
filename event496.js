@@ -3,7 +3,7 @@
    DB는 supabase/event-496.sql. 본 사이트와 개발판(dev/)이 이 파일 하나를 함께 쓴다. */
 window.STB496 = function (X) {
   "use strict";
-  const { $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, assets } = X;
+  const { $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn = () => "", assets } = X;
   const at = (m, d, h = 0, y = 2027) => Date.UTC(y, m - 1, d, h - 9); // 한국 시간 → ms
   const START = at(1, 1), END = at(2, 1), JOIN_END = at(1, 8), REC_END = END, GONE = at(2, 8);
   const GOAL = 49600, DAYS = Array.from({ length: 31 }, (_, i) => i + 1); // 거리는 0.01km 단위 정수로 센다
@@ -190,7 +190,7 @@ window.STB496 = function (X) {
   function hub() {
     const e = entryOf(meId());
     paint(`${e ? back("#/496", "내 기록") : ""}
-      <section class="e4-hero"><h1>1월 496</h1><p>1부터 31까지 더하면 496. 1월 1일~31일</p>${crew()}</section>
+      <section class="e4-hero">${shareBtn()}<h1>1월 496</h1><p>1부터 31까지 더하면 496. 1월 1일~31일</p>${crew()}</section>
       ${e ? "" : `<div class="e4-two">${joinOpen() ? `<a class="e4-btn" href="#/496/join">참가 신청</a>` : ""}<a class="e4-btn w" href="#/496/board">지금 현황 보기</a></div>`}
       <div class="e4-cats">${CATS.map(c => `<article class="e4-c e4-kc">${c.a}<div><h2>${c.n}</h2><p>${c.d}</p></div><dl><dt>${c.l}</dt><dd>${c.w}</dd><dt>상품</dt><dd>${c.p}</dd></dl></article>`).join("")}</div>
       <section class="e4-c e4-rules"><h2>기록 올리기</h2><ul>
@@ -355,7 +355,7 @@ window.STB496 = function (X) {
         ${dly && q.miss.length && T > 0 ? `<p class="e4-warn">${missText(q.miss)} 거리가 모자랍니다</p>` : ""}</section>`;
     };
     paint(`${top}
-      ${live ? `<section class="e4-c y">${dailyMe ? `<h1 class="e4-h2">오늘은 ${T}km</h1><div class="e4-row e4-num"><span>${r.hit[T] ? "오늘 거리 달성" : `${kmt(goal - todayKm)}km 남음`}</span><span>${kmt(todayKm)} / ${T}km</span></div>${bar([todayKm], goal)}`
+      ${live ? `<section class="e4-c y">${shareBtn()}${dailyMe ? `<h1 class="e4-h2">오늘은 ${T}km</h1><div class="e4-row e4-num"><span>${r.hit[T] ? "오늘 거리 달성" : `${kmt(goal - todayKm)}km 남음`}</span><span>${kmt(todayKm)} / ${T}km</span></div>${bar([todayKm], goal)}`
         : `<h1 class="e4-h2">오늘 ${kmt(todayKm)}km</h1>`}${add}</section>` : fin.length ? "" : add}
       ${T > 0 ? `<section class="e4-c"><dl class="e4-stat"><div><dt>${dailyMe ? "달성한 날" : "달린 날"}</dt><dd>${dailyMe ? r.days : r.day.filter(Boolean).length}<small>일</small></dd></div><div><dt>누적 거리</dt><dd>${kmt(r.total)}<small>km</small></dd></div><div><dt>${r.cross ? "496 달성" : "496까지"}</dt><dd>${r.cross ? `${dayOf(r.cross)}<small>일</small>` : `${kmt(GOAL - r.total)}<small>km</small>`}</dd></div></dl>
         ${dailyMe ? `${stairs(r)}${r.miss.length ? `<p class="e4-warn">${missText(r.miss)} 거리가 모자랍니다. 달렸다면 지금 올려도 됩니다</p>` : ""}` : `<div class="e4-gap">${bar([r.total], GOAL)}</div>`}</section>` : ""}
