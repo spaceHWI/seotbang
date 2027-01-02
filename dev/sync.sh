@@ -15,9 +15,9 @@ case "$1" in
         -e 's#href="assets/#href="../assets/#g' -e 's#src="assets/#src="../assets/#g' \
         -e 's#"event496\.#"../event496.#g' \
         -e 's#"\(avatar\|level\)\.#"../\1.#g' \
-        -e 's#<script src="config.js"></script>#<script src="dev.js?v=2"></script>#' \
-        -e 's#\(<script src="app.js?v=[0-9]*"></script>\)#\1\n<script src="notes.js?v=2"></script>#' \
-        -e 's#\(<link rel="stylesheet" href="style.css?v=[0-9]*">\)#\1\n<link rel="stylesheet" href="dev.css?v=3">#' \
+        -e 's#<script src="config.js"></script>#<script src="dev.js?v=3"></script>#' \
+        -e 's#\(<script src="app.js?v=[0-9]*"></script>\)#\1\n<script src="notes.js?v=3"></script>#' \
+        -e 's#\(<link rel="stylesheet" href="style.css?v=[0-9]*">\)#\1\n<link rel="stylesheet" href="dev.css?v=4">#' \
         -e 's#<title>\(.*\)</title>#<title>[개발판] \1</title>#' \
         index.html > dev/index.html
     echo "dev/ 를 본 사이트와 같게 맞췄습니다."
