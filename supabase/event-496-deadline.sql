@@ -1,9 +1,9 @@
--- 496 기록 접수 마감을 1월 31일 밤 12시로. 표와 기록은 건드리지 않고 함수 2개만 바꾼다.
+-- 496 기록 접수 마감을 2월 1일 밤 12시로(1월에 달린 기록만). 표와 기록은 건드리지 않고 함수 2개만 바꾼다.
 create or replace function public.bingo_496_add(p_token text, p_rows jsonb, p_photos text[])
 returns int language plpgsql security definer set search_path = public as $$
 declare v uuid := bingo_496__me(p_token, false); r record; v_n int := 0; p text;
 begin
-  if now() >= timestamptz '2027-02-01 00:00:00+09' then raise exception '기록 접수는 1월 31일 밤 12시에 마감됐습니다'; end if;
+  if now() >= timestamptz '2027-02-02 00:00:00+09' then raise exception '기록 접수는 2월 1일 밤 12시에 마감됐습니다'; end if;
   perform 1 from bingo_496_entries where player_id = v for update;
   if not found then raise exception '참가 신청을 먼저 해 주십시오'; end if;
   if p_photos is null or cardinality(p_photos) not between 1 and 10 then raise exception '기록 캡처를 1~10장 올려 주십시오'; end if;
@@ -31,7 +31,7 @@ declare v uuid;
 begin
   if bingo__is_admin(p_token) then delete from bingo_496_records where id = p_record; return; end if;
   v := bingo_496__me(p_token, false);
-  if now() >= timestamptz '2027-02-01 00:00:00+09' then raise exception '기록 접수가 끝나 지울 수 없습니다'; end if;
+  if now() >= timestamptz '2027-02-02 00:00:00+09' then raise exception '기록 접수가 끝나 지울 수 없습니다'; end if;
   delete from bingo_496_records where id = p_record and player_id = v;
   if not found then raise exception '내 기록만 지울 수 있습니다'; end if;
 end $$;
