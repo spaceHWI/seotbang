@@ -1366,9 +1366,9 @@ async function viewCoupon(reveal = false) {
       : /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios" : "";
     if (Number.isInteger(c.no) && (c.status === "wait" || (c.status === "ready" && phone && !c[phone]))) {
       return show(`<div class="coupon-no">No. <strong>${c.no}</strong></div>
-        <p class="coupon-notice">다음 업데이트 때부터 사용 가능합니다</p>
-        <p>회원님 몫으로 한 장 맡아 두었습니다. 안드로이드는 앱이 오픈한 뒤부터 쓰실 수 있습니다.</p>
-        <ol class="coupon-how"><li>쓸 수 있게 되면 서트방에 알려 드립니다. 그때 이 화면을 다시 열어 주세요.</li>
+        <p class="coupon-notice">쿠폰을 준비하고 있습니다</p>
+        <p>회원님 몫으로 한 장 맡아 두었습니다. 잠시 뒤 다시 열어 주세요.</p>
+        <ol class="coupon-how"><li><a href="https://sanha.app/app" target="_blank" rel="noopener">산하 앱</a>을 먼저 설치하거나 최신 버전으로 업데이트해 주세요.</li>
         <li>‘쿠폰 받기’를 눌러 스토어에서 등록해 주세요.</li>
         <li>산하 앱을 열면 앱 전용 테마를 ${kind === "life" ? "" : "1개월 동안 "}모두 쓸 수 있습니다.</li></ol>
         <p>12월 31일 낮 12시 46분까지 가입하신 분만 받으실 수 있습니다.</p>`);
@@ -1388,8 +1388,7 @@ async function viewCoupon(reveal = false) {
     canvas.removeAttribute("style");
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "산하 이용권 QR 코드");
-    show(number + '<a class="coupon-action coupon-phone" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">쿠폰 받기</a><p>먼저 산하 앱을 최신 버전으로 업데이트해 주세요.</p>'
-      + (c.android ? "" : '<p class="coupon-computer">안드로이드는 앱이 오픈한 뒤부터 쓰실 수 있습니다.</p>'),
+    show(number + '<a class="coupon-action coupon-phone" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">쿠폰 받기</a><p>먼저 <a href="https://sanha.app/app" target="_blank" rel="noopener">산하 앱</a>을 설치하거나 최신 버전으로 업데이트해 주세요.</p>',
       `<div class="coupon-scan"><p class="coupon-phone">다른 폰으로 받을 때 찍어 주세요.</p>
       <p class="coupon-computer">쓰실 폰으로 찍어 주세요.</p></div>`);
     $(".coupon-scan").prepend(canvas);
