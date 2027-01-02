@@ -3,7 +3,7 @@
    DB는 supabase/event-496.sql. 본 사이트와 개발판(dev/)이 이 파일 하나를 함께 쓴다. */
 window.STB496 = function (X) {
   "use strict";
-  const { $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn = () => "", assets } = X;
+  const { $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn = () => "", by = () => "", assets } = X;
   const at = (m, d, h = 0, y = 2027) => Date.UTC(y, m - 1, d, h - 9); // 한국 시간 → ms
   const START = at(1, 1), END = at(2, 1), JOIN_END = at(1, 8), REC_END = END, GONE = at(2, 8);
   const GOAL = 49600, DAYS = Array.from({ length: 31 }, (_, i) => i + 1); // 거리는 0.01km 단위 정수로 센다
@@ -504,7 +504,7 @@ window.STB496 = function (X) {
   async function person(p) {
     const own = p === meId(), adm = !!state.adminToken, recs = D().records.filter(x => x.p === p).reverse(), r = tally([p]);
     const canDel = adm || (own && now() < REC_END);
-    const dlg = sheet(`<h2>${esc(nickOf(p))}</h2><p>누적 ${kmt(r.total)}km, 달린 날 ${r.day.filter(Boolean).length}일</p>
+    const dlg = sheet(`<h2>${by(p) || esc(nickOf(p))}</h2><p>누적 ${kmt(r.total)}km, 달린 날 ${r.day.filter(Boolean).length}일</p>
       ${recs.length ? `<ul class="e4-recs">${recs.map(x => `<li><b>${dayOf(x.t)}일</b><span>${hm(x.t)}</span><span class="k">${kmt(x.k * 100)}km</span>${own || adm ? `<button type="button" class="linkish" data-ph="${esc(x.id)}">캡처</button>` : ""}${canDel ? `<button type="button" class="linkish" data-del="${esc(x.id)}">지우기</button>` : ""}<div class="ph" hidden></div></li>`).join("")}</ul>` : `<p>아직 올린 기록이 없습니다.</p>`}`);
     if (!own && !adm) return;
     let ph = null;
@@ -520,7 +520,7 @@ window.STB496 = function (X) {
     const r = tally(t.m), T = today(), dly = t.kind === "duo";
     const dlg = sheet(`<h2>${esc(t.name)}</h2><p>${catOf(t.kind).n}, 합쳐서 ${kmt(r.total)}km${dly && T > 0 ? `, ${r.days}일 달성` : ""}</p>
       ${dly ? `<span class="e4-dd big" aria-hidden="true">${DAYS.map(d => `<i class="${r.hit[d] ? "o" : d < T ? "x" : ""}"></i>`).join("")}</span>` : ""}
-      <ul class="e4-li">${t.m.map((m, i) => `<li>${av(crewOf(t.m)[i])}<div><b>${esc(nickOf(m))}</b><p>${kmt(r.by[m].total)}km</p></div><button type="button" class="e4-btn s w" data-p="${esc(m)}">기록</button></li>`).join("")}</ul>`);
+      <ul class="e4-li">${t.m.map((m, i) => `<li>${av(crewOf(t.m)[i])}<div><b>${by(m) || esc(nickOf(m))}</b><p>${kmt(r.by[m].total)}km</p></div><button type="button" class="e4-btn s w" data-p="${esc(m)}">기록</button></li>`).join("")}</ul>`);
     dlg.querySelectorAll("[data-p]").forEach(b => (b.onclick = () => person(b.dataset.p)));
   }
 
