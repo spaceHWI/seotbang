@@ -6,7 +6,7 @@
   try { if (q.has("live")) sessionStorage.setItem("stb-dev-live", q.get("live") === "1" ? "1" : ""); } catch (e) { /* 저장 불가 */ }
   var live = false;
   try { live = sessionStorage.getItem("stb-dev-live") === "1"; } catch (e) { /* 연습 모드 */ }
-  window.STB_DEV = { live: live };
+  window.STB_DEV = { live: live, store: window.localStorage }; // store: 진짜 저장소(연습 모드에서 아래가 바꿔 놓기 전)
 
   if (live) {
     window.BINGO_CONFIG = {

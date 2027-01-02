@@ -38,3 +38,8 @@
 #dn-cover { touch-action: none; }
 #dn-box { position: fixed; border: 2px dashed #e5383b; background: rgba(229,56,59,.15); border-radius: 4px; pointer-events: none; }
 #dn-cover p { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 2rem); }
+#dn-pop .dn-row { flex-wrap: wrap; }
+#dn-pop #dn-send, #dn-pop .dn-go { background: #014a48; color: #fff; }
+#dn-pop .dn-go { padding: .45rem .9rem; border-radius: 99px; font: 700 .875rem/1.2 system-ui, sans-serif; text-decoration: none; }
+#dn-pop .dn-sent { margin: 0 0 .5rem; color: #014a48; font-size: .8125rem; font-weight: 700; }
+#dn-pop button:disabled { opacity: .6; cursor: default; }
