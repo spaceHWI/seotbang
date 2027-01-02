@@ -855,7 +855,7 @@ function renderSubnav(sec, grp) {
 function currentSection() {
   const h = location.hash.replace(/^#\/?/, "");
   if (!h || h === "coupon") return "home";
-  if (LV && h.startsWith("u/")) return "me"; // 개인 페이지는 어느 탭에도 안 속한다
+  if (LV && (h === "people" || h.startsWith("u/"))) return "me"; // 개인 페이지는 어느 탭에도 안 속한다
   if (h === "bingo" || h === "all" || h.startsWith("u/")) return "bingo";
   if (h === "496" || h.startsWith("496/")) return "496";
   if (h.startsWith("shot")) return "shot";
@@ -1188,7 +1188,7 @@ function doorsHtml() {
     ${door("#/shot", CAM, state.shots.length, "장", "사진첩", "서트방이 함께한 순간들")}
     ${door("#/dugeun", BEAT, open, "개", "두근", "두 번째 주인을 만나는 근사한 물건")}
     ${door("#/gpx", `<span class="gpx-door">${TAB_GPX}</span>`, openGpxs().length, "개", "GPX", "서트방 러너들의 코스")}
-  </nav>${shotStripHtml()}`;
+  </nav>${LV ? LV.strip() : ""}${shotStripHtml()}`;
 }
 // 홈: 사진첩 줄 (최근 사진)
 function shotStripHtml() {
@@ -2516,6 +2516,7 @@ const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M1
 // 사진 가로÷세로(id 앞 8자리). 올리기는 끝난 32장 보관용이라 고정값이다. 없으면 3:4
 const SHOT_RATIO = { "7bbd2068": 0.8, "1038578f": 0.562, "8d322fc6": 0.75, "4c7e8d75": 0.562, "9f141dfe": 0.75, "f6d3b749": 0.8, "f5f819f1": 0.563, "1b727b91": 0.75, "b414ac39": 1.001, "8a6340ac": 0.562, "456346e9": 0.75, "f2342f88": 0.75, "ed78eabd": 0.562, "0731ea31": 0.562, "de474a62": 0.562, "06a25daa": 0.694, "3cd881a9": 0.564, "9ee370d6": 0.714, "0e031bd2": 0.535, "6c10c777": 0.75, "334f5ee7": 1.333, "5cdd4e8f": 1.039, "e80acf81": 0.75, "2f537cdc": 0.75, "abc852b7": 0.91, "15cbb28a": 0.783, "6cd047ed": 0.75, "0431ed8b": 0.75, "6bf722c2": 0.75, "eaa7d7c9": 0.562, "886b0442": 0.75, "fa91f394": 0.562 };
 const shotRatio = x => SHOT_RATIO[x.id.slice(0, 8)] || .75;
+const byLink = id => (LV ? LV.by(id) : esc(nickOf(id))); // 누르면 그 사람 방으로
 const shotBy = x => esc(nickOf(x.player_id));
 const shotAlt = x => esc(x.title || `${nickOf(x.player_id)} 님의 사진`);
 // 올해의 서트샷이 맨 앞, 나머지는 새 사진부터
@@ -2550,7 +2551,7 @@ function openShot(id) {
   dlg.innerHTML = `
     <div class="al-view" tabindex="-1">${list.map(x => `
       <figure><img data-src="${esc(x.photo_url)}" alt="${shotAlt(x)}" decoding="async">
-        <figcaption>${x.id === SHOT_BEST ? "<em>올해의 서트샷</em>" : ""}${x.title ? `<b>${esc(x.title)}</b>` : ""}<span>${shotBy(x)}</span></figcaption></figure>`).join("")}</div>
+        <figcaption>${x.id === SHOT_BEST ? "<em>올해의 서트샷</em>" : ""}${x.title ? `<b>${esc(x.title)}</b>` : ""}<span>${byLink(x.player_id)}</span></figcaption></figure>`).join("")}</div>
     <p class="al-n" id="al-n" aria-live="polite"></p>
     <button type="button" class="close" id="sh-close" aria-label="닫기">${arrow("M6 6l12 12M18 6L6 18")}</button>
     <button type="button" class="al-go prev" id="al-prev" aria-label="이전 사진">${arrow("M15 5l-7 7 7 7")}</button>
@@ -2891,7 +2892,7 @@ function openItem(id, picked) {
       <p class="it-price">${auction ? `<small>시작 가격</small> ` : ""}${won(item.price)}</p>
       ${endsText(item) ? `<p class="it-ends${closed ? " closed" : ""}">${endsText(item)}</p>` : ""}
       ${item.description ? `<p class="it-desc">${esc(item.description)}</p>` : ""}
-      <dl class="it-info">${auction ? "" : `<dt>누구에게</dt><dd>${item.sale_rule ? `${SALE_RULES[item.sale_rule][0]}<span class="dim"> · ${SALE_RULES[item.sale_rule][1]}</span>` : "판매자가 아직 정하지 않았습니다"}</dd>`}<dt>수령처</dt><dd>${esc(item.pickup)}</dd><dt>올린 사람</dt><dd>${esc(nickOf(item.player_id))}</dd></dl>
+      <dl class="it-info">${auction ? "" : `<dt>누구에게</dt><dd>${item.sale_rule ? `${SALE_RULES[item.sale_rule][0]}<span class="dim"> · ${SALE_RULES[item.sale_rule][1]}</span>` : "판매자가 아직 정하지 않았습니다"}</dd>`}<dt>수령처</dt><dd>${esc(item.pickup)}</dd><dt>올린 사람</dt><dd>${byLink(item.player_id)}</dd></dl>
       ${mine && !auction && !item.sale_rule && item.status !== "done" ? `<p class="note warn">줄 선 사람 중 누구에게 팔지 정해 주십시오. 아래 "물건 고치기"에서 고르면 됩니다.</p>` : ""}
       <h3>${auction ? "경매" : "줄 서기"}</h3>
       ${laneHtml(item, q, picked)}
@@ -3757,7 +3758,7 @@ async function openGpx(id) {
       <p class="gpx-big"><b>${kmText(g.distance_km)}</b><span>누적고도 ${gainText(g.gain_m)}</span></p>
       <div class="gpx-elev" id="gpx-elev"></div>
       ${g.description ? `<p class="it-desc">${esc(g.description)}</p>` : ""}
-      <dl class="it-info"><dt>지역</dt><dd>${esc(g.area)}</dd><dt>출처</dt><dd>${esc(gpxSource(g))}</dd><dt>올린 사람</dt><dd>${esc(nickOf(g.player_id))}</dd><dt>올린 날</dt><dd>${new Date(g.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "numeric", day: "numeric" })}</dd></dl>
+      <dl class="it-info"><dt>지역</dt><dd>${esc(g.area)}</dd><dt>출처</dt><dd>${esc(gpxSource(g))}</dd><dt>올린 사람</dt><dd>${byLink(g.player_id)}</dd><dt>올린 날</dt><dd>${new Date(g.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "numeric", day: "numeric" })}</dd></dl>
       ${g.gpx_url ? (state.me ? `<a class="btn gpx-dl" href="${esc(gpxDownload(g))}" download="${esc(g.title)}.gpx">GPX 내려받기</a>`
         : `<button type="button" class="btn gpx-dl" id="gx-dl-login">GPX 내려받기</button><p class="small gx-dl-note">카카오 로그인이 필요합니다.</p>`) : ""}
       ${cfg.kakaoKey ? `<button type="button" class="btn kakao" id="gx-kakao">${TALK}카카오톡으로 보내기</button>` : ""}
@@ -4199,6 +4200,7 @@ function draw() {
   document.body.classList.toggle("demo", !LIVE);
   if (h === "coupon") viewCoupon();
   else if (h === "all") viewAll();
+  else if (h === "people" && LV) LV.people();
   else if (E496 && (h === "496" || h.startsWith("496/"))) E496.view(h.slice(3));
   else if (h === "bingo") viewBingo();
   else if (h === "dugeun" || h === "dugeun/done") viewDugeun();
@@ -4291,7 +4293,7 @@ function draw() {
 })();
 /* ---------- 첫 화면: 홈 화면 추가 안내 ---------- */
 if (window.STBLV && window.STBAV) LV = window.STBLV({ $, esc, state, api, LIVE, toast, busy, nickOf, openLogin, route, updateBell, ago, logout, nav: renderNav, bingo: userBingo });
-if (window.STB496) E496 = window.STB496({ $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn, assets: "../assets/" });
+if (window.STB496) E496 = window.STB496({ $, esc, state, api, LIVE, toast, busy, shrink, nickOf, openLogin, route, refresh, kakao, confetti, shareBtn, by: p => (LV ? LV.by(p) : ""), assets: "../assets/" });
 setTimeout(autoA2hs, 1200);
 window.addEventListener("hashchange", () => { route(); refreshQuietly(); });
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error("framed"); }

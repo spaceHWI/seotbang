@@ -199,8 +199,9 @@ end $$;
 create or replace function public.bingo_level_state()
 returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
-    'a', (select coalesce(jsonb_agg(jsonb_build_object('p', p.id, 'ch', a.ch, 'w', coalesce(a.worn, '{}'), 'xp', coalesce(x.xp, 0), 'lv', bingo_level__of(coalesce(x.xp, 0))) order by p.id), '[]')
-      from bingo_players p left join bingo_avatars a on a.player_id = p.id left join (select player_id, sum(pts) xp from bingo_xp group by 1) x on x.player_id = p.id),
+    'a', (select coalesce(jsonb_agg(jsonb_build_object('p', p.id, 'ch', a.ch, 'w', coalesce(a.worn, '{}'), 'xp', coalesce(x.xp, 0), 'lv', bingo_level__of(coalesce(x.xp, 0)), 'g', coalesce(g.g, '{}')) order by p.id), '[]')
+      from bingo_players p left join bingo_avatars a on a.player_id = p.id left join (select player_id, sum(pts) xp from bingo_xp group by 1) x on x.player_id = p.id
+      left join (select player_id, jsonb_object_agg(ref, n) g from (select player_id, ref, max(case kind when 'finish' then 2 else 1 end) n from bingo_xp where kind in ('join', 'finish') group by 1, 2) r group by 1) g on g.player_id = p.id),  -- 기념품: 참여 1, 완주 2
     'c', (select coalesce(jsonb_object_agg(shot_id, n), '{}') from (select shot_id, count(*) n from bingo_comments where shot_id is not null group by 1) c))
 $$;
 

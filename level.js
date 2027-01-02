@@ -3,11 +3,11 @@
 window.STBLV = function (X) {
   "use strict";
   const { $, esc, state, api, LIVE, toast, busy, nickOf, openLogin, route, updateBell, ago, logout, bingo } = X;
-  const { ITEMS, HEADS, BY, avatar, room, item, face: faceSvg, nut: NUT } = window.STBAV;
+  const { ITEMS, HEADS, BY, GIFTS, avatar, room, item, gift, face: faceSvg, nut: NUT } = window.STBAV;
   const MAX = 30, floorOf = l => 25 * l * (l - 1), lvOf = xp => Math.min(MAX, Math.floor((1 + Math.sqrt(1 + 4 * Math.max(0, xp) / 25)) / 2));
   const nutsOf = l => 50 * (l - 1) + 50 * Math.floor(l / 5);
   const PRACTICE = !LIVE && !!window.STB_DEV;
-  const SLOT = { ch: "캐릭터", hat: "머리", eye: "안경", top: "상의", vest: "조끼", shoe: "신발", sock: "양말", wrist: "손목", hand: "손", neck: "메달", bg: "풍경" };
+  const SLOT = { ch: "캐릭터", hat: "머리", eye: "안경", top: "상의", vest: "조끼", shoe: "신발", sock: "양말", wrist: "손목", hand: "손", neck: "메달", bg: "풍경", gift: "기념품" };
   const BASE = { top: "basic", shoe: "white", bg: "track" };
   const EV = { 496: "1월 496 완주", bingo12: "12월 올빙고" };
   const RULES = [["visit", "서트방 방문", 5, "하루 1번"], ["week", "한 주에 5일 방문", 25, "월요일부터 일요일까지"], ["comment", "댓글·방명록 쓰기", 10, "하루 3개까지. 같은 곳은 하루 1번, 내 페이지와 내 사진은 빼고"],
@@ -62,7 +62,9 @@ window.STBLV = function (X) {
         notes: L().cm.filter(c => c.page === p && c.p !== p).map(c => ({ id: c.id, p: c.p, t: c.t })) };
     };
     return {
-      async list() { const c = {}; L().cm.forEach(x => x.shot && (c[x.shot] = (c[x.shot] || 0) + 1)); return { a: db.players.map(p => { const a = L().av[p.id] || {}, xp = sum(p.id); return { p: p.id, ch: a.ch || null, w: a.worn || {}, xp, lv: lvOf(xp) }; }), c }; },
+      async list() { const c = {}; L().cm.forEach(x => x.shot && (c[x.shot] = (c[x.shot] || 0) + 1)); return { a: db.players.map(p => { const a = L().av[p.id] || {}, xp = sum(p.id); const g = {}; Object.keys(L().xp[p.id] || {}).forEach(k => { const [t, r] = k.split("|"); if (t === "join" || t === "finish") { const id = r === "bingo" ? "bingo27" : r; g[id] = Math.max(g[id] || 0, t === "finish" ? 2 : 1); } });
+        const ex = /^ex-(\d)$/.exec(p.id); if (ex) { g.bingo12 = +ex[1] % 3 ? 1 : 2; if (+ex[1] % 2 === 0) g["496"] = 1; }
+        return { p: p.id, ch: a.ch || null, w: a.worn || {}, xp, lv: lvOf(xp), g }; }), c }; },
       async visit(me) { auth(me); give(me.id, "visit", KST(Date.now()), 5); sync(me.id); save(); const m = mine(me); save(); return m; },
       async buy(me, id) { const m = mine(me), i = BY[id]; if (!i || !i.p) fail("살 수 없는 용품입니다"); if (m.lv < i.lv) fail(`Lv.${i.lv}부터 살 수 있습니다`); if (m.nuts < i.p) fail(`잣밤이 ${i.p - m.nuts}개 모자랍니다`); if (!m.own.includes(id)) (L().own[me.id] ||= []).push(id); save(); return mine(me); },
       async save(me, ch, worn) { const m = mine(me); if (HEADS[ch].lv > m.lv && ch !== m.ch) fail(`Lv.${HEADS[ch].lv}부터 고를 수 있습니다`); Object.assign(L().av[me.id], { ch, worn }); save(); return mine(me); },
@@ -71,7 +73,7 @@ window.STBLV = function (X) {
       async write(me, kind, id, body) { auth(me); const b = body.replace(/\s+/g, " ").trim(); if (!b || b.length > 200) fail("1~200자로 적어 주십시오"); L().cm.push({ id: uid(), p: me.id, [kind]: id, b, t: new Date().toISOString() }); sync(me.id); save(); return mine(me); },
       async erase(token, id) { L().cm = L().cm.filter(c => c.id !== id); save(); },
       async view(token, id) { const s = (L().see[id] ||= { n: 12 }); save(); return { today: 1, total: s.n }; },
-      async practice(me, n) { auth(me); if (n) give(me.id, "practice", uid(), n); else { delete L().xp[me.id]; delete L().av[me.id]; delete L().own[me.id]; } save(); return mine(me); },
+      async practice(me, n) { auth(me); if (n === 1) { const k = (L().xp[me.id] || {})["join|bingo12"] ? "finish" : "join"; GIFTS.forEach(x => give(me.id, k, x.id, 0)); } else if (n) give(me.id, "practice", uid(), n); else { delete L().xp[me.id]; delete L().av[me.id]; delete L().own[me.id]; } save(); return mine(me); },
     };
   }
 
@@ -81,7 +83,10 @@ window.STBLV = function (X) {
   const guess = id => START[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4]; // 아직 안 고른 사람은 496 화면과 같은 동물
   const meId = () => state.me && state.me.id;
   const rowOf = p => ((state.lv || {}).a || []).find(r => r.p === p);
-  const look = p => { const m = p === meId() && my, r = m ? { ch: m.ch, w: m.worn, xp: m.xp, lv: m.lv } : rowOf(p) || { w: {}, xp: 0, lv: 1 }; return { ...r, ch: HEADS[r.ch] ? r.ch : guess(p), w: r.w || {} }; };
+  const look = p => { const m = p === meId() && my, r = m ? { ch: m.ch, w: m.worn, xp: m.xp, lv: m.lv } : rowOf(p) || { w: {}, xp: 0, lv: 1 }; return { ...r, ch: HEADS[r.ch] ? r.ch : guess(p), w: r.w || {}, g: (rowOf(p) || {}).g || {} }; };
+  const by = id => (state.players.some(p => p.id === id) ? `<a class="lv-by" href="#/u/${esc(id)}">${esc(nickOf(id))}</a>` : esc(nickOf(id)));
+  // 창 안에서 이름을 누르면 창을 닫고 그 사람 방으로 간다
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('dialog[open] a[href^="#/u/"]'); if (a) { e.preventDefault(); a.closest("dialog").close(); location.hash = a.getAttribute("href"); } });
   const face = (p, c = "") => { const l = look(p); return `<span class="lv-face ${c}" aria-hidden="true">${faceSvg(l.ch, l.w)}</span>`; };
   const nuts = n => `<span class="lv-nut">${NUT}${n}</span>`;
   const has = i => (i.ev ? my.fin.includes(i.ev) : !i.p || my.own.includes(i.id));
@@ -136,7 +141,6 @@ window.STBLV = function (X) {
     b.type = "button"; b.className = "al-cm"; s.className = "al-sheet"; s.hidden = true; dlg.append(b, s);
     const count = d => { const c = (state.lv ||= { a: [], c: {} }).c; if (d) c[id] = Math.max(0, (c[id] || 0) + d); b.textContent = c[id] ? `댓글 ${c[id]}` : "댓글 쓰기"; };
     b.onclick = () => { s.hidden = false; s.innerHTML = `<div class="al-sheet-h"><h2>댓글</h2><button type="button" class="lv-x">닫기</button></div><div class="al-sheet-b"></div>`; s.querySelector(".lv-x").onclick = () => { s.hidden = true; b.focus(); }; comments(s.querySelector(".al-sheet-b"), "shot", id, count); s.querySelector(".lv-x").focus(); };
-    s.addEventListener("click", e => { if (e.target.closest("a")) dlg.close(); });
     s.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); s.hidden = true; b.focus(); } });
     return x => { id = x; s.hidden = true; count(0); };
   }
@@ -148,10 +152,11 @@ window.STBLV = function (X) {
     const box = $("#lv-head"); if (!box || !page) return;
     const mine = page === meId() && my, l = look(page), w = mine ? wornNow() : l.w, ch = mine && sel && HEADS[sel] && !BY[sel] ? sel : l.ch;
     const a = floorOf(l.lv), need = 50 * l.lv, left = a + need - l.xp, v = views[page];
-    box.innerHTML = `${room(ch, { ...w, bg: w.bg || "track" })}
+    box.innerHTML = `${room(ch, { ...w, bg: w.bg || "track" }, l.g)}
       <div class="lv-info"><h1><em>Lv.${l.lv}</em>${esc(nickOf(page))}</h1>
       <div class="lv-bar" role="img" aria-label="경험치 ${l.xp}"><i style="width:${l.lv >= MAX ? 100 : Math.max(0, Math.min(100, (l.xp - a) / need * 100))}%"></i></div>
       <p><span>${l.lv >= MAX ? "최고 레벨" : `다음 레벨까지 ${left}`}</span>${mine ? nuts(`잣밤 ${my.nuts}`) : ""}</p>${v ? `<p class="lv-see">오늘 ${v.today} · 전체 ${v.total}</p>` : ""}</div>`;
+    box.querySelectorAll("[data-gift]").forEach(g => (g.onclick = () => { const x = GIFTS.find(i => i.id === g.dataset.gift); toast(`${x.n}${l.g[x.id] > 1 ? " (완주)" : ""}`); }));
   }
   function shop(el) {
     const old = el.querySelector(".lv-cats"), x = old ? old.scrollLeft : 0, hl = !!old;
@@ -161,7 +166,8 @@ window.STBLV = function (X) {
     const s = sel && BY[sel];
     el.innerHTML = `${my.ch ? "" : `<p class="lv-tip">첫 캐릭터를 골라 주십시오. 나중에 언제든 바꿀 수 있습니다.</p>`}
       <div class="lv-cats" role="tablist">${Object.entries(SLOT).map(([k, t]) => `<button type="button" role="tab" data-c="${k}" aria-selected="${k === cat}">${t}</button>`).join("")}</div>
-      <div class="lv-shop">${list.map(i => `<button type="button" data-i="${i.id}" class="${i.lv > my.lv && !(i.ch ? wear(i) : has(i)) || (i.ev && !has(i)) ? "lock" : ""}" aria-pressed="${on(i)}">${i.ch ? avatar(i.id, {}).replace("<svg ", `<svg class="it ch" `) : item(i)}<b>${i.n}</b>${note(i) ? `<span>${note(i)}</span>` : ""}</button>`).join("")}</div>
+      <div class="lv-shop">${cat === "gift" ? GIFTS.map(x => { const n = look(meId()).g[x.id]; return `<div class="${n ? "" : "lock"}">${gift(x, n > 1)}<b>${x.n}</b><span>${n > 1 ? "완주" : n ? "참여" : x.who}</span></div>`; }).join("") : list.map(i => `<button type="button" data-i="${i.id}" class="${i.lv > my.lv && !(i.ch ? wear(i) : has(i)) || (i.ev && !has(i)) ? "lock" : ""}" aria-pressed="${on(i)}">${i.ch ? avatar(i.id, {}).replace("<svg ", `<svg class="it ch" `) : item(i)}<b>${i.n}</b>${note(i) ? `<span>${note(i)}</span>` : ""}</button>`).join("")}</div>
+      ${cat === "gift" ? `<p class="lv-tip g">이벤트에 참여하면 방에 저절로 놓이고, 완주하면 금색으로 바뀝니다.</p>` : ""}
       ${s && !has(s) ? `<div class="lv-buy">${s.ev ? `<button type="button" class="lv-btn" disabled>${EV[s.ev]}하면 받습니다</button>`.replace("올빙고하면", "올빙고를 하면") : s.lv > my.lv ? `<button type="button" class="lv-btn" disabled>Lv.${s.lv}부터 살 수 있습니다</button>` : s.p > my.nuts ? `<button type="button" class="lv-btn" disabled>잣밤이 ${s.p - my.nuts}개 모자랍니다</button>` : `<button type="button" class="lv-btn" id="lv-buy">${NUT}잣밤 ${s.p}개로 사기</button>`}</div>` : ""}`;
     const cats = el.querySelector(".lv-cats"); cats.scrollLeft = x;
     if (!hl) { const c = cats.querySelector("[aria-selected=true]"); cats.scrollLeft = c.offsetLeft - 16; }
@@ -201,14 +207,36 @@ window.STBLV = function (X) {
     if (tabOf !== key) { tabOf = key; sel = null; tab = sub === "bingo" ? "log" : sub === "gb" ? "gb" : T[0][0]; if (mine && !my.ch) cat = "ch"; }
     $("#app").innerHTML = `<div class="lv"><section class="lv-room" id="lv-head"></section>
       <div class="lv-tabs" role="tablist" style="--n:${T.length}">${T.map(([k, t]) => `<button type="button" role="tab" data-t="${k}" aria-selected="${k === tab}">${t}</button>`).join("")}</div>
-      <div id="lv-pane"></div>${id === meId() ? `<button type="button" class="linkish lv-out" id="lv-out">로그아웃</button>` : ""}
-      ${PRACTICE && mine ? `<div class="lv-prac"><p>연습용. 개발판에만 보입니다.</p><button type="button" data-n="50">경험치 +50</button><button type="button" data-n="500">경험치 +500</button><button type="button" data-n="0">처음부터</button></div>` : ""}</div>`;
+      <div id="lv-pane"></div>
+      <nav class="lv-go"><a href="#/people">이웃 모두 보기</a><button type="button" id="lv-surf">파도타기</button></nav>${id === meId() ? `<button type="button" class="linkish lv-out" id="lv-out">로그아웃</button>` : ""}
+      ${PRACTICE && mine ? `<div class="lv-prac"><p>연습용. 개발판에만 보입니다.</p><button type="button" data-n="50">경험치 +50</button><button type="button" data-n="500">경험치 +500</button><button type="button" data-n="1">기념품 받기</button><button type="button" data-n="0">처음부터</button></div>` : ""}</div>`;
     document.querySelectorAll(".lv-tabs button").forEach(b => (b.onclick = () => { tab = b.dataset.t; sel = null; redraw(); }));
+    $("#lv-surf").onclick = surf;
     const out = $("#lv-out"); if (out) out.onclick = logout;
     document.querySelectorAll(".lv-prac button").forEach(b => (b.onclick = () => busy(b, async () => { setMy(await DB.practice(state.me, +b.dataset.n)); state.lv = await DB.list(); tabOf = ""; X.nav(); view(path); })));
     redraw();
     if (!views[id] || views[id].d !== KST(Date.now())) { views[id] = { d: KST(Date.now()), today: 0, total: 0 }; DB.view(state.me && state.me.token, id).then(v => { views[id] = { ...v, d: KST(Date.now()) }; if (page === id) head(); }).catch(() => { delete views[id]; }); }
     if (mine && my.lv > my.seen) levelUp();
+  }
+  // 파도타기: 아무 방이나 간다. 꾸민 방이 먼저 나온다
+  function surf() {
+    const all = state.players.filter(p => p.id !== meId() && p.id !== page), done = all.filter(p => (rowOf(p.id) || {}).ch), from = done.length > 2 ? done : all;
+    if (from.length) location.hash = `#/u/${from[Math.floor(Math.random() * from.length)].id}`;
+  }
+  const order = () => state.players.map(p => ({ p, l: look(p.id) })).sort((x, y) => y.l.xp - x.l.xp || x.p.nickname.localeCompare(y.p.nickname, "ko"));
+  function people() {
+    page = ""; tabOf = "";
+    const all = order();
+    $("#app").innerHTML = `<div class="lv"><header class="lv-ph"><h1>이웃</h1><span>${all.length}명</span><button type="button" id="lv-surf">파도타기</button></header>
+      <input type="search" id="lv-q" class="lv-q" placeholder="이름 찾기" aria-label="이름 찾기" autocomplete="off">
+      <ul class="lv-people">${all.map(({ p, l }) => `<li data-n="${esc(p.nickname.toLowerCase())}"><a href="#/u/${esc(p.id)}">${face(p.id, "b")}<b>${esc(p.nickname)}</b><small>Lv.${l.lv}</small></a></li>`).join("")}</ul><p class="lv-tip" id="lv-no" hidden>찾는 이름이 없습니다.</p></div>`;
+    $("#lv-surf").onclick = surf;
+    $("#lv-q").oninput = e => { const q = e.target.value.trim().toLowerCase(); let n = 0; document.querySelectorAll(".lv-people li").forEach(li => { li.hidden = !li.dataset.n.includes(q); n += !li.hidden; }); $("#lv-no").hidden = !!n; };
+  }
+  // 홈: 이웃 줄. 나를 빼고 경험치가 많은 12명
+  function strip() {
+    const l = order().filter(x => x.p.id !== meId()).slice(0, 12); if (!l.length) return "";
+    return `<section class="strip" aria-label="이웃"><div class="films-h"><h2>이웃</h2><a class="more" href="#/people">모두 보기</a></div><div class="films-track">${l.map(({ p, l }) => `<a class="lv-nb" href="#/u/${esc(p.id)}">${face(p.id, "b")}<b>${esc(p.nickname)}</b><small>Lv.${l.lv}</small></a>`).join("")}</div></section>`;
   }
   function levelUp() {
     const dlg = $("#dlg"); if (dlg.open) return;
@@ -223,5 +251,5 @@ window.STBLV = function (X) {
     my.seen = my.lv; DB.seen(state.me).catch(() => {}); updateBell();
     $("#lv-ok").onclick = () => { dlg.close(); tab = "shop"; if (first) cat = "ch"; redraw(); };
   }
-  return { list, nav, notis, view, shotBar, face };
+  return { list, nav, notis, view, shotBar, face, by, people, strip };
 };
